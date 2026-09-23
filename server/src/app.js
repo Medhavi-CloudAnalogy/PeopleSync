@@ -1,6 +1,6 @@
 const express = require("express");
 const cors = require("cors");
-
+require("./config/firebase");
 const config = require("./config");
 const routes = require("./routes");
 const errorHandler = require("./middleware/error.middleware");
