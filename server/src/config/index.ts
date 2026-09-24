@@ -11,6 +11,9 @@ const config = {
   database: {
     url: process.env.DATABASE_URL,
   },
+  superAdmin: {
+    email: process.env.SUPER_ADMIN_EMAIL,
+  },
 
   firebase: {
     projectId: process.env.FIREBASE_PROJECT_ID,
