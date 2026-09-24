@@ -1,6 +1,7 @@
 import { initializeApp, getApps, cert } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import config from "./index";
+import logger from "./logger";
 
 if (!getApps().length) {
   initializeApp({
@@ -11,7 +12,7 @@ if (!getApps().length) {
     }),
   });
 
-  console.log("Firebase Admin initialized successfully");
+  logger.info("Firebase Admin initialized successfully");
 }
 
 export const auth = getAuth();
