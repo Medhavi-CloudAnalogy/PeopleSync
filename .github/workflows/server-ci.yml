@@ -1,0 +1,54 @@
+name: Server CI
+
+on:
+  pull_request:
+    paths: ["server/**", ".github/workflows/server-ci.yml"]
+  push:
+    branches: [dev, main]
+    paths: ["server/**"]
+
+concurrency:
+  group: server-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/ci
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: ci
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+
+      - run: npm ci
+
+      - name: Type check
+        run: npm run ts
+
+      - name: Build
+        run: npm run build
+
+      - name: Migrations apply cleanly on an empty database
+        run: npx prisma migrate deploy
