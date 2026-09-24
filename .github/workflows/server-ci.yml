@@ -2,7 +2,6 @@ name: Server CI
 
 on:
   pull_request:
-    paths: ["server/**", ".github/workflows/server-ci.yml"]
   push:
     branches: [dev, main]
     paths: ["server/**"]
@@ -13,6 +12,7 @@ concurrency:
 
 jobs:
   ci:
+    name: Server CI
     runs-on: ubuntu-latest
     defaults:
       run:
