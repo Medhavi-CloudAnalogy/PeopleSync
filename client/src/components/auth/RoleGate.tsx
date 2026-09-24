@@ -1,8 +1,6 @@
 "use client";
 
-import { useMe } from "@/hooks/useMe";
-
-export type Role = "SUPER_ADMIN" | "ADMIN" | "HR" | "MANAGER" | "EMPLOYEE";
+import { useMe, type Role } from "@/hooks/useMe";
 
 export default function RoleGate({
   allow,
@@ -14,6 +12,6 @@ export default function RoleGate({
   fallback?: React.ReactNode;
 }) {
   const { data: me } = useMe();
-  if (!me || !allow.includes(me.role as Role)) return <>{fallback}</>;
+  if (!me || !allow.includes(me.role)) return <>{fallback}</>;
   return <>{children}</>;
 }
