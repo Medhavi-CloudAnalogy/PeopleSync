@@ -1,7 +1,6 @@
-const { initializeApp, getApps, cert } = require("firebase-admin/app");
-const { getAuth } = require("firebase-admin/auth");
-
-const config = require("./index");
+import { initializeApp, getApps, cert } from "firebase-admin/app";
+import { getAuth } from "firebase-admin/auth";
+import config from "./index";
 
 if (!getApps().length) {
   initializeApp({
@@ -15,8 +14,4 @@ if (!getApps().length) {
   console.log("Firebase Admin initialized successfully");
 }
 
-const auth = getAuth();
-
-module.exports = {
-  auth,
-};
+export const auth = getAuth();
