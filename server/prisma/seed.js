@@ -10,6 +10,12 @@ async function main() {
   const email = process.env.SUPER_ADMIN_EMAIL;
   if (!email) throw new Error("SUPER_ADMIN_EMAIL is not set");
 
+  const existing = await prisma.company.findFirst();
+  if (!existing) {
+    await prisma.company.create({
+      data: { name: process.env.COMPANY_NAME || "PeopleSync" },
+    });
+  }
   await prisma.user.upsert({
     where: { email: email.toLowerCase() },
     update: {},

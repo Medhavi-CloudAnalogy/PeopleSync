@@ -22,6 +22,9 @@ const config = {
       ? process.env.FIREBASE_PRIVATE_KEY.replace(/\\n/g, "\n")
       : undefined,
   },
+  company: {
+    name: process.env.COMPANY_NAME || "PeopleSync",
+  },
 };
 
 export default config;
