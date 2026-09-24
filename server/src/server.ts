@@ -1,32 +1,38 @@
 import "dotenv/config";
-import app from "./app";
+import { createApp } from "./app";
 import config from "./config";
+import logger from "./config/logger";
 
 const PORT = config.server.port;
 
 process.on("uncaughtException", (err) => {
-  console.error("[FATAL] Uncaught Exception:", err.message);
-  console.error(err.stack);
+  logger.error({ err }, "[FATAL] Uncaught Exception");
 });
 
 process.on("unhandledRejection", (reason) => {
-  console.error("[FATAL] Unhandled Promise Rejection:", reason);
+  logger.error({ reason }, "[FATAL] Unhandled Promise Rejection");
 });
 
-const server = app.listen(PORT, () => {
-  console.log(`HRMS server running on port ${PORT}`);
-  console.log(`Environment: ${config.env}`);
-  console.log(`Health: http://localhost:${PORT}/health`);
-});
+async function bootstrap() {
+  const app = await createApp();
 
-server.on("error", (err: NodeJS.ErrnoException) => {
-  if (err.code === "EADDRINUSE") {
-    console.error(
-      `[FATAL] Port ${PORT} is already in use. Please free the port and restart.`
-    );
-  } else {
-    console.error("[FATAL] Server error:", err.message);
-  }
-});
+  const server = app.listen(PORT, () => {
+    logger.info(`PeopleSync server running on port ${PORT}`);
+    logger.info(`Environment: ${config.env}`);
+    logger.info(`Health: http://localhost:${PORT}/health`);
+    logger.info(`GraphQL: http://localhost:${PORT}/graphql`);
+  });
 
-export default server;
+  server.on("error", (err: NodeJS.ErrnoException) => {
+    if (err.code === "EADDRINUSE") {
+      logger.error(`[FATAL] Port ${PORT} is already in use. Please free the port and restart.`);
+    } else {
+      logger.error({ err }, "[FATAL] Server error");
+    }
+  });
+}
+
+bootstrap().catch((err) => {
+  logger.error({ err }, "[FATAL] Failed to start server");
+  process.exit(1);
+});
