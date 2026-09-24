@@ -1,0 +1,18 @@
+import { useQuery } from "@tanstack/react-query";
+import { gqlRequest } from "@/lib/graphql-client";
+import { useAuth } from "@/providers/AuthProvider";
+
+export type Me = { id: string; email: string; role: string };
+
+export function useMe() {
+  const { firebaseUser } = useAuth();
+
+  return useQuery({
+    queryKey: ["me", firebaseUser?.uid],
+    enabled: !!firebaseUser,
+    queryFn: async () => {
+      const data = await gqlRequest<{ me: Me }>(`query { me { id email role } }`);
+      return data.me;
+    },
+  });
+}
