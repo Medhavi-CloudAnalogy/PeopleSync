@@ -1,0 +1,79 @@
+import { z } from "zod";
+import { GraphQLError } from "graphql";
+import type { Prisma } from "@prisma/client";
+import type { GraphQLContext } from "../context";
+import { requireAuth, requireRole } from "../../utils/guards";
+import { parseInput, pageInput } from "../../utils/validation";
+import { writeAudit } from "../../utils/audit";
+
+const optionalText = (max: number) =>
+  z.string().trim().max(max).nullish().transform((v) => v || null);
+
+const createLocationInput = z.object({
+  name: z.string().trim().min(2).max(100),
+  address: optionalText(255),
+  city: optionalText(100),
+  country: optionalText(100),
+});
+
+export const locationResolvers = {
+  Query: {
+    locations: async (_: unknown, args: unknown, ctx: GraphQLContext) => {
+      requireAuth(ctx);
+      const { page, pageSize, search } = parseInput(pageInput, args);
+
+      const where: Prisma.LocationWhereInput = {
+        isActive: true,
+        ...(search && {
+          OR: [
+            { name: { contains: search, mode: "insensitive" } },
+            { city: { contains: search, mode: "insensitive" } },
+          ],
+        }),
+      };
+
+      const [items, total] = await ctx.prisma.$transaction([
+        ctx.prisma.location.findMany({
+          where,
+          orderBy: { name: "asc" },
+          skip: (page - 1) * pageSize,
+          take: pageSize,
+        }),
+        ctx.prisma.location.count({ where }),
+      ]);
+
+      return { items, total, page, pageSize };
+    },
+  },
+  Mutation: {
+    createLocation: async (_: unknown, args: unknown, ctx: GraphQLContext) => {
+      const actor = requireRole(ctx, "SUPER_ADMIN", "ADMIN", "HR");
+      const input = parseInput(createLocationInput, args);
+
+      try {
+        return await ctx.prisma.$transaction(async (tx) => {
+          const location = await tx.location.create({ data: input });
+          await writeAudit(tx, actor.id, {
+            action: "location.create",
+            entity: "Location",
+            entityId: location.id,
+            changes: {
+              name: location.name,
+              address: location.address,
+              city: location.city,
+              country: location.country,
+            },
+          });
+          return location;
+        });
+      } catch (e) {
+        if ((e as { code?: string }).code === "P2002") {
+          throw new GraphQLError("A location with that name already exists", {
+            extensions: { code: "BAD_USER_INPUT" },
+          });
+        }
+        throw e;
+      }
+    },
+  },
+};

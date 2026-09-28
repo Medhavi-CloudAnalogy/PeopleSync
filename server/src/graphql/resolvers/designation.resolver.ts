@@ -1,0 +1,66 @@
+import { z } from "zod";
+import { GraphQLError } from "graphql";
+import type { Prisma } from "@prisma/client";
+import type { GraphQLContext } from "../context";
+import { requireAuth, requireRole } from "../../utils/guards";
+import { parseInput, pageInput } from "../../utils/validation";
+import { writeAudit } from "../../utils/audit";
+
+const createDesignationInput = z.object({
+  title: z.string().trim().min(2).max(100),
+  level: z.number().int().min(1).max(50).nullish(),
+});
+
+export const designationResolvers = {
+  Query: {
+    designations: async (_: unknown, args: unknown, ctx: GraphQLContext) => {
+      requireAuth(ctx);
+      const { page, pageSize, search } = parseInput(pageInput, args);
+
+      const where: Prisma.DesignationWhereInput = {
+        isActive: true,
+        ...(search && { title: { contains: search, mode: "insensitive" } }),
+      };
+
+      const [items, total] = await ctx.prisma.$transaction([
+        ctx.prisma.designation.findMany({
+          where,
+          orderBy: [{ level: { sort: "asc", nulls: "last" } }, { title: "asc" }],
+          skip: (page - 1) * pageSize,
+          take: pageSize,
+        }),
+        ctx.prisma.designation.count({ where }),
+      ]);
+
+      return { items, total, page, pageSize };
+    },
+  },
+  Mutation: {
+    createDesignation: async (_: unknown, args: unknown, ctx: GraphQLContext) => {
+      const actor = requireRole(ctx, "SUPER_ADMIN", "ADMIN", "HR");
+      const input = parseInput(createDesignationInput, args);
+
+      try {
+        return await ctx.prisma.$transaction(async (tx) => {
+          const designation = await tx.designation.create({
+            data: { title: input.title, level: input.level ?? null },
+          });
+          await writeAudit(tx, actor.id, {
+            action: "designation.create",
+            entity: "Designation",
+            entityId: designation.id,
+            changes: { title: designation.title, level: designation.level },
+          });
+          return designation;
+        });
+      } catch (e) {
+        if ((e as { code?: string }).code === "P2002") {
+          throw new GraphQLError("A designation with that title already exists", {
+            extensions: { code: "BAD_USER_INPUT" },
+          });
+        }
+        throw e;
+      }
+    },
+  },
+};
