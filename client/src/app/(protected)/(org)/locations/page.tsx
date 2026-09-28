@@ -1,0 +1,123 @@
+"use client";
+
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import RoleGate from "@/components/auth/RoleGate";
+import Pagination from "@/components/common/Pagination";
+import { useCreateLocation, useLocations } from "@/hooks/useLocations";
+
+const empty = { name: "", address: "", city: "", country: "" };
+
+export default function LocationsPage() {
+  const [page, setPage] = useState(1);
+  const [search, setSearch] = useState("");
+  const { data, isLoading, isError } = useLocations({ page, search: search || undefined });
+  const create = useCreateLocation();
+
+  const [open, setOpen] = useState(false);
+  const [form, setForm] = useState(empty);
+
+  const set = (key: keyof typeof empty) => (e: React.ChangeEvent<HTMLInputElement>) =>
+    setForm((f) => ({ ...f, [key]: e.target.value }));
+
+  function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    create.mutate(
+      {
+        name: form.name.trim(),
+        address: form.address.trim() || undefined,
+        city: form.city.trim() || undefined,
+        country: form.country.trim() || undefined,
+      },
+      { onSuccess: () => { setOpen(false); setForm(empty); } }
+    );
+  }
+
+  return (
+    <div className="space-y-4 p-8">
+      <div className="flex items-center justify-between gap-4">
+        <h1 className="text-xl font-semibold">Locations</h1>
+        <div className="flex items-center gap-3">
+          <Input
+            placeholder="Search..."
+            className="w-56"
+            value={search}
+            onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+          />
+          <RoleGate allow={["SUPER_ADMIN", "ADMIN", "HR"]}>
+            <Dialog open={open} onOpenChange={(v) => { setOpen(v); create.reset(); }}>
+              <DialogTrigger asChild>
+                <Button>Add location</Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>New location</DialogTitle>
+                </DialogHeader>
+                <form onSubmit={handleSubmit} className="space-y-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="name">Name</Label>
+                    <Input id="name" required minLength={2} maxLength={100} value={form.name} onChange={set("name")} />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="address">Address</Label>
+                    <Input id="address" maxLength={255} value={form.address} onChange={set("address")} />
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-2">
+                      <Label htmlFor="city">City</Label>
+                      <Input id="city" maxLength={100} value={form.city} onChange={set("city")} />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="country">Country</Label>
+                      <Input id="country" maxLength={100} value={form.country} onChange={set("country")} />
+                    </div>
+                  </div>
+                  {create.isError && <p className="text-sm text-red-600">{(create.error as Error).message}</p>}
+                  <Button type="submit" className="w-full" disabled={create.isPending}>
+                    {create.isPending ? "Saving..." : "Create"}
+                  </Button>
+                </form>
+              </DialogContent>
+            </Dialog>
+          </RoleGate>
+        </div>
+      </div>
+
+      {isLoading && <p className="text-sm text-muted-foreground">Loading...</p>}
+      {isError && <p className="text-sm text-red-600">Could not load locations.</p>}
+
+      {data && (
+        <>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Name</TableHead>
+                <TableHead>City</TableHead>
+                <TableHead>Country</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {data.items.length === 0 && (
+                <TableRow>
+                  <TableCell colSpan={3} className="text-center text-muted-foreground">No locations found.</TableCell>
+                </TableRow>
+              )}
+              {data.items.map((l) => (
+                <TableRow key={l.id}>
+                  <TableCell>{l.name}</TableCell>
+                  <TableCell>{l.city ?? "-"}</TableCell>
+                  <TableCell>{l.country ?? "-"}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+          <Pagination page={page} pageSize={data.pageSize} total={data.total} onPage={setPage} />
+        </>
+      )}
+    </div>
+  );
+}

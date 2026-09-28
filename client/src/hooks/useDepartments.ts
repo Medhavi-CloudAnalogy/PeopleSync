@@ -1,14 +1,23 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { gqlRequest } from "@/lib/graphql-client";
 
 export type Department = { id: string; name: string; parentId: string | null; isActive: boolean };
+export type DepartmentPage = { items: Department[]; total: number; page: number; pageSize: number };
+type Params = { page?: number; pageSize?: number; search?: string };
 
-export function useDepartments() {
+export function useDepartments(params: Params = {}) {
   return useQuery({
-    queryKey: ["departments"],
+    queryKey: ["departments", params],
+    placeholderData: keepPreviousData,
     queryFn: async () => {
-      const data = await gqlRequest<{ departments: Department[] }>(
-        `query { departments { id name parentId isActive } }`
+      const data = await gqlRequest<{ departments: DepartmentPage }>(
+        `query ($page: Int, $pageSize: Int, $search: String) {
+          departments(page: $page, pageSize: $pageSize, search: $search) {
+            total page pageSize
+            items { id name parentId isActive }
+          }
+        }`,
+        params
       );
       return data.departments;
     },

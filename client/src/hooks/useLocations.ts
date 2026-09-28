@@ -1,0 +1,48 @@
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { gqlRequest } from "@/lib/graphql-client";
+
+export type Location = {
+  id: string;
+  name: string;
+  address: string | null;
+  city: string | null;
+  country: string | null;
+  isActive: boolean;
+};
+export type LocationPage = { items: Location[]; total: number; page: number; pageSize: number };
+type Params = { page?: number; pageSize?: number; search?: string };
+
+export function useLocations(params: Params = {}) {
+  return useQuery({
+    queryKey: ["locations", params],
+    placeholderData: keepPreviousData,
+    queryFn: async () => {
+      const data = await gqlRequest<{ locations: LocationPage }>(
+        `query ($page: Int, $pageSize: Int, $search: String) {
+          locations(page: $page, pageSize: $pageSize, search: $search) {
+            total page pageSize
+            items { id name address city country isActive }
+          }
+        }`,
+        params
+      );
+      return data.locations;
+    },
+  });
+}
+
+export function useCreateLocation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (vars: { name: string; address?: string; city?: string; country?: string }) =>
+      gqlRequest<{ createLocation: Location }>(
+        `mutation ($name: String!, $address: String, $city: String, $country: String) {
+          createLocation(name: $name, address: $address, city: $city, country: $country) {
+            id name address city country isActive
+          }
+        }`,
+        vars
+      ),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["locations"] }),
+  });
+}
