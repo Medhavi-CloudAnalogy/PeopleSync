@@ -20,3 +20,12 @@ export function requireRole(ctx: GraphQLContext, ...roles: Role[]) {
   }
   return user;
 }
+
+// Ownership check: a user may act on their own record, or a privileged role may act on anyone's.
+export function requireSelfOrRole(ctx: GraphQLContext, targetUserId: string, ...roles: Role[]) {
+  const user = requireAuth(ctx);
+  if (user.id === targetUserId || roles.includes(user.role)) return user;
+  throw new GraphQLError("Forbidden", {
+    extensions: { code: "FORBIDDEN", http: { status: 403 } },
+  });
+}
