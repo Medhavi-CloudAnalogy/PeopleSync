@@ -280,6 +280,7 @@ export default function EmployeeDetailPage() {
                     </Badge>
                     {employee.status !== "EXITED" && (
                         <RoleGate allow={HR_ROLES}>
+                            <Button variant="outline" size="sm" onClick={() => setEditing(true)}>Edit</Button>
                             <ExitEmployeeDialog id={employee.id} />
                         </RoleGate>
                     )}
