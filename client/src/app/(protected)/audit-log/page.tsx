@@ -7,7 +7,6 @@ import Pagination from "@/components/common/Pagination";
 import { useAuditLogs } from "@/hooks/useAuditLogs";
 import RoleRoute from "@/components/auth/RoleRoute";
 import { ADMIN_ROLES } from "@/lib/roles";
-import RoleGate from "@/components/auth/RoleGate";
 
 // Add an entry here whenever a new module starts writing audit rows.
 const ENTITIES = ["Department", "Designation", "Location", "Team",];

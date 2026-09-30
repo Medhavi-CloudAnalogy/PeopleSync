@@ -22,7 +22,6 @@ export default function DepartmentsPage() {
   const [parentId, setParentId] = useState("");
 
   const nameById = new Map(options.data?.items.map((d) => [d.id, d.name]));
-  const totalPages = Math.max(1, Math.ceil((list.data?.total ?? 0) / (list.data?.pageSize ?? 20)));
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();

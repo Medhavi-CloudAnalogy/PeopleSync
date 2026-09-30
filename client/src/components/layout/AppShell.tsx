@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
-import { BadgeCheck, Building2, LayoutDashboard, LogOut, MapPin, Menu, ScrollText, Users, type LucideIcon } from "lucide-react";
+import { BadgeCheck, Building2, LayoutDashboard, LogOut, MapPin, Menu, ScrollText, Users , Users2, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/providers/AuthProvider";
 import { useMe, type Role } from "@/hooks/useMe";
@@ -20,6 +20,7 @@ const NAV: NavItem[] = [
   { href: "/designations", label: "Designations", icon: BadgeCheck, roles: HR_ROLES },
   { href: "/locations", label: "Locations", icon: MapPin, roles: HR_ROLES },
   { href: "/teams", label: "Teams", icon: Users, roles: HR_ROLES },
+  { href: "/employees", label: "Employees", icon: Users2, roles: HR_ROLES },  
   { href: "/audit-log", label: "Audit log", icon: ScrollText, roles: ADMIN_ROLES },
 ];
 
