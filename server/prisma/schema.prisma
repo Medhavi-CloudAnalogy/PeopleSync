@@ -14,12 +14,32 @@ enum Role {
   EMPLOYEE
 }
 
+enum EmploymentType {
+  FULL_TIME
+  PART_TIME
+  CONTRACT
+  INTERN
+}
+
+enum EmploymentStatus {
+  ACTIVE
+  ON_NOTICE
+  EXITED
+}
+
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+}
+
 model Company {
-  id        String   @id @default(cuid())
-  name      String
-  legalName String?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id          String   @id @default(cuid())
+  name        String
+  legalName   String?
+  employeeSeq Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 }
 
 model User {
@@ -31,6 +51,7 @@ model User {
   createdAt   DateTime   @default(now())
   updatedAt   DateTime   @updatedAt
   auditLogs   AuditLog[]
+  employee    Employee?
 }
 
 model AuditLog {
@@ -49,14 +70,15 @@ model AuditLog {
 }
 
 model Location {
-  id        String   @id @default(cuid())
-  name      String   @unique
+  id        String     @id @default(cuid())
+  name      String     @unique
   address   String?
   city      String?
   country   String?
-  isActive  Boolean  @default(true)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  isActive  Boolean    @default(true)
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  employees Employee[]
 }
 
 model Department {
@@ -69,15 +91,17 @@ model Department {
   createdAt DateTime     @default(now())
   updatedAt DateTime     @updatedAt
   teams     Team[]
+  employees Employee[]
 }
 
 model Designation {
-  id        String   @id @default(cuid())
-  title     String   @unique
+  id        String     @id @default(cuid())
+  title     String     @unique
   level     Int?
-  isActive  Boolean  @default(true)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  isActive  Boolean    @default(true)
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  employees Employee[]
 }
 
 model Team {
@@ -88,6 +112,78 @@ model Team {
   isActive     Boolean    @default(true)
   createdAt    DateTime   @default(now())
   updatedAt    DateTime   @updatedAt
+  employees    Employee[]
 
   @@unique([departmentId, name])
+}
+
+model Employee {
+  id           String @id @default(cuid())
+  employeeCode String @unique
+  userId       String @unique
+  user         User   @relation(fields: [userId], references: [id])
+
+  firstName     String
+  lastName      String
+  personalEmail String?
+  phone         String?
+  dateOfBirth   DateTime? @db.Date
+  gender        Gender?
+
+  departmentId  String
+  department    Department  @relation(fields: [departmentId], references: [id])
+  designationId String
+  designation   Designation @relation(fields: [designationId], references: [id])
+  locationId    String
+  location      Location    @relation(fields: [locationId], references: [id])
+  teamId        String?
+  team          Team?       @relation(fields: [teamId], references: [id])
+
+  managerId String?
+  manager   Employee?  @relation("ReportingLine", fields: [managerId], references: [id])
+  reports   Employee[] @relation("ReportingLine")
+
+  employmentType  EmploymentType   @default(FULL_TIME)
+  status          EmploymentStatus @default(ACTIVE)
+  joinedAt        DateTime         @db.Date
+  probationEndsAt DateTime?        @db.Date
+  exitedAt        DateTime?        @db.Date
+
+  emergencyContacts EmergencyContact[]
+  bankAccount       BankAccount?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([departmentId])
+  @@index([designationId])
+  @@index([locationId])
+  @@index([teamId])
+  @@index([managerId])
+  @@index([status])
+}
+
+model EmergencyContact {
+  id           String   @id @default(cuid())
+  employeeId   String
+  employee     Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  name         String
+  relationship String
+  phone        String
+  isPrimary    Boolean  @default(false)
+  createdAt    DateTime @default(now())
+
+  @@index([employeeId])
+}
+
+model BankAccount {
+  id                  String   @id @default(cuid())
+  employeeId          String   @unique
+  employee            Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  accountHolder       String
+  bankName            String
+  ifsc                String
+  accountNumberCipher String // AES-GCM encrypted, never stored in plain text
+  accountLast4        String // the only part the UI can show
+  updatedAt           DateTime @updatedAt
 }

@@ -1,6 +1,11 @@
 export const typeDefs = `#graphql
   enum Role { SUPER_ADMIN ADMIN HR MANAGER EMPLOYEE }
 
+  enum EmploymentType { FULL_TIME PART_TIME CONTRACT INTERN }
+  enum EmploymentStatus { ACTIVE ON_NOTICE EXITED }
+  enum Gender { MALE FEMALE OTHER }
+
+
   type User {
     id: ID!
     email: String!
@@ -89,14 +94,150 @@ type TeamPage {
 }
 
 
+
+type EmployeeRef {
+  id: ID!
+  employeeCode: String!
+  firstName: String!
+  lastName: String!
+}
+
+type Employee {
+  id: ID!
+  employeeCode: String!
+  email: String!
+  firstName: String!
+  lastName: String!
+  status: EmploymentStatus! 
+  role: Role!
+  department: Department!
+  designation: Designation!
+  location: Location!
+  team: Team
+  manager: EmployeeRef
+  emergencyContacts: [EmergencyContact!]! 
+  bankAccount: BankAccount
+  phone: String
+  personalEmail: String
+  dateOfBirth: String
+  gender: Gender
+  employmentType: EmploymentType
+  joinedAt: String
+  probationEndsAt: String
+  exitedAt: String
+}
+
+type EmployeePage {
+  items: [Employee!]!
+  total: Int!
+  page: Int!
+  pageSize: Int!
+}
+
+type EmergencyContact {
+  id: ID!
+  name: String!
+  relationship: String!
+  phone: String!
+  isPrimary: Boolean!
+}
+
+
+type BankAccount {
+  id: ID!
+  accountHolder: String!
+  bankName: String!
+  ifsc: String!
+  accountLast4: String!
+  accountNumber: String  # only for HR roles or the employee themselves; full number, not masked, on purpose — see resolver note
+}
+
+type DashboardStats {
+  totalEmployees: Int!
+  activeEmployees: Int!
+  onNoticeEmployees: Int!
+  exitedEmployees: Int!
+  newJoiners: [NewJoiner!]!
+  upcomingBirthdays: [Birthday!]!
+}
+
+type NewJoiner {
+  id: ID!
+  employeeCode: String!
+  name: String!
+  department: String!
+  joinedAt: String!
+}
+
+type Birthday {
+  id: ID!
+  name: String!
+  month: Int!
+  day: Int!
+}
+
+  
+input CreateEmployeeInput {
+  email: String!
+  firstName: String!
+  lastName: String!
+  phone: String
+  personalEmail: String
+  dateOfBirth: String
+  gender: Gender
+  departmentId: ID!
+  designationId: ID!
+  locationId: ID!
+  teamId: ID
+  managerId: ID
+  employmentType: EmploymentType
+  joinedAt: String!
+  probationEndsAt: String
+}
+
+input UpdateEmployeeInput {
+  firstName: String
+  lastName: String
+  phone: String
+  personalEmail: String
+  dateOfBirth: String
+  gender: Gender
+  departmentId: ID
+  designationId: ID
+  locationId: ID
+  teamId: ID
+  managerId: ID
+  employmentType: EmploymentType
+  probationEndsAt: String
+}
+
+input EmergencyContactInput {
+  name: String!
+  relationship: String!
+  phone: String!
+  isPrimary: Boolean
+}
+
+input BankAccountInput {
+  accountHolder: String!
+  bankName: String!
+  ifsc: String!
+  accountNumber: String!
+}
+
+
+
   type Query {
     me: User!
     company: Company!
     departments(page: Int, pageSize: Int, search: String): DepartmentPage!
     designations(page: Int, pageSize: Int, search: String): DesignationPage!
     locations(page: Int, pageSize: Int, search: String): LocationPage!
-    auditLogs(page: Int, pageSize: Int, search: String): AuditLogPage!
-    teams(page: Int, pageSize: Int, search: String): TeamPage!
+    auditLogs(page: Int, pageSize: Int, search: String, entity: String): AuditLogPage!  
+    teams(page: Int, pageSize: Int, search: String, departmentId: ID): TeamPage!
+    employees(page: Int, pageSize: Int, search: String, departmentId: ID, status: EmploymentStatus): EmployeePage!
+    employee(id: ID!): Employee
+    dashboardStats: DashboardStats!
   }
 
   type Mutation {
@@ -105,5 +246,12 @@ type TeamPage {
     createDesignation(title: String!, level: Int): Designation!
     createLocation(name: String!, address: String, city: String, country: String): Location!
     createTeam(name: String!, departmentId: ID!): Team!
+    createEmployee(input: CreateEmployeeInput!): Employee!
+    updateEmployee(id: ID!, input: UpdateEmployeeInput!): Employee!
+    changeEmployeeRole(id: ID!, role: Role!): Employee!
+    exitEmployee(id: ID!, exitedAt: String!): Employee!
+    addEmergencyContact(employeeId: ID!, input: EmergencyContactInput!): EmergencyContact!
+    removeEmergencyContact(id: ID!): Boolean!
+    setBankAccount(employeeId: ID!, input: BankAccountInput!): BankAccount!
   }
 `;

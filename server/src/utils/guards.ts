@@ -29,3 +29,5 @@ export function requireSelfOrRole(ctx: GraphQLContext, targetUserId: string, ...
     extensions: { code: "FORBIDDEN", http: { status: 403 } },
   });
 }
+
+export const HR_ROLES: Role[] = ["SUPER_ADMIN", "ADMIN", "HR"];

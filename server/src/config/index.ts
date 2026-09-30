@@ -25,6 +25,8 @@ const config = {
   company: {
     name: process.env.COMPANY_NAME || "PeopleSync",
   },
+  bankEncryptionKey: process.env.BANK_ENCRYPTION_KEY,
+
 };
 
 export default config;
