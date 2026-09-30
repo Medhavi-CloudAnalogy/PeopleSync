@@ -1,0 +1,411 @@
+import { z } from "zod";
+import { GraphQLError } from "graphql";
+import type { Prisma } from "@prisma/client";
+import type { GraphQLContext } from "../context";
+import { HR_ROLES, requireAuth, requireRole } from "../../utils/guards";
+import { parseInput, pageInput } from "../../utils/validation";
+import { writeAudit } from "../../utils/audit";
+import { deleteFirebaseUser, ensureFirebaseUser, setFirebaseUserDisabled } from "../../utils/firebase-users";
+import { assertNoManagerCycle } from "../../utils/cycles";
+
+
+const employeeInclude = {
+  user: { select: { email: true, role: true } },
+  department: true,
+  designation: true,
+  location: true,
+  team: true,
+  manager: { select: { id: true, employeeCode: true, firstName: true, lastName: true } },
+} satisfies Prisma.EmployeeInclude;
+
+type EmployeeRow = Prisma.EmployeeGetPayload<{ include: typeof employeeInclude }>;
+
+// ---------- validation ----------
+const idField = z.string().min(1).max(50);
+const dateField = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD")
+  .refine((v) => !Number.isNaN(Date.parse(v)), "Invalid date");
+const emailField = z.string().trim().toLowerCase().pipe(z.email().max(254));
+const optionalText = (max: number) =>
+  z.string().trim().max(max).nullish().transform((v) => v || null);
+
+const createEmployeeSchema = z.object({
+  email: emailField,
+  firstName: z.string().trim().min(1).max(100),
+  lastName: z.string().trim().min(1).max(100),
+  phone: optionalText(30),
+  personalEmail: emailField.nullish(),
+  dateOfBirth: dateField.nullish(),
+  gender: z.enum(["MALE", "FEMALE", "OTHER"]).nullish(),
+  departmentId: idField,
+  designationId: idField,
+  locationId: idField,
+  teamId: idField.nullish(),
+  managerId: idField.nullish(),
+  employmentType: z
+    .enum(["FULL_TIME", "PART_TIME", "CONTRACT", "INTERN"])
+    .nullish()
+    .transform((v) => v ?? "FULL_TIME"),
+  joinedAt: dateField,
+  probationEndsAt: dateField.nullish(),
+});
+
+const updateEmployeeSchema = z.object({
+  firstName: z.string().trim().min(1).max(100).optional(),
+  lastName: z.string().trim().min(1).max(100).optional(),
+  phone: optionalText(30),
+  personalEmail: emailField.nullish(),
+  dateOfBirth: dateField.nullish(),
+  gender: z.enum(["MALE", "FEMALE", "OTHER"]).nullish(),
+  departmentId: idField.nullish(),
+  designationId: idField.nullish(),
+  locationId: idField.nullish(),
+  teamId: idField.nullish(),
+  managerId: idField.nullish(),
+  employmentType: z.enum(["FULL_TIME", "PART_TIME", "CONTRACT", "INTERN"]).optional(),
+  probationEndsAt: dateField.nullish(),
+});
+
+const exitEmployeeSchema = z.object({ exitedAt: dateField });
+
+
+const employeesInput = pageInput.extend({
+  departmentId: idField.nullish().transform((v) => v || undefined),
+  status: z.enum(["ACTIVE", "ON_NOTICE", "EXITED"]).nullish().transform((v) => v ?? undefined),
+});
+
+// ---------- helpers ----------
+const badInput = (message: string) =>
+  new GraphQLError(message, { extensions: { code: "BAD_USER_INPUT" } });
+
+const toDate = (v?: string | null) => (v ? new Date(`${v}T00:00:00.000Z`) : null);
+const isoDate = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : null);
+
+async function canViewPersonal(ctx: GraphQLContext, employee: EmployeeRow) {
+  const user = ctx.user;
+  if (!user) return false;
+  if (HR_ROLES.includes(user.role)) return true;
+  if (employee.userId === user.id) return true;
+  const viewerId = await ctx.getViewerEmployeeId();
+  return !!viewerId && employee.managerId === viewerId; // direct reports only
+}
+
+const guarded =
+  <T>(read: (e: EmployeeRow) => T) =>
+    async (e: EmployeeRow, _args: unknown, ctx: GraphQLContext) =>
+      (await canViewPersonal(ctx, e)) ? read(e) : null;
+
+// ---------- resolvers ----------
+export const employeeResolvers = {
+  Employee: {
+    email: (e: EmployeeRow) => e.user.email,
+    // Resolve the employee role through its linked user account.
+    role: (e: EmployeeRow) => e.user.role,
+    phone: guarded((e) => e.phone),
+    personalEmail: guarded((e) => e.personalEmail),
+    gender: guarded((e) => e.gender),
+    employmentType: guarded((e) => e.employmentType),
+    dateOfBirth: guarded((e) => isoDate(e.dateOfBirth)),
+    joinedAt: guarded((e) => isoDate(e.joinedAt)),
+    probationEndsAt: guarded((e) => isoDate(e.probationEndsAt)),
+    exitedAt: guarded((e) => isoDate(e.exitedAt)),
+  },
+
+  Query: {
+    employees: async (_: unknown, args: unknown, ctx: GraphQLContext) => {
+      requireAuth(ctx);
+      const { page, pageSize, search, departmentId, status } = parseInput(employeesInput, args);
+
+      const where: Prisma.EmployeeWhereInput = {
+        status: status ?? { not: "EXITED" }, // exited staff only show when asked for
+        ...(departmentId && { departmentId }),
+        ...(search && {
+          OR: [
+            { firstName: { contains: search, mode: "insensitive" } },
+            { lastName: { contains: search, mode: "insensitive" } },
+            { employeeCode: { contains: search, mode: "insensitive" } },
+            { user: { email: { contains: search, mode: "insensitive" } } },
+          ],
+        }),
+      };
+
+      const [items, total] = await ctx.prisma.$transaction([
+        ctx.prisma.employee.findMany({
+          where,
+          orderBy: [{ firstName: "asc" }, { lastName: "asc" }],
+          skip: (page - 1) * pageSize,
+          take: pageSize,
+          include: employeeInclude,
+        }),
+        ctx.prisma.employee.count({ where }),
+      ]);
+
+      return { items, total, page, pageSize };
+    },
+
+    employee: (_: unknown, args: { id: string }, ctx: GraphQLContext) => {
+      requireAuth(ctx);
+      return ctx.prisma.employee.findUnique({
+        where: { id: args.id },
+        include: employeeInclude,
+      });
+    },
+  },
+
+  Mutation: {
+    createEmployee: async (_: unknown, args: { input?: unknown }, ctx: GraphQLContext) => {
+      const actor = requireRole(ctx, ...HR_ROLES);
+      const input = parseInput(createEmployeeSchema, args.input);
+
+      const [department, designation, location, team, manager, existingUser, company] =
+        await Promise.all([
+          ctx.prisma.department.findFirst({ where: { id: input.departmentId, isActive: true } }),
+          ctx.prisma.designation.findFirst({ where: { id: input.designationId, isActive: true } }),
+          ctx.prisma.location.findFirst({ where: { id: input.locationId, isActive: true } }),
+          input.teamId
+            ? ctx.prisma.team.findFirst({
+              where: { id: input.teamId, isActive: true, departmentId: input.departmentId },
+            })
+            : null,
+          input.managerId
+            ? ctx.prisma.employee.findFirst({
+              where: { id: input.managerId, status: { not: "EXITED" } },
+            })
+            : null,
+          ctx.prisma.user.findUnique({ where: { email: input.email } }),
+          ctx.prisma.company.findFirst(),
+        ]);
+
+      if (!department) throw badInput("Department not found");
+      if (!designation) throw badInput("Designation not found");
+      if (!location) throw badInput("Location not found");
+      if (input.teamId && !team) throw badInput("Team not found in that department");
+      if (input.managerId && !manager) throw badInput("Reporting manager not found");
+      if (existingUser) throw badInput("A user with that email already exists");
+      if (!company) throw new GraphQLError("Company is not set up");
+
+      // External side effect first; undone below if the database write fails
+      const firebase = await ensureFirebaseUser(input.email);
+
+      try {
+        return await ctx.prisma.$transaction(async (tx) => {
+          const { employeeSeq } = await tx.company.update({
+            where: { id: company.id },
+            data: { employeeSeq: { increment: 1 } },
+            select: { employeeSeq: true },
+          });
+
+          const user = await tx.user.create({
+            data: { email: input.email, firebaseUid: firebase.uid, role: "EMPLOYEE" },
+          });
+
+          const employee = await tx.employee.create({
+            data: {
+              employeeCode: `EMP-${String(employeeSeq).padStart(4, "0")}`,
+              userId: user.id,
+              firstName: input.firstName,
+              lastName: input.lastName,
+              personalEmail: input.personalEmail ?? null,
+              phone: input.phone,
+              dateOfBirth: toDate(input.dateOfBirth),
+              gender: input.gender ?? null,
+              departmentId: input.departmentId,
+              designationId: input.designationId,
+              locationId: input.locationId,
+              teamId: input.teamId ?? null,
+              managerId: input.managerId ?? null,
+              employmentType: input.employmentType,
+              joinedAt: toDate(input.joinedAt)!,
+              probationEndsAt: toDate(input.probationEndsAt),
+            },
+            include: employeeInclude,
+          });
+
+          // Audit rows list what was set, never personal data (phone, birth date, personal email)
+          await writeAudit(tx, actor.id, {
+            action: "employee.create",
+            entity: "Employee",
+            entityId: employee.id,
+            changes: {
+              employeeCode: employee.employeeCode,
+              email: input.email,
+              departmentId: employee.departmentId,
+              designationId: employee.designationId,
+              locationId: employee.locationId,
+              teamId: employee.teamId,
+              managerId: employee.managerId,
+            },
+          });
+
+          return employee;
+        });
+      } catch (e) {
+        if (firebase.created) await deleteFirebaseUser(firebase.uid);
+        if ((e as { code?: string }).code === "P2002") {
+          throw badInput("A user or employee with these details already exists");
+        }
+        throw e;
+      }
+    },
+    updateEmployee: async (
+      _: unknown,
+      args: { id: string; input?: unknown },
+      ctx: GraphQLContext
+    ) => {
+      const actor = requireRole(ctx, ...HR_ROLES);
+      const input = parseInput(updateEmployeeSchema, args.input);
+      const raw = (args.input ?? {}) as Record<string, unknown>;
+
+      const existing = await ctx.prisma.employee.findUnique({ where: { id: args.id } });
+      if (!existing) throw badInput("Employee not found");
+      if (existing.status === "EXITED") throw badInput("Cannot edit an exited employee");
+
+      // Validate any changed foreign keys before writing anything.
+      const [department, designation, location, team, manager] = await Promise.all([
+        input.departmentId
+          ? ctx.prisma.department.findFirst({ where: { id: input.departmentId, isActive: true } })
+          : null,
+        input.designationId
+          ? ctx.prisma.designation.findFirst({ where: { id: input.designationId, isActive: true } })
+          : null,
+        input.locationId
+          ? ctx.prisma.location.findFirst({ where: { id: input.locationId, isActive: true } })
+          : null,
+        input.teamId
+          ? ctx.prisma.team.findFirst({
+            where: {
+              id: input.teamId,
+              isActive: true,
+              departmentId: input.departmentId ?? existing.departmentId,
+            },
+          })
+          : null,
+        input.managerId
+          ? ctx.prisma.employee.findFirst({ where: { id: input.managerId, status: { not: "EXITED" } } })
+          : null,
+      ]);
+
+      if (input.departmentId && !department) throw badInput("Department not found");
+      if (input.designationId && !designation) throw badInput("Designation not found");
+      if (input.locationId && !location) throw badInput("Location not found");
+      if (input.teamId && !team) throw badInput("Team not found in that department");
+      if (input.managerId) {
+        if (!manager) throw badInput("Reporting manager not found");
+        await assertNoManagerCycle(ctx.prisma, args.id, input.managerId);
+      }
+
+      const data: Prisma.EmployeeUpdateInput = {
+        ...(input.firstName !== undefined && { firstName: input.firstName }),
+        ...(input.lastName !== undefined && { lastName: input.lastName }),
+        ...(input.phone !== undefined && { phone: input.phone }),
+        ...(input.personalEmail !== undefined && { personalEmail: input.personalEmail }),
+        ...(input.dateOfBirth !== undefined && { dateOfBirth: toDate(input.dateOfBirth) }),
+        ...(input.gender !== undefined && { gender: input.gender }),
+        ...(input.employmentType !== undefined && { employmentType: input.employmentType }),
+        ...(input.probationEndsAt !== undefined && { probationEndsAt: toDate(input.probationEndsAt) }),
+        ...(input.departmentId && { department: { connect: { id: input.departmentId } } }),
+        ...(input.designationId && { designation: { connect: { id: input.designationId } } }),
+        ...(input.locationId && { location: { connect: { id: input.locationId } } }),
+        // "teamId" in raw / "managerId" in raw lets an explicit "" clear the relation,
+        // distinct from the field being omitted from the input entirely.
+        ...("teamId" in raw &&
+          (input.teamId
+            ? { team: { connect: { id: input.teamId } } }
+            : { team: { disconnect: true } })),
+        ...("managerId" in raw &&
+          (input.managerId
+            ? { manager: { connect: { id: input.managerId } } }
+            : { manager: { disconnect: true } })),
+      };
+
+      return ctx.prisma.$transaction(async (tx) => {
+        const employee = await tx.employee.update({
+          where: { id: args.id },
+          data,
+          include: employeeInclude,
+        });
+
+        // Only field names, never values, since some of these are personal data
+        await writeAudit(tx, actor.id, {
+          action: "employee.update",
+          entity: "Employee",
+          entityId: employee.id,
+          changes: { fields: Object.keys(raw) },
+        });
+
+        return employee;
+      });
+    },
+
+    exitEmployee: async (
+      _: unknown,
+      args: { id: string; exitedAt: string },
+      ctx: GraphQLContext
+    ) => {
+      const actor = requireRole(ctx, ...HR_ROLES);
+      const { exitedAt } = parseInput(exitEmployeeSchema, { exitedAt: args.exitedAt });
+
+      const existing = await ctx.prisma.employee.findUnique({ where: { id: args.id } });
+      if (!existing) throw badInput("Employee not found");
+      if (existing.status === "EXITED") throw badInput("Employee has already exited");
+
+      const employee = await ctx.prisma.$transaction(async (tx) => {
+        const updated = await tx.employee.update({
+          where: { id: args.id },
+          data: { status: "EXITED", exitedAt: toDate(exitedAt) },
+          include: employeeInclude,
+        });
+        await tx.user.update({ where: { id: existing.userId }, data: { isActive: false } });
+        await writeAudit(tx, actor.id, {
+          action: "employee.exit",
+          entity: "Employee",
+          entityId: updated.id,
+          changes: { exitedAt },
+        });
+        return updated;
+      });
+
+      // Outside the transaction: an external call shouldn't hold a DB transaction open,
+      // and access is already cut off by isActive above regardless of this succeeding.
+      const user = await ctx.prisma.user.findUnique({ where: { id: existing.userId } });
+      if (user?.firebaseUid) await setFirebaseUserDisabled(user.firebaseUid, true);
+
+      return employee;
+    },
+        changeEmployeeRole: async (
+      _: unknown,
+      args: { id: string; role: "SUPER_ADMIN" | "ADMIN" | "HR" | "MANAGER" | "EMPLOYEE" },
+      ctx: GraphQLContext
+    ) => {
+      const actor = requireRole(ctx, "SUPER_ADMIN", "ADMIN");
+
+      if (args.role === "SUPER_ADMIN") {
+        throw badInput("Cannot assign the Super Admin role");
+      }
+
+      const employee = await ctx.prisma.employee.findUnique({
+        where: { id: args.id },
+        include: { user: true },
+      });
+      if (!employee) throw badInput("Employee not found");
+      if (employee.status === "EXITED") throw badInput("Cannot change the role of an exited employee");
+      if (employee.userId === actor.id) throw badInput("You cannot change your own role");
+
+      const previousRole = employee.user.role;
+
+      const updated = await ctx.prisma.$transaction(async (tx) => {
+        await tx.user.update({ where: { id: employee.userId }, data: { role: args.role } });
+        await writeAudit(tx, actor.id, {
+          action: "employee.role_change",
+          entity: "Employee",
+          entityId: employee.id,
+          changes: { from: previousRole, to: args.role },
+        });
+        return tx.employee.findUnique({ where: { id: args.id }, include: employeeInclude });
+      });
+
+      return updated!;
+    },
+  },
+};
