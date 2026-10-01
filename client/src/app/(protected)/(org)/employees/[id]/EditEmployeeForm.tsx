@@ -76,7 +76,7 @@ export default function EditEmployeeForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="space-y-2">
           <Label htmlFor="edit-firstName">First name</Label>
           <Input id="edit-firstName" required value={form.firstName} onChange={set("firstName")} />
@@ -87,7 +87,7 @@ export default function EditEmployeeForm({
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="space-y-2">
           <Label htmlFor="edit-phone">Phone</Label>
           <Input id="edit-phone" value={form.phone} onChange={set("phone")} />
@@ -98,7 +98,7 @@ export default function EditEmployeeForm({
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="space-y-2">
           <Label htmlFor="edit-dob">Date of birth</Label>
           <Input id="edit-dob" type="date" value={form.dateOfBirth} onChange={set("dateOfBirth")} />
@@ -114,7 +114,7 @@ export default function EditEmployeeForm({
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="space-y-2">
           <Label htmlFor="edit-department">Department</Label>
           <select id="edit-department" required value={form.departmentId} onChange={set("departmentId")} className="h-9 w-full rounded-md border bg-transparent px-3 text-sm">
@@ -129,7 +129,7 @@ export default function EditEmployeeForm({
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="space-y-2">
           <Label htmlFor="edit-location">Location</Label>
           <select id="edit-location" required value={form.locationId} onChange={set("locationId")} className="h-9 w-full rounded-md border bg-transparent px-3 text-sm">
@@ -157,7 +157,7 @@ export default function EditEmployeeForm({
         </select>
       </div>
 
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="space-y-2">
           <Label htmlFor="edit-employmentType">Employment type</Label>
           <select id="edit-employmentType" value={form.employmentType} onChange={set("employmentType")} className="h-9 w-full rounded-md border bg-transparent px-3 text-sm">

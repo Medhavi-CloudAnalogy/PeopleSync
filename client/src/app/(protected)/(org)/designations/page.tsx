@@ -8,8 +8,10 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import RoleGate from "@/components/auth/RoleGate";
 import Pagination from "@/components/common/Pagination";
+import PageHeader from "@/components/common/PageHeader";
 import { useCreateDesignation, useDesignations } from "@/hooks/useDesignations";
 
+// Keep designation management consistent with the shared organization workspace layout.
 export default function DesignationsPage() {
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
@@ -29,13 +31,13 @@ export default function DesignationsPage() {
   }
 
   return (
-    <div className="space-y-4 p-8">
-      <div className="flex items-center justify-between gap-4">
-        <h1 className="text-xl font-semibold">Designations</h1>
-        <div className="flex items-center gap-3">
+    <div className="space-y-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+      <PageHeader title="Designations" description="Maintain the roles and levels used across your organization." />
+      <div className="flex flex-col gap-3 border-y border-border/80 py-4 sm:flex-row sm:items-center sm:justify-between">
           <Input
             placeholder="Search..."
-            className="w-56"
+            aria-label="Search designations"
+            className="sm:max-w-xs"
             value={search}
             onChange={(e) => { setSearch(e.target.value); setPage(1); }}
           />
@@ -65,11 +67,10 @@ export default function DesignationsPage() {
               </DialogContent>
             </Dialog>
           </RoleGate>
-        </div>
       </div>
 
-      {isLoading && <p className="text-sm text-muted-foreground">Loading...</p>}
-      {isError && <p className="text-sm text-red-600">Could not load designations.</p>}
+      {isLoading && <p role="status" className="border-l-2 border-primary py-3 pl-4 text-sm text-muted-foreground">Loading designations...</p>}
+      {isError && <p role="alert" className="border-l-2 border-destructive py-3 pl-4 text-sm text-destructive">Could not load designations.</p>}
 
       {data && (
         <>

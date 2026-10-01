@@ -6,7 +6,6 @@ import {
   Target,
   FolderKanban,
 } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 const SUITES = [
   {
@@ -45,31 +44,28 @@ export default function ProductSuites() {
   return (
     <section id="features" className="border-t border-border/60 bg-muted/30 py-16 sm:py-20 lg:py-24">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-2xl text-center">
-          <h2 className="text-3xl font-semibold tracking-tight sm:text-4xl">
+        <div className="home-enter home-delay-2 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <h2 className="max-w-2xl text-3xl font-semibold sm:text-4xl">
             One platform to unify people, processes, and experiences
           </h2>
-          <p className="mt-4 text-base text-muted-foreground">
+          <p className="max-w-md text-sm leading-6 text-muted-foreground sm:text-right">
             Every module shares the same data model, so information entered once
             flows everywhere it&apos;s needed.
           </p>
         </div>
 
-        <div className="mt-12 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {SUITES.map(({ icon: Icon, title, description }) => (
-            <Card key={title} className="border-border/70 transition-shadow hover:shadow-md">
-              <CardHeader>
-                <div className="flex size-10 items-center justify-center rounded-lg bg-primary/10">
-                  <Icon className="size-5 text-primary" />
-                </div>
-                <CardTitle className="mt-3 text-lg">{title}</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className="text-sm text-muted-foreground">{description}</p>
-              </CardContent>
-            </Card>
+        <ol className="mt-10 grid grid-cols-1 border-t sm:grid-cols-2 lg:grid-cols-3">
+          {SUITES.map(({ icon: Icon, title, description }, index) => (
+            <li key={title} style={{ animationDelay: `${index * 65}ms` }} className="home-card-enter group min-w-0 border-b py-6 sm:px-5 sm:first:pl-0 sm:nth-[2n+1]:pl-0 lg:nth-[2n+1]:pl-5 lg:nth-[3n+1]:pl-0">
+              <div className="flex items-center justify-between gap-4">
+                <span className="text-xs font-semibold tabular-nums text-primary">0{index + 1}</span>
+                <Icon className="size-4 text-muted-foreground transition-colors group-hover:text-primary" />
+              </div>
+              <h3 className="mt-6 text-lg font-semibold transition-colors group-hover:text-primary">{title}</h3>
+              <p className="mt-2 max-w-sm text-sm leading-6 text-muted-foreground">{description}</p>
+            </li>
           ))}
-        </div>
+        </ol>
       </div>
     </section>
   );

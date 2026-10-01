@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
+import ThemeToggle from "@/components/layout/ThemeToggle";
 import { useAuth } from "@/providers/AuthProvider";
 import { authErrorMessage } from "@/lib/auth-errors";
 
@@ -36,6 +37,7 @@ function GoogleIcon() {
   );
 }
 
+// Present the existing sign-in methods in a calm branded layout across both themes.
 export default function LoginPage() {
   const router = useRouter();
   const { firebaseUser, loading, login, loginWithGoogle, loginWithMicrosoft } = useAuth();
@@ -71,28 +73,43 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-dvh flex-col lg:flex-row">
-      {/* Decorative sunset panel, hidden on small/medium screens like Keka's split login layout */}
-      <div className="relative hidden overflow-hidden lg:block lg:w-1/2 xl:w-3/5">
-        <div className="absolute inset-0 bg-linear-to-b from-[#1e3a5f] via-[#ff8a4c] to-[#ffd699]" />
-        <div className="absolute inset-x-0 top-[38%] h-24 bg-linear-to-b from-[#ffb347]/0 via-[#ffb347]/40 to-transparent" />
-        <div className="absolute left-1/4 top-[42%] size-16 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#fff4d6] blur-[2px]" />
-        <div className="absolute inset-x-0 bottom-0 h-1/2 bg-linear-to-t from-[#e8c98a] to-transparent" />
-      </div>
+    <div className="grid min-h-dvh bg-background lg:grid-cols-[1.05fr_.95fr]">
+      <aside className="hidden flex-col justify-between bg-[#5FAE6A] px-10 py-9 text-[#1B3B2E] lg:flex xl:px-14 xl:py-12 dark:bg-[#78B9B5] dark:text-[#F7F4ED]">
+        <Link href="/" className="flex w-fit items-center gap-3">
+          <Image src="/logo-peoplesync.png" alt="" width={44} height={44} className="size-11 rounded-lg object-cover" />
+          <span className="text-base font-semibold">PeopleSync</span>
+        </Link>
+        <div className="max-w-xl">
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-white/65">People operations workspace</p>
+          <h2 className="mt-4 text-4xl font-semibold leading-tight text-balance xl:text-5xl">A clearer way to support your people.</h2>
+          <p className="mt-5 max-w-md text-base leading-7 text-white/75">
+            Keep employee records, teams, and everyday people work connected in one secure place.
+          </p>
+          <div className="mt-8 flex items-center gap-3 border-t border-white/20 pt-5 text-sm text-white/80">
+            <span className="grid size-9 place-items-center rounded-md bg-white/10">PS</span>
+            <span>One workspace. Your whole organization.</span>
+          </div>
+        </div>
+        <p className="text-xs text-white/55">PeopleSync · People operations</p>
+      {/* Keep the brand story outside the interactive sign-in region. */}
+      </aside>
 
-      {/* Login form panel */}
-      <div className="flex w-full flex-1 items-center justify-center px-4 py-10 sm:p-8 lg:w-1/2 lg:p-10 xl:w-2/5">
-        <div className="w-full max-w-sm space-y-5 sm:space-y-6">
-          {/* Crop the square logo asset into a circular mark */}
+      <main className="relative flex min-w-0 items-center justify-center px-4 py-14 sm:px-8 lg:px-10">
+        <div className="absolute right-4 top-4 sm:right-7 sm:top-6"><ThemeToggle /></div>
+        <div className="w-full max-w-sm space-y-6">
           <Image
             src="/logo-peoplesync.png"
             alt="PeopleSync"
-            width={160}
-            height={160}
-            className="mx-auto size-20 rounded-full object-cover"
+            width={112}
+            height={112}
+            className="mx-auto size-14 rounded-lg object-cover"
             priority
           />
-          <h1 className="text-center text-xl font-semibold sm:text-2xl">Login to PeopleSync</h1>
+          <div className="text-center">
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-primary">Welcome back</p>
+            <h1 className="mt-2 text-2xl font-semibold sm:text-3xl">Sign in to PeopleSync</h1>
+            <p className="mt-2 text-sm text-muted-foreground">Use your work account to continue to your workspace.</p>
+          </div>
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
@@ -125,7 +142,7 @@ export default function LoginPage() {
                 </Link>
               </div>
             </div>
-            {error && <p className="text-sm text-red-600">{error}</p>}
+            {error && <p role="alert" className="rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive">{error}</p>}
             <Button type="submit" className="h-11 w-full" disabled={submitting}>
               {submitting ? "Signing in..." : "Continue"}
             </Button>
@@ -162,7 +179,7 @@ export default function LoginPage() {
             </Button>
           </div>
         </div>
-      </div>
+      </main>
     </div>
   );
 }

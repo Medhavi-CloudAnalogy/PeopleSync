@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Geist, Geist_Mono } from "next/font/google";
 import QueryProvider from "@/providers/QueryProvider";
 import { AuthProvider } from "@/providers/AuthProvider";
+import RouteMotion from "@/components/layout/RouteMotion";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -25,11 +26,24 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      suppressHydrationWarning
     >
+      {/* Restore the saved theme before the first paint to avoid a flash on reload. */}
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `try {
+              if (localStorage.getItem("peoplesync-theme") === "dark") {
+                document.documentElement.classList.add("dark");
+              }
+            } catch {}`,
+          }}
+        />
+      </head>
       <body className="min-h-full flex flex-col">
         <QueryProvider>
           <AuthProvider>
-            {children}
+            <RouteMotion>{children}</RouteMotion>
           </AuthProvider>
         </QueryProvider>
       </body>

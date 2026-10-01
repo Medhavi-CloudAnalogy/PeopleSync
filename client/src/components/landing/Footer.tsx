@@ -9,7 +9,7 @@ const FOOTER_LINKS = {
 
 export default function Footer() {
   return (
-    <footer className="border-t border-border/60 bg-muted/30">
+    <footer className="border-t bg-muted/30">
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
         <div className="grid grid-cols-2 gap-8 sm:grid-cols-4">
           {Object.entries(FOOTER_LINKS).map(([heading, links]) => (
@@ -27,7 +27,7 @@ export default function Footer() {
         </div>
 
         <div className="mt-10 flex flex-col items-center justify-between gap-4 border-t border-border/60 pt-6 sm:flex-row">
-          <Link href="/" className="text-sm font-semibold tracking-tight">
+          <Link href="/" className="text-sm font-semibold">
             People<span className="text-primary">Sync</span>
           </Link>
           <p className="text-xs text-muted-foreground">

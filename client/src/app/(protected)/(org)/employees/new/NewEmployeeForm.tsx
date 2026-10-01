@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import PageHeader from "@/components/common/PageHeader";
 import { useCreateEmployee, useEmployees, type CreateEmployeeInput } from "@/hooks/useEmployees";
 import { useDepartments } from "@/hooks/useDepartments";
 import { useDesignations } from "@/hooks/useDesignations";
@@ -37,6 +38,7 @@ function toInput(form: typeof empty): CreateEmployeeInput {
   return clean;
 }
 
+// Make the employee form comfortable on mobile without changing its field or submit behavior.
 export default function NewEmployeeForm() {
   const router = useRouter();
   const [form, setForm] = useState(empty);
@@ -64,15 +66,16 @@ export default function NewEmployeeForm() {
   }
 
   return (
-    <div className="mx-auto max-w-2xl space-y-4 p-8">
-      <h1 className="text-xl font-semibold">Add employee</h1>
+    <div className="mx-auto max-w-4xl space-y-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+      <PageHeader title="Add employee" description="Create a people record with the information your team needs." />
       <Card>
         <CardHeader>
-          <CardTitle>Details</CardTitle>
+          <CardTitle>Employee details</CardTitle>
+          <CardDescription>Complete the required fields before saving.</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label htmlFor="firstName">First name</Label>
                 <Input id="firstName" required value={form.firstName} onChange={set("firstName")} />
@@ -88,7 +91,7 @@ export default function NewEmployeeForm() {
               <Input id="email" type="email" required value={form.email} onChange={set("email")} />
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label htmlFor="phone">Phone</Label>
                 <Input id="phone" value={form.phone} onChange={set("phone")} />
@@ -99,7 +102,7 @@ export default function NewEmployeeForm() {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label htmlFor="dateOfBirth">Date of birth</Label>
                 <Input id="dateOfBirth" type="date" value={form.dateOfBirth} onChange={set("dateOfBirth")} />
@@ -115,7 +118,7 @@ export default function NewEmployeeForm() {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label htmlFor="departmentId">Department</Label>
                 <select id="departmentId" required value={form.departmentId} onChange={set("departmentId")} className="h-9 w-full rounded-md border bg-transparent px-3 text-sm">
@@ -132,7 +135,7 @@ export default function NewEmployeeForm() {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label htmlFor="locationId">Location</Label>
                 <select id="locationId" required value={form.locationId} onChange={set("locationId")} className="h-9 w-full rounded-md border bg-transparent px-3 text-sm">
@@ -159,7 +162,7 @@ export default function NewEmployeeForm() {
               </select>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label htmlFor="employmentType">Employment type</Label>
                 <select id="employmentType" value={form.employmentType} onChange={set("employmentType")} className="h-9 w-full rounded-md border bg-transparent px-3 text-sm">
