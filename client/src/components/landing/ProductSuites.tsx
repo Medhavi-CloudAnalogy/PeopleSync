@@ -6,6 +6,7 @@ import {
   Target,
   FolderKanban,
 } from "lucide-react";
+import ScrollReveal from "./ScrollReveal";
 
 const SUITES = [
   {
@@ -43,7 +44,7 @@ const SUITES = [
 export default function ProductSuites() {
   return (
     <section id="features" className="border-t border-border/60 bg-muted/30 py-16 sm:py-20 lg:py-24">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <ScrollReveal className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="home-enter home-delay-2 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <h2 className="max-w-2xl text-3xl font-semibold sm:text-4xl">
             One platform to unify people, processes, and experiences
@@ -56,7 +57,7 @@ export default function ProductSuites() {
 
         <ol className="mt-10 grid grid-cols-1 border-t sm:grid-cols-2 lg:grid-cols-3">
           {SUITES.map(({ icon: Icon, title, description }, index) => (
-            <li key={title} style={{ animationDelay: `${index * 65}ms` }} className="home-card-enter group min-w-0 border-b py-6 sm:px-5 sm:first:pl-0 sm:nth-[2n+1]:pl-0 lg:nth-[2n+1]:pl-5 lg:nth-[3n+1]:pl-0">
+            <li key={title} style={{ transitionDelay: `${index * 75}ms` }} className="home-stagger-item group min-w-0 border-b py-6 sm:px-5 sm:first:pl-0 sm:nth-[2n+1]:pl-0 lg:nth-[2n+1]:pl-5 lg:nth-[3n+1]:pl-0">
               <div className="flex items-center justify-between gap-4">
                 <span className="text-xs font-semibold tabular-nums text-primary">0{index + 1}</span>
                 <Icon className="size-4 text-muted-foreground transition-colors group-hover:text-primary" />
@@ -66,7 +67,7 @@ export default function ProductSuites() {
             </li>
           ))}
         </ol>
-      </div>
+      </ScrollReveal>
     </section>
   );
 }

@@ -1,4 +1,5 @@
 import { Globe2, Database, Rocket, Heart } from "lucide-react";
+import ScrollReveal from "./ScrollReveal";
 
 const VALUES = [
   {
@@ -26,7 +27,7 @@ const VALUES = [
 export default function WhyUs() {
   return (
     <section id="why-us" className="border-y bg-background py-16 sm:py-20 lg:py-24">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <ScrollReveal className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="home-enter home-delay-2 mx-auto max-w-2xl text-center">
           <h2 className="text-3xl font-semibold sm:text-4xl">
             New-age HR software, built the way HR actually works
@@ -35,7 +36,7 @@ export default function WhyUs() {
 
         <div className="mt-12 grid grid-cols-1 divide-y sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-4">
           {VALUES.map(({ icon: Icon, title, description }, index) => (
-            <div key={title} style={{ animationDelay: `${index * 75}ms` }} className="home-card-enter py-6 first:pt-0 last:pb-0 sm:px-6 sm:py-0 sm:first:pl-0 sm:last:pr-0">
+            <div key={title} style={{ transitionDelay: `${index * 85}ms` }} className="home-stagger-item py-6 first:pt-0 last:pb-0 sm:px-6 sm:py-0 sm:first:pl-0 sm:last:pr-0">
               <div className="flex size-10 items-center justify-center rounded-md bg-accent text-accent-foreground">
                 <Icon className="size-5 text-primary" />
               </div>
@@ -44,7 +45,7 @@ export default function WhyUs() {
             </div>
           ))}
         </div>
-      </div>
+      </ScrollReveal>
     </section>
   );
 }

@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import ScrollReveal from "./ScrollReveal";
 
 export default function CtaBand() {
   return (
     <section className="bg-[#5FAE6A] text-[#1B3B2E] dark:bg-[#78B9B5] dark:text-[#F7F4ED]">
-      <div className="mx-auto flex max-w-7xl flex-col gap-7 px-4 py-12 sm:px-6 md:flex-row md:items-center md:justify-between lg:px-8 lg:py-16">
-        <div className="home-enter max-w-2xl">
+      <ScrollReveal className="mx-auto flex max-w-7xl flex-col gap-7 px-4 py-12 sm:px-6 md:flex-row md:items-center md:justify-between lg:px-8 lg:py-16">
+        <div className="max-w-2xl">
         <p className="text-xs font-semibold uppercase text-white/65">PeopleSync workspace</p>
         <h2 className="mt-3 text-3xl font-semibold leading-tight text-balance sm:text-4xl">
           See how everything stays in sync, as things change
@@ -23,7 +24,7 @@ export default function CtaBand() {
             </Link>
           </Button>
         </div>
-      </div>
+      </ScrollReveal>
     </section>
   );
 }

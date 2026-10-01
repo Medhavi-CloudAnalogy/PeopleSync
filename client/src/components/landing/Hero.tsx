@@ -30,7 +30,7 @@ export default function Hero() {
           </ul>
         </div>
 
-        <div className="home-enter home-delay-3 min-w-0 overflow-hidden rounded-lg border bg-card shadow-xl shadow-foreground/8">
+        <div className="home-dashboard-card min-w-0 overflow-hidden rounded-lg border bg-card shadow-xl shadow-foreground/8">
           <div className="flex items-center justify-between border-b px-4 py-3 sm:px-5">
             <div className="flex min-w-0 items-center gap-3">
               <span className="grid size-9 shrink-0 place-items-center rounded-md bg-primary text-primary-foreground"><Users className="size-4" /></span>
@@ -40,7 +40,7 @@ export default function Hero() {
               </div>
             </div>
             <span className="hidden items-center gap-1.5 rounded-full bg-secondary px-2.5 py-1 text-xs font-medium text-secondary-foreground sm:inline-flex">
-              <span className="size-1.5 rounded-full bg-primary" /> Live workspace
+            <span className="home-live-dot size-1.5 rounded-full bg-primary" /> Live workspace
             </span>
           </div>
           <div className="grid grid-cols-2 divide-x divide-y sm:grid-cols-3 sm:divide-y-0">
@@ -66,7 +66,7 @@ export default function Hero() {
                 { initials: "SK", name: "Sara Khan", role: "People · Operations" },
                 { initials: "JR", name: "Jordan Reed", role: "Engineering · Platform" },
               ].map((person) => (
-                <div key={person.name} className="flex min-w-0 items-center gap-3 rounded-md px-2 py-2">
+                <div key={person.name} className="home-person-row flex min-w-0 items-center gap-3 rounded-md px-2 py-2">
                   <span className="grid size-8 shrink-0 place-items-center rounded-full bg-accent text-[10px] font-semibold text-accent-foreground">{person.initials}</span>
                   <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium">{person.name}</span><span className="block truncate text-xs text-muted-foreground">{person.role}</span></span>
                   <span className="hidden text-xs text-muted-foreground sm:block">Joined recently</span>

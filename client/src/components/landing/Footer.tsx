@@ -1,4 +1,5 @@
 import Link from "next/link";
+import ScrollReveal from "./ScrollReveal";
 
 const FOOTER_LINKS = {
   Product: ["Payroll", "Core HR", "Hiring", "Performance"],
@@ -10,7 +11,7 @@ const FOOTER_LINKS = {
 export default function Footer() {
   return (
     <footer className="border-t bg-muted/30">
-      <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+      <ScrollReveal className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
         <div className="grid grid-cols-2 gap-8 sm:grid-cols-4">
           {Object.entries(FOOTER_LINKS).map(([heading, links]) => (
             <div key={heading}>
@@ -34,7 +35,7 @@ export default function Footer() {
             © {new Date().getFullYear()} PeopleSync. All rights reserved.
           </p>
         </div>
-      </div>
+      </ScrollReveal>
     </footer>
   );
 }

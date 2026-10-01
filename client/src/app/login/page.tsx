@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Smartphone } from "lucide-react";
+import { Eye, EyeOff, Smartphone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -43,6 +43,7 @@ export default function LoginPage() {
   const { firebaseUser, loading, login, loginWithGoogle, loginWithMicrosoft } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
@@ -94,47 +95,58 @@ export default function LoginPage() {
       {/* Keep the brand story outside the interactive sign-in region. */}
       </aside>
 
-      <main className="relative flex min-w-0 items-center justify-center px-4 py-14 sm:px-8 lg:px-10">
+      <main className="login-main relative flex min-w-0 items-center justify-center px-4 py-8 sm:px-8 lg:px-10 lg:py-6">
         <div className="absolute right-4 top-4 sm:right-7 sm:top-6"><ThemeToggle /></div>
-        <div className="w-full max-w-sm space-y-6">
+        <div className="login-content w-full max-w-sm space-y-4">
           <Image
             src="/logo-peoplesync.png"
             alt="PeopleSync"
             width={112}
             height={112}
-            className="mx-auto size-14 rounded-lg object-cover"
+            className="login-logo mx-auto size-12 rounded-lg object-cover"
             priority
           />
           <div className="text-center">
             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-primary">Welcome back</p>
-            <h1 className="mt-2 text-2xl font-semibold sm:text-3xl">Sign in to PeopleSync</h1>
-            <p className="mt-2 text-sm text-muted-foreground">Use your work account to continue to your workspace.</p>
+            <h1 className="mt-1.5 text-2xl font-semibold sm:text-3xl">Sign in to PeopleSync</h1>
+            <p className="login-subtitle mt-1.5 text-sm text-muted-foreground">Use your work account to continue to your workspace.</p>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="space-y-2">
+          <form onSubmit={handleSubmit} className="space-y-3">
+            <div className="space-y-1.5">
               <Label htmlFor="email">Email or Username</Label>
               <Input
                 id="email"
                 type="email"
                 autoComplete="email"
                 required
-                className="h-11"
+                className="h-10"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
               />
             </div>
-            <div className="space-y-2">
-               <Label htmlFor="password">Password</Label>
-              <Input
-                id="password"
-                type="password"
-                autoComplete="current-password"
-                required
-                className="h-11"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-              />
+            <div className="space-y-1.5">
+              <Label htmlFor="password">Password</Label>
+              <div className="relative">
+                <Input
+                  id="password"
+                  type={showPassword ? "text" : "password"}
+                  autoComplete="current-password"
+                  required
+                  className="h-10 pr-10"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                />
+                <button
+                  type="button"
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  aria-pressed={showPassword}
+                  onClick={() => setShowPassword((visible) => !visible)}
+                  className="absolute inset-y-0 right-0 flex w-10 items-center justify-center rounded-r-md text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+                >
+                  {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                </button>
+              </div>
                <div className="flex items-center justify-between">
               
                 <Link href="/forgot-password" className="text-xs text-muted-foreground hover:underline">
@@ -143,7 +155,7 @@ export default function LoginPage() {
               </div>
             </div>
             {error && <p role="alert" className="rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive">{error}</p>}
-            <Button type="submit" className="h-11 w-full" disabled={submitting}>
+            <Button type="submit" className="h-10 w-full" disabled={submitting}>
               {submitting ? "Signing in..." : "Continue"}
             </Button>
           </form>
@@ -154,15 +166,15 @@ export default function LoginPage() {
             <Separator className="flex-1" />
           </div>
 
-          <div className="space-y-3">
-            <Button type="button" variant="outline" className="h-11 w-full justify-start gap-3 px-4 font-normal" disabled>
+          <div className="login-social space-y-2">
+            <Button type="button" variant="outline" className="h-10 w-full justify-center gap-3 px-4 font-normal" disabled>
               <Smartphone className="size-4 text-muted-foreground" />
               Continue with Mobile
             </Button>
             <Button
               type="button"
               variant="outline"
-              className="h-11 w-full justify-start gap-3 px-4 font-normal"
+              className="h-10 w-full justify-center gap-3 px-4 font-normal"
               onClick={() => handleSocial(loginWithMicrosoft)}
             >
               <MicrosoftIcon />
@@ -171,7 +183,7 @@ export default function LoginPage() {
             <Button
               type="button"
               variant="outline"
-              className="h-11 w-full justify-start gap-3 px-4 font-normal"
+              className="h-10 w-full justify-center gap-3 px-4 font-normal"
               onClick={() => handleSocial(loginWithGoogle)}
             >
               <GoogleIcon />
