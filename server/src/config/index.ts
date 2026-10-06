@@ -5,6 +5,7 @@ const schema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   PORT: z.coerce.number().int().positive().default(4000),
   CLIENT_URL: z.string().url().default("http://localhost:3000"),
+  TRUST_PROXY_HOPS: z.coerce.number().int().min(0).default(1),
   DATABASE_URL: z.string().startsWith("postgres"),
   COMPANY_NAME: z.string().min(1).default("PeopleSync"),
 
@@ -37,6 +38,7 @@ const config = {
   server: {
     port: e.PORT,
     clientUrl: e.CLIENT_URL,
+    trustProxyHops: e.TRUST_PROXY_HOPS,
   },
 
   database: {

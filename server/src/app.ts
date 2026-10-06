@@ -27,7 +27,7 @@ export async function createApp() {
     const app = express();
 
     // Cloudflare -> Traefik -> app = 2 hops. Without this, every user shares one IP for rate limiting.
-    app.set("trust proxy", isProd ? 2 : false);
+    app.set("trust proxy", isProd ? config.server.trustProxyHops : false);
 
     app.use(
         pinoHttp({
