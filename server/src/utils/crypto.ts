@@ -16,8 +16,8 @@ function getKey(): Buffer {
 
 // Stored format: iv.authTag.ciphertext, each base64, so one string fits in one column.
 export function encrypt(plaintext: string): string {
-  const key = getKey();
-  const iv = randomBytes(12);
+  const key = getKey();  //32 bit AES key
+  const iv = randomBytes(12); // generates a 12-byte initialization vector.
   const cipher = createCipheriv(ALGO, key, iv);
   const ciphertext = Buffer.concat([cipher.update(plaintext, "utf8"), cipher.final()]);
   const authTag = cipher.getAuthTag();

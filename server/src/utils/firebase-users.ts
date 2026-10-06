@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { auth } from "../config/firebase";
+import logger from "../config/logger";
 
 export async function ensureFirebaseUser(email: string): Promise<{ uid: string; created: boolean }> {
   try {
@@ -9,6 +10,7 @@ export async function ensureFirebaseUser(email: string): Promise<{ uid: string; 
       emailVerified: false,
     });
     return { uid: user.uid, created: true };
+    
   } catch (e) {
     if ((e as { code?: string }).code === "auth/email-already-exists") {
       const user = await auth.getUserByEmail(email);
@@ -19,8 +21,18 @@ export async function ensureFirebaseUser(email: string): Promise<{ uid: string; 
 }
 
 export async function deleteFirebaseUser(uid: string) {
-  await auth.deleteUser(uid).catch(() => undefined);
+  // Log deletion failures while keeping Firebase cleanup best-effort.
+  try {
+    await auth.deleteUser(uid);
+  } catch (error) {
+    logger.error(error);
+  }
 }
 export async function setFirebaseUserDisabled(uid: string, disabled: boolean) {
-  await auth.updateUser(uid, { disabled }).catch(() => undefined);
+  // Log status-sync failures while keeping Firebase updates best-effort.
+  try {
+    await auth.updateUser(uid, { disabled });
+  } catch (error) {
+    logger.error(error);
+  }
 }
