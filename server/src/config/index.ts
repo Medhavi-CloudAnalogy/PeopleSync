@@ -1,32 +1,63 @@
 import "dotenv/config";
+import { z } from "zod";
+
+const schema = z.object({
+  NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+  PORT: z.coerce.number().int().positive().default(4000),
+  CLIENT_URL: z.string().url().default("http://localhost:3000"),
+  DATABASE_URL: z.string().startsWith("postgres"),
+  COMPANY_NAME: z.string().min(1).default("PeopleSync"),
+
+  FIREBASE_PROJECT_ID: z.string().min(1),
+  FIREBASE_CLIENT_EMAIL: z.string().email(),
+  FIREBASE_PRIVATE_KEY: z.string().min(1),
+
+  BANK_ENCRYPTION_KEY: z
+    .string()
+    .refine((v) => Buffer.from(v, "base64").length === 32, {
+      message: "must be base64 that decodes to exactly 32 bytes",
+    }),
+
+  // seed-only
+  SUPER_ADMIN_EMAIL: z.string().email().optional(),
+});
+
+const parsed = schema.safeParse(process.env);
+
+if (!parsed.success) {
+  console.error("Invalid environment:", parsed.error.flatten().fieldErrors);
+  process.exit(1);
+}
+
+const e = parsed.data;
 
 const config = {
-  env: process.env.NODE_ENV || "development",
+  env: e.NODE_ENV,
 
   server: {
-    port: Number(process.env.PORT) || 4000,
-    clientUrl: process.env.CLIENT_URL || "http://localhost:3000",
+    port: e.PORT,
+    clientUrl: e.CLIENT_URL,
   },
 
   database: {
-    url: process.env.DATABASE_URL,
+    url: e.DATABASE_URL,
   },
+
   superAdmin: {
-    email: process.env.SUPER_ADMIN_EMAIL,
+    email: e.SUPER_ADMIN_EMAIL,
   },
 
   firebase: {
-    projectId: process.env.FIREBASE_PROJECT_ID,
-    clientEmail: process.env.FIREBASE_CLIENT_EMAIL,
-    privateKey: process.env.FIREBASE_PRIVATE_KEY
-      ? process.env.FIREBASE_PRIVATE_KEY.replace(/\\n/g, "\n")
-      : undefined,
+    projectId: e.FIREBASE_PROJECT_ID,
+    clientEmail: e.FIREBASE_CLIENT_EMAIL,
+    privateKey: e.FIREBASE_PRIVATE_KEY.replace(/\\n/g, "\n"),
   },
-  company: {
-    name: process.env.COMPANY_NAME || "PeopleSync",
-  },
-  bankEncryptionKey: process.env.BANK_ENCRYPTION_KEY,
 
+  company: {
+    name: e.COMPANY_NAME,
+  },
+
+  bankEncryptionKey: e.BANK_ENCRYPTION_KEY,
 };
 
 export default config;
