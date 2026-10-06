@@ -8,8 +8,10 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import RoleGate from "@/components/auth/RoleGate";
 import Pagination from "@/components/common/Pagination";
+import PageHeader from "@/components/common/PageHeader";
 import { useCreateDepartment, useDepartments } from "@/hooks/useDepartments";
 
+// Keep department management consistent with the shared organization workspace layout.
 export default function DepartmentsPage() {
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
@@ -32,13 +34,13 @@ export default function DepartmentsPage() {
   }
 
   return (
-    <div className="space-y-4 p-8">
-      <div className="flex items-center justify-between gap-4">
-        <h1 className="text-xl font-semibold">Departments</h1>
-        <div className="flex items-center gap-3">
+    <div className="space-y-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+      <PageHeader title="Departments" description="Organize reporting lines and teams across your company." />
+      <div className="flex flex-col gap-3 border-y border-border/80 py-4 sm:flex-row sm:items-center sm:justify-between">
           <Input
             placeholder="Search..."
-            className="w-56"
+            aria-label="Search departments"
+            className="sm:max-w-xs"
             value={search}
             onChange={(e) => { setSearch(e.target.value); setPage(1); }}
           />
@@ -78,11 +80,10 @@ export default function DepartmentsPage() {
               </DialogContent>
             </Dialog>
           </RoleGate>
-        </div>
       </div>
 
-      {list.isLoading && <p className="text-sm text-muted-foreground">Loading...</p>}
-      {list.isError && <p className="text-sm text-red-600">Could not load departments.</p>}
+      {list.isLoading && <p role="status" className="border-l-2 border-primary py-3 pl-4 text-sm text-muted-foreground">Loading departments...</p>}
+      {list.isError && <p role="alert" className="border-l-2 border-destructive py-3 pl-4 text-sm text-destructive">Could not load departments.</p>}
 
       {list.data && (
         <>

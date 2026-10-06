@@ -5,9 +5,11 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
+import ThemeToggle from "@/components/layout/ThemeToggle";
 import { useAuth } from "@/providers/AuthProvider";
 
+// Keep the recovery flow visually aligned with sign-in while preserving its privacy response.
 export default function ForgotPasswordPage() {
   const { resetPassword } = useAuth();
   const [email, setEmail] = useState("");
@@ -28,14 +30,18 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center p-4">
-      <Card className="w-full max-w-sm">
-        <CardHeader>
-          <CardTitle>Reset your password</CardTitle>
+    <main className="relative flex min-h-dvh items-center justify-center bg-muted/30 p-4">
+      <div className="absolute right-4 top-4 sm:right-7 sm:top-6"><ThemeToggle /></div>
+      <Card className="w-full max-w-md shadow-md">
+        <CardHeader className="border-b">
+          <Link href="/" className="mb-2 w-fit text-sm font-semibold">People<span className="text-primary">Sync</span></Link>
+          {/* Preserve a clear page heading for assistive technology and page navigation. */}
+          <h1 className="text-xl font-semibold">Reset your password</h1>
+          <CardDescription>We will send a secure reset link if an account matches that email.</CardDescription>
         </CardHeader>
         <CardContent>
           {sent ? (
-            <p className="text-sm">If an account exists for that email, a reset link is on its way.</p>
+            <p role="status" className="rounded-md border border-primary/20 bg-primary/5 p-4 text-sm leading-6">If an account exists for that email, a reset link is on its way.</p>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="space-y-2">
@@ -52,6 +58,6 @@ export default function ForgotPasswordPage() {
           </Link>
         </CardContent>
       </Card>
-    </div>
+    </main>
   );
 }

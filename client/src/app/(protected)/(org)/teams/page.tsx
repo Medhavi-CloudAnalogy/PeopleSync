@@ -8,9 +8,11 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import RoleGate from "@/components/auth/RoleGate";
 import Pagination from "@/components/common/Pagination";
+import PageHeader from "@/components/common/PageHeader";
 import { useCreateTeam, useTeams } from "@/hooks/useTeams";
 import { useDepartments } from "@/hooks/useDepartments";
 
+// Keep team management consistent with the shared organization workspace layout.
 export default function TeamsPage() {
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
@@ -36,14 +38,14 @@ export default function TeamsPage() {
   }
 
   return (
-    <div className="space-y-4 p-8">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-xl font-semibold">Teams</h1>
-        <div className="flex items-center gap-3">
+    <div className="space-y-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+      <PageHeader title="Teams" description="Group employees by department and team." />
+      <div className="flex flex-col gap-3 border-y border-border/80 py-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
           <select
+            aria-label="Filter by department"
             value={departmentFilter}
             onChange={(e) => { setDepartmentFilter(e.target.value); setPage(1); }}
-            className="h-9 rounded-md border bg-transparent px-3 text-sm"
+            className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/30 sm:w-auto"
           >
             <option value="">All departments</option>
             {departments.data?.items.map((d) => (
@@ -52,7 +54,8 @@ export default function TeamsPage() {
           </select>
           <Input
             placeholder="Search..."
-            className="w-48"
+            aria-label="Search teams"
+            className="sm:max-w-xs"
             value={search}
             onChange={(e) => { setSearch(e.target.value); setPage(1); }}
           />
@@ -93,11 +96,10 @@ export default function TeamsPage() {
               </DialogContent>
             </Dialog>
           </RoleGate>
-        </div>
       </div>
 
-      {isLoading && <p className="text-sm text-muted-foreground">Loading...</p>}
-      {isError && <p className="text-sm text-red-600">Could not load teams.</p>}
+      {isLoading && <p role="status" className="border-l-2 border-primary py-3 pl-4 text-sm text-muted-foreground">Loading teams...</p>}
+      {isError && <p role="alert" className="border-l-2 border-destructive py-3 pl-4 text-sm text-destructive">Could not load teams.</p>}
 
       {data && (
         <>

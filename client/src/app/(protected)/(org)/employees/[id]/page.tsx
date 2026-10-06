@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useParams } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import PageHeader from "@/components/common/PageHeader";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -35,9 +36,9 @@ function BankDetailsSection({ employee }: { employee: Employee }) {
     }
 
     return (
-        <section className="space-y-3">
+        <section className="space-y-4 border-t border-border/80 py-5">
             <div className="flex items-center justify-between">
-                <h2 className="text-sm font-medium">Bank details</h2>
+            <h2 className="flex items-center gap-3 text-base font-semibold"><span className="text-xs font-medium text-primary">04</span>Bank details</h2>
                 <Dialog open={open} onOpenChange={(v) => { setOpen(v); setBank.reset(); }}>
                     <DialogTrigger asChild>
                         <Button variant="outline" size="sm">{bank ? "Update" : "Add"} bank details</Button>
@@ -89,7 +90,7 @@ function BankDetailsSection({ employee }: { employee: Employee }) {
                         <dt className="text-xs text-muted-foreground">Account number</dt>
                         <dd className="flex items-center gap-2 text-sm">
                             {revealed && bank.accountNumber ? bank.accountNumber : `•••• ${bank.accountLast4}`}
-                            <button type="button" onClick={() => setRevealed((r) => !r)} className="text-muted-foreground hover:text-foreground">
+                            <button type="button" aria-label={revealed ? "Hide account number" : "Show account number"} onClick={() => setRevealed((r) => !r)} className="text-muted-foreground hover:text-foreground">
                                 {revealed ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
                             </button>
                         </dd>
@@ -114,9 +115,9 @@ function EmergencyContactsSection({ employee }: { employee: Employee }) {
     }
 
     return (
-        <section className="space-y-3">
+        <section className="space-y-4 border-t border-border/80 py-5">
             <div className="flex items-center justify-between">
-                <h2 className="text-sm font-medium">Emergency contacts</h2>
+            <h2 className="flex items-center gap-3 text-base font-semibold"><span className="text-xs font-medium text-primary">03</span>Emergency contacts</h2>
                 <Dialog open={open} onOpenChange={(v) => { setOpen(v); add.reset(); }}>
                     <DialogTrigger asChild>
                         <Button variant="outline" size="sm">Add contact</Button>
@@ -159,15 +160,15 @@ function EmergencyContactsSection({ employee }: { employee: Employee }) {
                 <p className="text-sm text-muted-foreground">No emergency contacts on file.</p>
             )}
 
-            <div className="space-y-2">
+            <div className="divide-y border-t">
                 {employee.emergencyContacts.map((c) => (
-                    <div key={c.id} className="flex items-center justify-between rounded-md border px-3 py-2 text-sm">
+                    <div key={c.id} className="flex items-center justify-between gap-3 py-3 text-sm">
                         <div>
                             <span className="font-medium">{c.name}</span>{" "}
                             <span className="text-muted-foreground">({c.relationship}) · {c.phone}</span>
                             {c.isPrimary && <Badge className="ml-2" variant="secondary">Primary</Badge>}
                         </div>
-                        <Button variant="ghost" size="icon" onClick={() => remove.mutate(c.id)} disabled={remove.isPending}>
+                        <Button variant="ghost" size="icon" aria-label={`Remove ${c.name}`} title={`Remove ${c.name}`} onClick={() => remove.mutate(c.id)} disabled={remove.isPending}>
                             <Trash2 className="h-4 w-4" />
                         </Button>
                     </div>
@@ -181,7 +182,7 @@ function Field({ label, value }: { label: string; value: React.ReactNode }) {
     return (
         <div>
             <dt className="text-xs text-muted-foreground">{label}</dt>
-            <dd className="text-sm">{value ?? <span className="text-muted-foreground">—</span>}</dd>
+            <dd className="mt-1 min-h-5 text-sm font-medium">{value ?? <span className="font-normal text-muted-foreground">—</span>}</dd>
         </div>
     );
 }
@@ -248,33 +249,35 @@ function RoleSelect({ employee }: { employee: Employee }) {
     );
 }
 
+// Present employee identity and sensitive detail sections without changing access rules or mutations.
 export default function EmployeeDetailPage() {
     const { id } = useParams<{ id: string }>();
     const { data: employee, isLoading, isError } = useEmployee(id);
     const [editing, setEditing] = useState(false);
 
-    if (isLoading) return <p className="p-8 text-sm text-muted-foreground">Loading...</p>;
-    if (isError || !employee) return <p className="p-8 text-sm text-red-600">Employee not found.</p>;
+    if (isLoading) return <p role="status" className="m-4 border-l-2 border-primary py-3 pl-4 text-sm text-muted-foreground sm:m-8">Loading employee...</p>;
+    if (isError || !employee) return <p role="alert" className="m-4 border-l-2 border-destructive py-3 pl-4 text-sm text-destructive sm:m-8">Employee not found.</p>;
 
     // `phone`, `dateOfBirth` etc. come back null both when unset and when the viewer lacks permission.
     // The UI can't tell those apart, and it shouldn't try to — a dash either way is correct.
 
     if (editing) {
         return (
-            <div className="mx-auto max-w-2xl space-y-4 p-8">
-                <h1 className="text-xl font-semibold">Edit {employee.firstName} {employee.lastName}</h1>
-                <EditEmployeeForm employee={employee} onDone={() => setEditing(false)} />
+            <div className="mx-auto max-w-4xl space-y-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+                <PageHeader title={`Edit ${employee.firstName} ${employee.lastName}`} description="Update this employee's organization and contact details." />
+                <section className="rounded-lg border bg-card p-4 shadow-sm sm:p-6">
+                    <EditEmployeeForm employee={employee} onDone={() => setEditing(false)} />
+                </section>
             </div>
         );
     }
     return (
-        <div className="space-y-6 p-8">
-            <div className="flex items-center justify-between">
-                <div>
-                    <h1 className="text-xl font-semibold">{employee.firstName} {employee.lastName}</h1>
-                    <p className="text-sm text-muted-foreground">{employee.employeeCode} · {employee.designation.title}</p>
-                </div>
-                <div className="flex items-center gap-3">
+        <div className="space-y-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+            <PageHeader
+                title={`${employee.firstName} ${employee.lastName}`}
+                description={`${employee.employeeCode} · ${employee.designation.title}`}
+                actions={(
+                    <>
                     <Badge variant={employee.status === "EXITED" ? "secondary" : "default"}>
                         {employee.status.replace("_", " ")}
                     </Badge>
@@ -284,11 +287,12 @@ export default function EmployeeDetailPage() {
                             <ExitEmployeeDialog id={employee.id} />
                         </RoleGate>
                     )}
-                </div>
-            </div>
+                    </>
+                )}
+            />
 
-            <section className="space-y-3">
-                <h2 className="text-sm font-medium">Work details</h2>
+            <section className="space-y-5 border-t border-border/80 py-5">
+                <h2 className="flex items-center gap-3 text-base font-semibold"><span className="text-xs font-medium text-primary">01</span>Work details</h2>
                 <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3">
                     <Field label="Work email" value={employee.email} />
                     <RoleGate allow={["SUPER_ADMIN", "ADMIN"]}>
@@ -308,8 +312,8 @@ export default function EmployeeDetailPage() {
                 </dl>
             </section>
 
-            <section className="space-y-3">
-                <h2 className="text-sm font-medium">Personal details</h2>
+            <section className="space-y-5 border-t border-border/80 py-5">
+                <h2 className="flex items-center gap-3 text-base font-semibold"><span className="text-xs font-medium text-primary">02</span>Personal details</h2>
                 <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3">
                     <Field label="Phone" value={employee.phone} />
                     <Field label="Personal email" value={employee.personalEmail} />
