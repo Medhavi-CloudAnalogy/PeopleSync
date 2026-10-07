@@ -8,6 +8,7 @@
     "build": "tsc",
     "start": "node dist/server.js",
     "ts": "tsc --noEmit",
+    "prisma:migrate": "prisma migrate deploy",
     "postinstall": "prisma generate"
   },
   "keywords": [
