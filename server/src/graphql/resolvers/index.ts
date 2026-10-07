@@ -9,6 +9,7 @@ import { employeeResolvers } from "./employee/employee.resolver";
 import { emergencyContactResolvers } from "./employee/emergency-contact.resolver";
 import { bankAccountResolvers } from "./employee/bank-account.resolver";
 import { dashboardResolvers } from "./system/dashboard.resolver";
+import {attendanceResolvers} from "./attendance/attendance.resolver";
 
 export const resolvers = {
   // Combine employee fields with emergency-contact and bank-account resolvers.
@@ -29,7 +30,7 @@ export const resolvers = {
     ...employeeResolvers.Query,
     // Register dashboard query fields.
     ...dashboardResolvers.Query,
-   
+    ...attendanceResolvers.Query,
   },
   Mutation: {
     ...companyResolvers.Mutation,
@@ -40,5 +41,6 @@ export const resolvers = {
     ...employeeResolvers.Mutation,
     ...emergencyContactResolvers.Mutation,
     ...bankAccountResolvers.Mutation,
+    ...attendanceResolvers.Mutation,
   },
 };

@@ -5,6 +5,8 @@ export const typeDefs = `#graphql
   enum EmploymentStatus { ACTIVE ON_NOTICE EXITED }
   enum Gender { MALE FEMALE OTHER }
 
+  enum AttendanceStatus { PRESENT HALF_DAY ABSENT ON_LEAVE HOLIDAY WEEKEND }
+  enum SessionSource { WEB REMOTE_LOGIN MANUAL REGULARIZATION }
 
   type User {
     id: ID!
@@ -176,6 +178,30 @@ type Birthday {
   day: Int!
 }
 
+type AttendanceSession {
+  id: ID!
+  clockIn: String!
+  clockOut: String
+  source: SessionSource!
+}
+
+type Attendance {
+  id: ID!
+  date: String!
+  status: AttendanceStatus!
+  workMinutes: Int!
+  openSince: String        # clock-in time of the open session; the UI runs the live timer from this
+  sessions: [AttendanceSession!]!
+  employee: EmployeeRef!
+}
+
+type AttendancePage {
+  items: [Attendance!]!
+  total: Int!
+  page: Int!
+  pageSize: Int!
+}
+
   
 input CreateEmployeeInput {
   email: String!
@@ -238,6 +264,9 @@ input BankAccountInput {
     employees(page: Int, pageSize: Int, search: String, departmentId: ID, status: EmploymentStatus): EmployeePage!
     employee(id: ID!): Employee
     dashboardStats: DashboardStats!
+    myAttendanceToday: Attendance
+    attendance(page: Int, pageSize: Int, from: String, to: String, employeeId: ID, status: AttendanceStatus): AttendancePage!
+
   }
 
   type Mutation {
@@ -253,5 +282,7 @@ input BankAccountInput {
     addEmergencyContact(employeeId: ID!, input: EmergencyContactInput!): EmergencyContact!
     removeEmergencyContact(id: ID!): Boolean!
     setBankAccount(employeeId: ID!, input: BankAccountInput!): BankAccount!
+    clockIn: Attendance!
+    clockOut: Attendance!
   }
 `;
