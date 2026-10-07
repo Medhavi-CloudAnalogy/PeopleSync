@@ -1,5 +1,5 @@
-import type { GraphQLContext } from "../context";
-import { requireAuth } from "../../utils/guards";
+import type { GraphQLContext } from "../../context";
+import { requireAuth } from "../../../utils/guards";
 
 export const userResolvers = {
   Query: {

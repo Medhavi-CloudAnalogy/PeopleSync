@@ -1,7 +1,7 @@
 import type { Prisma } from "@prisma/client";
-import type { GraphQLContext } from "../context";
-import { requireRole } from "../../utils/guards";
-import { parseInput, pageInput } from "../../utils/validation";
+import type { GraphQLContext } from "../../context";
+import { requireRole } from "../../../utils/guards";
+import { parseInput, pageInput } from "../../../utils/validation";
 import { z } from "zod";
 
 const auditLogsInput = pageInput.extend({

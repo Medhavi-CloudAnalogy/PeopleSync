@@ -1,5 +1,5 @@
-import type { GraphQLContext } from "../context";
-import { requireAuth } from "../../utils/guards";
+import type { GraphQLContext } from "../../context";
+import { requireAuth } from "../../../utils/guards";
 
 const DAY = 24 * 60 * 60 * 1000;
 

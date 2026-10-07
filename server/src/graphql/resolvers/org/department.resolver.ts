@@ -1,10 +1,10 @@
 import { z } from "zod";
 import { GraphQLError } from "graphql";
 import type { Prisma } from "@prisma/client";
-import type { GraphQLContext } from "../context";
-import { requireAuth, requireRole } from "../../utils/guards";
-import { parseInput, pageInput } from "../../utils/validation";
-import { writeAudit } from "../../utils/audit";
+import type { GraphQLContext } from "../../context";
+import { requireAuth, requireRole } from "../../../utils/guards";
+import { parseInput, pageInput } from "../../../utils/validation";
+import { writeAudit } from "../../../utils/audit";
 
 const createDepartmentInput = z.object({
   name: z.string().trim().min(2).max(100),

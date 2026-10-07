@@ -1,9 +1,9 @@
 import { z } from "zod";
 import { GraphQLError } from "graphql";
-import type { GraphQLContext } from "../context";
-import { HR_ROLES, requireAuth } from "../../utils/guards";
-import { parseInput } from "../../utils/validation";
-import { writeAudit } from "../../utils/audit";
+import type { GraphQLContext } from "../../context";
+import { HR_ROLES, requireAuth } from "../../../utils/guards";
+import { parseInput } from "../../../utils/validation";
+import { writeAudit } from "../../../utils/audit";
 
 const contactInput = z.object({
   name: z.string().trim().min(1).max(100),
