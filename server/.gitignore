@@ -81,3 +81,4 @@ docker-compose.override.yml
 *.tgz
 ```
 scripts/create-firebase-user.ts
+scripts/

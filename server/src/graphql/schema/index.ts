@@ -8,6 +8,8 @@ export const typeDefs = `#graphql
   enum AttendanceStatus { PRESENT HALF_DAY ABSENT ON_LEAVE HOLIDAY WEEKEND }
   enum SessionSource { WEB REMOTE_LOGIN MANUAL REGULARIZATION }
 
+  enum RegularizationStatus { PENDING APPROVED REJECTED CANCELLED }
+
   type User {
     id: ID!
     email: String!
@@ -202,6 +204,56 @@ type AttendancePage {
   pageSize: Int!
 }
 
+type Shift {
+  id: ID!
+  name: String!
+  startTime: String!
+  endTime: String!
+  graceMinutes: Int!
+  fullDayMinutes: Int!
+  halfDayMinutes: Int!
+  isDefault: Boolean!
+  isActive: Boolean!
+}
+
+
+type RegularizationRequest {
+  id: ID!
+  date: String!
+  clockIn: String!
+  clockOut: String!
+  reason: String!
+  status: RegularizationStatus!
+  reviewNote: String
+  reviewedAt: String
+  createdAt: String!
+  employee: EmployeeRef!
+  reviewedBy: EmployeeRef
+}
+
+type RegularizationPage {
+  items: [RegularizationRequest!]!
+  total: Int!
+  page: Int!
+  pageSize: Int!
+}
+
+input RegularizationInput {
+  date: String!        # YYYY-MM-DD
+  clockIn: String!     # ISO datetime with offset, e.g. 2026-10-05T09:30:00+05:30
+  clockOut: String!
+  reason: String!
+}
+
+input ShiftInput {
+  name: String!
+  startTime: String!
+  endTime: String!
+  graceMinutes: Int
+  fullDayMinutes: Int
+  halfDayMinutes: Int
+}
+
   
 input CreateEmployeeInput {
   email: String!
@@ -266,6 +318,10 @@ input BankAccountInput {
     dashboardStats: DashboardStats!
     myAttendanceToday: Attendance
     attendance(page: Int, pageSize: Int, from: String, to: String, employeeId: ID, status: AttendanceStatus): AttendancePage!
+    shifts: [Shift!]!
+    myRegularizations(page: Int, pageSize: Int, status: RegularizationStatus): RegularizationPage!
+    regularizationQueue(page: Int, pageSize: Int, status: RegularizationStatus): RegularizationPage!
+
 
   }
 
@@ -284,5 +340,13 @@ input BankAccountInput {
     setBankAccount(employeeId: ID!, input: BankAccountInput!): BankAccount!
     clockIn: Attendance!
     clockOut: Attendance!
+    createShift(input: ShiftInput!): Shift!
+    updateShift(id: ID!, input: ShiftInput!): Shift!
+    setDefaultShift(id: ID!): Shift!
+    setShiftActive(id: ID!, isActive: Boolean!): Shift!
+    assignShift(employeeId: ID!, shiftId: ID): Boolean!
+    requestRegularization(input: RegularizationInput!): RegularizationRequest!
+    cancelRegularization(id: ID!): RegularizationRequest!
+    reviewRegularization(id: ID!, approve: Boolean!, note: String): RegularizationRequest!
   }
 `;
