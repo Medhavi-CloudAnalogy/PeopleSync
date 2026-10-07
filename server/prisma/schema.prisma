@@ -33,11 +33,35 @@ enum Gender {
   OTHER
 }
 
+enum AttendanceStatus {
+  PRESENT
+  HALF_DAY
+  ABSENT
+  ON_LEAVE
+  HOLIDAY
+  WEEKEND
+}
+
+enum SessionSource {
+  WEB
+  REMOTE_LOGIN
+  MANUAL
+  REGULARIZATION
+}
+
+enum RegularizationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
 model Company {
   id          String   @id @default(cuid())
   name        String
   legalName   String?
   employeeSeq Int      @default(0)
+  timezone    String   @default("Asia/Kolkata")
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 }
@@ -152,8 +176,14 @@ model Employee {
   emergencyContacts EmergencyContact[]
   bankAccount       BankAccount?
 
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  createdAt                 DateTime                @default(now())
+  updatedAt                 DateTime                @updatedAt
+  shiftId                   String?
+  shift                     Shift?                  @relation(fields: [shiftId], references: [id])
+  attendances               Attendance[]
+  attendanceSessions        AttendanceSession[]
+  regularizationRequests    RegularizationRequest[]  @relation("RegularizationEmployee")
+  reviewedRegularizations   RegularizationRequest[]  @relation("RegularizationReviewer")
 
   @@index([departmentId])
   @@index([designationId])
@@ -161,6 +191,7 @@ model Employee {
   @@index([teamId])
   @@index([managerId])
   @@index([status])
+  @@index([shiftId])
 }
 
 model EmergencyContact {
@@ -186,4 +217,76 @@ model BankAccount {
   accountNumberCipher String // AES-GCM encrypted, never stored in plain text
   accountLast4        String // the only part the UI can show
   updatedAt           DateTime @updatedAt
+}
+
+model Shift {
+  id             String       @id @default(cuid())
+  name           String       @unique
+  startTime      String // "09:30", company timezone
+  endTime        String // "18:30"
+  graceMinutes   Int          @default(15)
+  fullDayMinutes Int          @default(480)
+  halfDayMinutes Int          @default(240)
+  isDefault      Boolean      @default(false)
+  isActive       Boolean      @default(true)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  employees      Employee[]
+  attendances    Attendance[]
+}
+
+model Attendance {
+  id          String              @id @default(cuid())
+  employeeId  String
+  employee    Employee            @relation(fields: [employeeId], references: [id])
+  date        DateTime            @db.Date
+  workMinutes Int                 @default(0)
+  status      AttendanceStatus    @default(ABSENT)
+  shiftId     String?
+  shift       Shift?              @relation(fields: [shiftId], references: [id])
+  sessions    AttendanceSession[]
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+
+  @@unique([employeeId, date])
+  @@index([date])
+  @@index([status])
+}
+
+model AttendanceSession {
+  id           String        @id @default(cuid())
+  attendanceId String
+  attendance   Attendance    @relation(fields: [attendanceId], references: [id], onDelete: Cascade)
+  employeeId   String
+  employee     Employee      @relation(fields: [employeeId], references: [id])
+  clockIn      DateTime
+  clockOut     DateTime?
+  source       SessionSource @default(WEB)
+  ip           String?
+  userAgent    String?
+  createdAt    DateTime      @default(now())
+
+  @@index([attendanceId])
+  @@index([employeeId, clockOut])
+}
+
+model RegularizationRequest {
+  id           String               @id @default(cuid())
+  employeeId   String
+  employee     Employee             @relation("RegularizationEmployee", fields: [employeeId], references: [id])
+  date         DateTime             @db.Date
+  clockIn      DateTime
+  clockOut     DateTime
+  reason       String
+  status       RegularizationStatus @default(PENDING)
+  reviewedById String?
+  reviewedBy   Employee?            @relation("RegularizationReviewer", fields: [reviewedById], references: [id])
+  reviewedAt   DateTime?
+  reviewNote   String?
+  createdAt    DateTime             @default(now())
+  updatedAt    DateTime             @updatedAt
+
+  @@index([employeeId, date])
+  @@index([status])
+  @@index([reviewedById])
 }
