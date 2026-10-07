@@ -6,6 +6,8 @@ import { getUserFromRequest } from "../../middleware/auth";
 export interface GraphQLContext {
   prisma: typeof prisma;
   user: User | null;
+  ip: string | null;
+  userAgent: string | null;
   getViewerEmployeeId: () => Promise<string | null>;
 }
 export async function createContext({
@@ -17,6 +19,8 @@ export async function createContext({
   return {
     prisma,
     user,
+    ip: req.ip ?? null,
+    userAgent: req.headers["user-agent"]?.slice(0, 255) ?? null,
     // Looked up at most once per request, and only if a field needs it
     getViewerEmployeeId: () => {
       if (!user) return Promise.resolve(null);

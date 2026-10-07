@@ -159,7 +159,14 @@ export const attendanceResolvers = {
             update: { status: "PRESENT" }, // an open session counts as present
           });
           await tx.attendanceSession.create({
-            data: { attendanceId: attendance.id, employeeId, clockIn: now, source: "WEB" },
+            data: {
+              attendanceId: attendance.id,
+              employeeId,
+              clockIn: now,
+              source: "WEB",
+              ip: ctx.ip,
+              userAgent: ctx.userAgent,
+            },
           });
           await writeAudit(tx, user.id, {
             action: "attendance.clock_in",
