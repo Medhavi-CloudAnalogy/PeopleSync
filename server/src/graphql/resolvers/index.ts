@@ -1,14 +1,14 @@
-import { userResolvers } from "./user.resolver";
-import { companyResolvers } from "./company.resolver";
-import { departmentResolvers } from "./department.resolver";
-import { designationResolvers } from "./designation.resolver";
-import { locationResolvers } from "./location.resolver";
-import { teamResolvers } from "./team.resolver";
-import { auditResolvers } from "./audit.resolver";
-import { employeeResolvers } from "./employee.resolver";
-import { emergencyContactResolvers } from "./emergency-contact.resolver";
-import { bankAccountResolvers } from "./bank-account.resolver";
-import { dashboardResolvers } from "./dashboard.resolver";
+import { userResolvers } from "./auth/user.resolver";
+import { companyResolvers } from "./org/company.resolver";
+import { departmentResolvers } from "./org/department.resolver";
+import { designationResolvers } from "./org/designation.resolver";
+import { locationResolvers } from "./org/location.resolver";
+import { teamResolvers } from "./org/team.resolver";
+import { auditResolvers } from "./system/audit.resolver";
+import { employeeResolvers } from "./employee/employee.resolver";
+import { emergencyContactResolvers } from "./employee/emergency-contact.resolver";
+import { bankAccountResolvers } from "./employee/bank-account.resolver";
+import { dashboardResolvers } from "./system/dashboard.resolver";
 
 export const resolvers = {
   // Combine employee fields with emergency-contact and bank-account resolvers.

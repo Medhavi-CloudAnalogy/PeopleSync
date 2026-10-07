@@ -1,6 +1,6 @@
 import { GraphQLError } from "graphql";
-import type { GraphQLContext } from "../context";
-import { requireAuth, requireRole } from "../../utils/guards";
+import type { GraphQLContext } from "../../context";
+import { requireAuth, requireRole } from "../../../utils/guards";
 
 async function getCompany(ctx: GraphQLContext) {
   const company = await ctx.prisma.company.findFirst();

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { Geist, Geist_Mono } from "next/font/google";
+import { Analytics } from "@vercel/analytics/next";
 import QueryProvider from "@/providers/QueryProvider";
 import { AuthProvider } from "@/providers/AuthProvider";
 import RouteMotion from "@/components/layout/RouteMotion";
@@ -46,6 +47,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             <RouteMotion>{children}</RouteMotion>
           </AuthProvider>
         </QueryProvider>
+        <Analytics />
       </body>
     </html>
   );
