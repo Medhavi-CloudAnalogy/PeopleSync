@@ -14,6 +14,7 @@ export default function ThemeToggle() {
     } catch {
       // The current page still updates when storage is unavailable.
     }
+    window.dispatchEvent(new Event("peoplesync-display-mode"));
   }
 
   return (
