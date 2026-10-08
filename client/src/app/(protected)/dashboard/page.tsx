@@ -1,114 +1,308 @@
 "use client";
 
 import Link from "next/link";
-import PageHeader from "@/components/common/PageHeader";
-import { Activity, ArrowUpRight, CalendarDays, Users, UserCheck, UserRoundCheck } from "lucide-react";
+import { useEffect, useState } from "react";
+import {
+  ArrowUpRight,
+  Cake,
+  CalendarDays,
+  Check,
+  ChevronDown,
+  Clock3,
+  Gift,
+  Inbox,
+  Megaphone,
+  MessageSquareText,
+  PartyPopper,
+  PenLine,
+  Plus,
+  Send,
+  Users,
+  Vote,
+} from "lucide-react";
 import { useMe } from "@/hooks/useMe";
 import { useDashboardStats } from "@/hooks/useDashboardStats";
+import InfinitePostFeed from "@/components/dashboard/InfinitePostFeed";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 const MONTHS = [
   "Jan", "Feb", "Mar", "Apr", "May", "Jun",
   "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
 ];
 
-// Present measured data as an open metric rail instead of boxed stat cards.
-function Metric({ label, value, icon: Icon }: { label: string; value: React.ReactNode; icon: React.ComponentType<{ className?: string }> }) {
+function LiveClock() {
+  const [now, setNow] = useState<Date | null>(null);
+
+  useEffect(() => {
+    const update = () => setNow(new Date());
+    update();
+    const timer = window.setInterval(update, 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const date = now
+    ? new Intl.DateTimeFormat(undefined, { weekday: "short", day: "2-digit", month: "short", year: "numeric" }).format(now)
+    : " ";
+  const clock = now
+    ? new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit", hour12: true }).formatToParts(now)
+    : [];
+  const hour = clock.find((part) => part.type === "hour")?.value ?? "--";
+  const minute = clock.find((part) => part.type === "minute")?.value ?? "--";
+  const period = clock.find((part) => part.type === "dayPeriod")?.value ?? "";
+  const seconds = now ? new Intl.DateTimeFormat(undefined, { second: "2-digit" }).format(now) : "--";
+
   return (
-    <div className="min-w-0 py-5 sm:px-5 sm:first:pl-0 sm:last:pr-0">
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-xs font-semibold uppercase text-muted-foreground">{label}</p>
-        <Icon className="size-4 text-primary" />
+    <section className="dashboard-clock app-theme-border relative overflow-hidden rounded-md border p-4 sm:p-5">
+      <div aria-hidden="true" className="dashboard-clock-orb pointer-events-none absolute -right-10 -top-12 size-36 rounded-full" />
+      <div className="relative flex items-center justify-between gap-3">
+        <div>
+          <h2 className="text-sm font-semibold">Time Today - {date}</h2>
+          <p className="mt-5 text-[10px] font-semibold uppercase tracking-wider opacity-80">Current time</p>
+        </div>
+        <Clock3 className="size-5 shrink-0 opacity-80" />
       </div>
-      <p className="mt-3 text-4xl font-semibold tabular-nums">{value}</p>
-    </div>
+      <div className="relative mt-1 flex items-baseline gap-1">
+        <span className="text-4xl font-medium tabular-nums tracking-tight sm:text-[42px]">
+          {hour}:{minute}
+        </span>
+        <span className="text-xs font-medium tabular-nums opacity-90">{seconds} {period}</span>
+      </div>
+    </section>
   );
 }
 
-// Keep the dashboard focused on the existing employee statistics and activity summaries.
+function QuickCard({
+  title,
+  icon: Icon,
+  children,
+}: {
+  title: string;
+  icon: typeof Inbox;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="dashboard-card app-theme-border min-w-0 rounded-md border p-4 sm:p-5">
+      <h2 className="dashboard-heading flex items-center gap-2 text-sm font-semibold">
+        <Icon className="app-theme-accent size-4" />
+        {title}
+      </h2>
+      {children}
+    </section>
+  );
+}
+
 export default function DashboardPage() {
   const { data: me } = useMe();
   const { data, isLoading, isError } = useDashboardStats();
+  const displayName = me?.email?.split("@")[0]?.replace(/[._-]/g, " ") ?? "there";
+  const greetingName = displayName.replace(/\b\w/g, (letter) => letter.toUpperCase());
 
   return (
-    <div className="space-y-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-      <PageHeader
-        title="Dashboard"
-        description={`Welcome back${me?.email ? `, ${me.email}` : ""}. Here is your organization at a glance.`}
-      />
+    <div className="space-y-5 px-4 py-4 sm:px-6 lg:px-7">
+      <section className="dashboard-welcome relative flex min-h-[100px] items-center overflow-hidden rounded-md px-5 py-5 sm:min-h-[112px] sm:px-8">
+        <div aria-hidden="true" className="dashboard-welcome-pattern pointer-events-none absolute inset-0" />
+        <div className="relative">
+          <p className="text-xs font-medium uppercase tracking-[0.15em] text-white/75">PeopleSync workspace</p>
+          <h1 className="mt-1 text-xl font-semibold text-white sm:text-2xl">Welcome {greetingName}!</h1>
+        </div>
+      </section>
 
-      {isLoading && <p role="status" className="border-l-2 border-primary py-3 pl-4 text-sm text-muted-foreground">Loading dashboard...</p>}
-      {isError && <p role="alert" className="border-l-2 border-destructive py-3 pl-4 text-sm text-destructive">Could not load dashboard data.</p>}
-
-      {data && (
-        <div className="space-y-9">
-          <section aria-label="Employee metrics">
-            <div className="grid divide-y border-y sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-              <Metric label="Total employees" value={data.totalEmployees} icon={Users} />
-              <Metric label="Active" value={data.activeEmployees} icon={UserCheck} />
-              <Metric label="On notice" value={data.onNoticeEmployees} icon={UserRoundCheck} />
-            </div>
-            <div className="flex flex-col gap-3 border-b py-4 sm:flex-row sm:items-center">
-              <span className="shrink-0 text-xs font-semibold uppercase text-muted-foreground">In development</span>
-              <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground">
-                {["Attendance", "Leave", "Approvals"].map((label) => (
-                  <span key={label} className="inline-flex items-center gap-2"><span className="size-1.5 rounded-full bg-accent" />{label}</span>
-                ))}
+      <div className="grid items-start gap-5 xl:grid-cols-[minmax(300px,0.82fr)_minmax(0,1.18fr)]">
+        <section aria-labelledby="quick-access-title" className="space-y-3">
+          <h2 id="quick-access-title" className="dashboard-heading text-base font-semibold">Quick Access</h2>
+          <LiveClock />
+          <QuickCard title="Inbox" icon={Inbox}>
+            <div className="mt-3 flex items-center gap-4">
+              <div className="dashboard-empty-art grid size-[68px] shrink-0 place-items-center rounded-xl">
+                <Check className="size-8" />
+              </div>
+              <div>
+                <p className="dashboard-primary-text text-sm font-medium">Good job!</p>
+                <p className="dashboard-muted mt-1 text-xs">You have no pending actions</p>
               </div>
             </div>
+          </QuickCard>
+          <section className="dashboard-holiday relative flex min-h-[122px] items-center justify-between overflow-hidden rounded-md px-5 py-4">
+            <div className="relative">
+              <div className="flex items-center gap-2 text-sm font-medium">
+                <Gift className="size-4" />
+                Holidays
+              </div>
+              <h3 className="mt-2 text-2xl font-semibold">Upcoming</h3>
+              <p className="mt-1 text-xs opacity-90">Holiday calendar coming soon</p>
+            </div>
+            <PartyPopper aria-hidden="true" className="size-14 opacity-40 sm:size-16" />
           </section>
-
-          <div className="grid gap-10 xl:grid-cols-2 xl:gap-14">
-            <section className="min-w-0">
-              <div className="flex items-center justify-between gap-4 border-b pb-3">
-                <h2 className="flex items-center gap-2 text-lg font-semibold"><Activity className="size-4 text-primary" />New joiners</h2>
-                <span className="text-xs text-muted-foreground">Last 30 days</span>
-              </div>
-              <div className="divide-y">
-                {data.newJoiners.length === 0 && (
-                  <p className="py-5 text-sm text-muted-foreground">No new joiners in the last 30 days.</p>
-                )}
-                {data.newJoiners.map((j) => (
-                  <Link
-                    key={j.id}
-                    href={`/employees/${j.id}`}
-                    className="group flex items-center gap-3 py-4 transition-colors hover:text-primary"
-                  >
-                    <span className="grid size-10 shrink-0 place-items-center rounded-full bg-secondary text-xs font-semibold text-secondary-foreground">
-                      {j.name.split(" ").map((part) => part[0]).slice(0, 2).join("")}
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-semibold">{j.name}</span>
-                      <span className="mt-0.5 block truncate text-xs text-muted-foreground">{j.department}</span>
-                    </span>
-                    <span className="text-xs text-muted-foreground">{j.joinedAt}</span>
-                    <ArrowUpRight className="size-4 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
-                  </Link>
-                ))}
-              </div>
-            </section>
-
-            <section className="min-w-0">
-              <div className="flex items-center justify-between gap-4 border-b pb-3">
-                <h2 className="flex items-center gap-2 text-lg font-semibold"><CalendarDays className="size-4 text-primary" />Upcoming birthdays</h2>
-                <span className="text-xs text-muted-foreground">Next 30 days</span>
-              </div>
-              <div className="divide-y">
-                {data.upcomingBirthdays.length === 0 && (
-                  <p className="py-5 text-sm text-muted-foreground">No birthdays in the next 30 days.</p>
-                )}
-                {data.upcomingBirthdays.map((b) => (
-                  <div key={b.id} className="flex items-center gap-3 py-4">
-                    <span className="grid size-10 shrink-0 place-items-center rounded-md bg-accent text-xs font-semibold text-accent-foreground">
-                      {MONTHS[b.month - 1].toUpperCase()}
-                    </span>
-                    <span className="min-w-0 flex-1 truncate text-sm font-semibold">{b.name}</span>
-                    <span className="text-sm tabular-nums text-muted-foreground">{MONTHS[b.month - 1]} {b.day}</span>
+          <QuickCard title="On Leave Today" icon={CalendarDays}>
+            <p className="dashboard-muted mt-3 text-sm">No leave updates available yet.</p>
+          </QuickCard>
+          <QuickCard title="Leave Balances" icon={CalendarDays}>
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
+              <div className="flex flex-1 justify-between gap-2">
+                {[
+                  { label: "Self marriage", days: "3" },
+                  { label: "Earned leave", days: "2.66" },
+                  { label: "Sick leave", days: "1.66" },
+                ].map(({ label, days }) => (
+                  <div key={label} className="min-w-0 text-center">
+                    <div className="dashboard-balance-ring mx-auto grid size-[68px] place-items-center rounded-full p-[6px]">
+                      <span className="dashboard-card grid size-full place-items-center rounded-full text-center text-xs font-medium leading-tight">
+                        {days}<br />Days
+                      </span>
+                    </div>
+                    <p className="dashboard-muted mt-1 max-w-[92px] truncate text-[10px] uppercase tracking-wide">{label}</p>
                   </div>
                 ))}
               </div>
-            </section>
+              <div className="flex shrink-0 flex-col gap-2 text-sm">
+                <button type="button" className="dashboard-action-link text-left">Request Leave</button>
+                <button type="button" className="dashboard-action-link text-left">View All Balances</button>
+              </div>
+            </div>
+          </QuickCard>
+          <QuickCard title="Working Remotely" icon={Send}>
+            <div className="mt-5">
+              <p className="dashboard-primary-text text-base">Everyone is at office!</p>
+              <p className="dashboard-muted mt-1 text-sm">No one is working remotely today.</p>
+            </div>
+          </QuickCard>
+          <section className="dashboard-quick-links flex min-h-[156px] flex-col justify-between rounded-md p-5">
+            <h2 className="text-base font-semibold">Quick Links</h2>
+            <p className="text-lg font-medium">No Quick Links are added</p>
+            <button type="button" disabled className="sr-only" aria-label="Manage quick links (coming soon)" />
+          </section>
+          <QuickCard title="Feedbacks Received" icon={MessageSquareText}>
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+              <p className="dashboard-primary-text text-sm font-medium">No Feedbacks received.</p>
+              <button type="button" className="dashboard-feedback-button rounded-md px-3 py-2 text-sm font-medium">
+                Request Feedback
+              </button>
+            </div>
+          </QuickCard>
+        </section>
+
+        <div className="min-w-0 space-y-4">
+          <div className="dashboard-card app-theme-border flex flex-wrap items-center gap-0 overflow-hidden rounded-md border text-sm">
+            <button type="button" aria-current="page" className="app-theme-active flex items-center gap-2 px-4 py-3 font-medium text-white">
+              Organization
+            </button>
+            <span className="dashboard-muted px-4 py-3">Workspace</span>
           </div>
+
+          <section className="dashboard-card app-theme-border overflow-hidden rounded-md border">
+            <div className="app-theme-divider flex items-center gap-5 border-b px-4">
+              <button type="button" className="app-theme-accent flex items-center gap-2 border-b-2 border-current px-1 py-3 text-sm font-medium">
+                <PenLine className="size-4" /> Post
+              </button>
+              <button type="button" className="dashboard-muted flex items-center gap-2 px-1 py-3 text-sm">
+                <Vote className="size-4" /> Poll
+              </button>
+              <button type="button" className="dashboard-muted flex items-center gap-2 px-1 py-3 text-sm">
+                <PartyPopper className="size-4" /> Praise
+              </button>
+            </div>
+            <textarea
+              aria-label="Write a post"
+              placeholder="Write your post here and mention your peers"
+              className="dashboard-compose min-h-[104px] w-full resize-y bg-transparent px-4 py-3 text-sm outline-none placeholder:text-[var(--shell-muted)]"
+              disabled
+            />
+          </section>
+
+          <section className="dashboard-card app-theme-border flex min-h-[62px] items-center justify-between gap-3 rounded-md border px-4 py-3">
+            <p className="dashboard-muted inline-flex items-center gap-2 text-sm">
+              <Megaphone className="size-4" /> No announcements
+            </p>
+            <button type="button" disabled aria-label="Add announcement (coming soon)" className="app-theme-header grid size-9 place-items-center rounded-md text-white opacity-70">
+              <Plus className="size-5" />
+            </button>
+          </section>
+
+          <Tabs defaultValue="birthdays" className="dashboard-card app-theme-border overflow-hidden rounded-md border">
+            <div className="app-theme-divider flex items-center border-b px-3">
+              <TabsList aria-label="Employee milestones" className="min-w-0 flex-1 flex-wrap justify-start gap-x-5 gap-y-1 bg-transparent p-0">
+                <TabsTrigger
+                  value="birthdays"
+                  className="dashboard-tab-trigger app-theme-accent flex items-center gap-2 border-b-2 border-transparent px-1 py-3 text-sm font-medium text-[var(--shell-muted)] data-[state=active]:border-current data-[state=active]:text-[var(--theme-accent-text)]"
+                >
+                  <Cake className="size-4 text-[#ef727b]" />
+                  {data?.upcomingBirthdays.length ?? 0} Birthdays
+                </TabsTrigger>
+                <TabsTrigger
+                  value="anniversaries"
+                  className="dashboard-tab-trigger app-theme-accent flex items-center gap-2 border-b-2 border-transparent px-1 py-3 text-sm font-medium text-[var(--shell-muted)] data-[state=active]:border-current data-[state=active]:text-[var(--theme-accent-text)]"
+                >
+                  <PartyPopper className="size-4 text-[#a982d6]" />
+                  0 Work Anniversaries
+                </TabsTrigger>
+                <TabsTrigger
+                  value="joiners"
+                  className="dashboard-tab-trigger app-theme-accent flex items-center gap-2 border-b-2 border-transparent px-1 py-3 text-sm font-medium text-[var(--shell-muted)] data-[state=active]:border-current data-[state=active]:text-[var(--theme-accent-text)]"
+                >
+                  <Users className="size-4 text-[#cf68b4]" />
+                  {data?.newJoiners.length ?? 0} New joinees
+                </TabsTrigger>
+              </TabsList>
+              <ChevronDown aria-hidden="true" className="dashboard-muted ml-2 size-4 shrink-0" />
+            </div>
+
+            <TabsContent value="birthdays" className="min-h-[300px] p-4 sm:p-5">
+              <h3 className="dashboard-heading text-sm font-medium">Upcoming Birthdays</h3>
+              {isLoading && <p role="status" className="dashboard-muted mt-3 text-sm">Loading birthdays...</p>}
+              {isError && <p role="alert" className="mt-3 text-sm text-red-500">Could not load birthday data.</p>}
+              {data?.upcomingBirthdays.length === 0 && (
+                <p className="dashboard-muted mt-3 text-sm">No upcoming birthdays.</p>
+              )}
+              <div className="mt-4 grid grid-cols-3 gap-x-3 gap-y-5 sm:grid-cols-6">
+                {data?.upcomingBirthdays.map((birthday) => (
+                  <div key={birthday.id} className="min-w-0 text-center">
+                    <span className="app-theme-accent-surface app-theme-accent mx-auto grid size-12 place-items-center rounded-full text-sm font-semibold">
+                      {birthday.name.split(" ").map((part) => part[0]).slice(0, 2).join("")}
+                    </span>
+                    <p className="dashboard-primary-text mt-2 truncate text-xs font-medium">{birthday.name}</p>
+                    <p className="dashboard-muted mt-0.5 truncate text-xs">{MONTHS[birthday.month - 1]} {birthday.day}</p>
+                  </div>
+                ))}
+              </div>
+            </TabsContent>
+
+            <TabsContent value="anniversaries" className="min-h-[300px] p-4 sm:p-5">
+              <h3 className="dashboard-heading text-sm font-medium">Work Anniversaries</h3>
+              <p className="dashboard-muted mt-3 text-sm">No work anniversaries to show yet.</p>
+            </TabsContent>
+
+            <TabsContent value="joiners" className="min-h-[300px] p-4 sm:p-5">
+              <h3 className="dashboard-heading text-sm font-medium">New joinees</h3>
+              {isLoading && <p role="status" className="dashboard-muted mt-3 text-sm">Loading new joiners...</p>}
+              {data?.newJoiners.length === 0 && (
+                <p className="dashboard-muted mt-3 text-sm">No new joiners in the last 30 days.</p>
+              )}
+              <div className="mt-2 divide-y app-theme-divider">
+                {data?.newJoiners.map((joiner) => (
+                  <Link
+                    key={joiner.id}
+                    href={`/employees/${joiner.id}`}
+                    className="dashboard-row group flex items-center gap-3 py-3 transition-colors"
+                  >
+                    <span className="app-theme-accent-surface app-theme-accent grid size-10 shrink-0 place-items-center rounded-full text-xs font-semibold">
+                      {joiner.name.split(" ").map((part) => part[0]).slice(0, 2).join("")}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="dashboard-primary-text block truncate text-sm font-medium">{joiner.name}</span>
+                      <span className="dashboard-muted block truncate text-xs">{joiner.department} · {joiner.joinedAt}</span>
+                    </span>
+                    <ArrowUpRight className="dashboard-muted size-4 shrink-0 opacity-0 group-hover:opacity-100" />
+                  </Link>
+                ))}
+              </div>
+            </TabsContent>
+          </Tabs>
+          <InfinitePostFeed />
         </div>
+      </div>
+
+      {isError && (
+        <p role="alert" className="text-sm text-red-500">Could not load dashboard statistics.</p>
       )}
     </div>
   );
