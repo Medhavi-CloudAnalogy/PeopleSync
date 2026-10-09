@@ -8,6 +8,7 @@ export type DashboardStats = {
   exitedEmployees: number;
   newJoiners: { id: string; employeeCode: string; name: string; department: string; joinedAt: string }[];
   upcomingBirthdays: { id: string; name: string; month: number; day: number }[];
+  upcomingAnniversaries: { id: string; name: string; years: number; month: number; day: number }[];
 };
 
 export function useDashboardStats() {
@@ -20,6 +21,7 @@ export function useDashboardStats() {
             totalEmployees activeEmployees onNoticeEmployees exitedEmployees
             newJoiners { id employeeCode name department joinedAt }
             upcomingBirthdays { id name month day }
+            upcomingAnniversaries { id name years month day }
           }
         }`
       );

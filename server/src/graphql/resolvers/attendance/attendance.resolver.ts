@@ -14,6 +14,7 @@ const fail = (message: string, code: "BAD_USER_INPUT" | "FORBIDDEN") =>
   new GraphQLError(message, { extensions: { code } });
 
 const dateStr = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD");
+const clockInArgs = z.object({ remote: z.boolean().nullish() });
 const listFilters = z.object({
   from: dateStr.nullish(),
   to: dateStr.nullish(),
@@ -74,6 +75,19 @@ export const attendanceResolvers = {
       return row ? toDTO(row) : null;
     },
 
+    remoteToday: async (_: unknown, __: unknown, ctx: GraphQLContext) => {
+      requireAuth(ctx);
+      const date = companyDate(new Date(), await companyTimezone(ctx));
+      const rows = await ctx.prisma.attendance.findMany({
+        where: { date, sessions: { some: { source: "REMOTE_LOGIN" } } },
+        select: {
+          employee: { select: { id: true, employeeCode: true, firstName: true, lastName: true } },
+        },
+        orderBy: { employee: { firstName: "asc" } },
+      });
+      return rows.map((row) => row.employee);
+    },
+
     attendance: async (_: unknown, args: unknown, ctx: GraphQLContext) => {
       const user = requireAuth(ctx);
       const { page, pageSize } = parseInput(pageInput, args);
@@ -127,8 +141,9 @@ export const attendanceResolvers = {
   },
 
   Mutation: {
-    clockIn: async (_: unknown, __: unknown, ctx: GraphQLContext) => {
+    clockIn: async (_: unknown, args: unknown, ctx: GraphQLContext) => {
       const user = requireAuth(ctx);
+      const { remote } = parseInput(clockInArgs, args);
       const employeeId = await requireViewerEmployeeId(ctx);
 
       const emp = await ctx.prisma.employee.findUniqueOrThrow({
@@ -163,7 +178,7 @@ export const attendanceResolvers = {
               attendanceId: attendance.id,
               employeeId,
               clockIn: now,
-              source: "WEB",
+              source: remote ? "REMOTE_LOGIN" : "WEB",
               ip: ctx.ip,
               userAgent: ctx.userAgent,
             },
@@ -172,7 +187,7 @@ export const attendanceResolvers = {
             action: "attendance.clock_in",
             entity: "Attendance",
             entityId: attendance.id,
-            changes: { clockIn: now.toISOString() },
+            changes: { clockIn: now.toISOString(), remote: remote ?? false },
           });
           return tx.attendance.findUniqueOrThrow({
             where: { id: attendance.id },

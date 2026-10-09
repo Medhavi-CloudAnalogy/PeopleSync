@@ -86,8 +86,8 @@ export default function AppHeader({
       >
         <Menu className="size-5" />
       </Button>
-      <p className="hidden min-w-0 max-w-[min(34vw,430px)] truncate text-sm font-medium uppercase tracking-wide lg:block">
-        PeopeSync - HRMS
+      <p className="hidden min-w-0 max-w-[min(34vw,430px)] truncate text-sm font-bold  tracking-wide lg:block">
+        PeopleSync - HRMS
       </p>
       <form
         role="search"
