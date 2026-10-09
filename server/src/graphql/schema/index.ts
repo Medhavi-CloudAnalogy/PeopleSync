@@ -106,6 +106,14 @@ type EmployeeRef {
   lastName: String!
 }
 
+type Anniversary {
+  id: ID!
+  name: String!
+  years: Int!
+  month: Int!
+  day: Int!
+}
+
 type Employee {
   id: ID!
   employeeCode: String!
@@ -163,6 +171,7 @@ type DashboardStats {
   exitedEmployees: Int!
   newJoiners: [NewJoiner!]!
   upcomingBirthdays: [Birthday!]!
+  upcomingAnniversaries: [Anniversary!]!
 }
 
 type NewJoiner {
@@ -316,6 +325,7 @@ input BankAccountInput {
     employees(page: Int, pageSize: Int, search: String, departmentId: ID, status: EmploymentStatus): EmployeePage!
     employee(id: ID!): Employee
     dashboardStats: DashboardStats!
+    remoteToday: [EmployeeRef!]!
     myAttendanceToday: Attendance
     attendance(page: Int, pageSize: Int, from: String, to: String, employeeId: ID, status: AttendanceStatus): AttendancePage!
     shifts: [Shift!]!
@@ -338,7 +348,7 @@ input BankAccountInput {
     addEmergencyContact(employeeId: ID!, input: EmergencyContactInput!): EmergencyContact!
     removeEmergencyContact(id: ID!): Boolean!
     setBankAccount(employeeId: ID!, input: BankAccountInput!): BankAccount!
-    clockIn: Attendance!
+    clockIn(remote: Boolean): Attendance!
     clockOut: Attendance!
     createShift(input: ShiftInput!): Shift!
     updateShift(id: ID!, input: ShiftInput!): Shift!

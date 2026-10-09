@@ -43,6 +43,8 @@ const FIELDS = `
 `;
 
 const TODAY_KEY = ["attendance", "today"] as const;
+const CLOCK_IN = `mutation ($remote: Boolean) { clockIn(remote: $remote) { ${FIELDS} } }`;
+const CLOCK_OUT = `mutation { clockOut { ${FIELDS} } }`;
 
 export function useMyAttendanceToday() {
   return useQuery({
@@ -75,24 +77,44 @@ export function useAttendanceLog(params: LogParams = {}) {
   });
 }
 
-function useClockMutation(field: "clockIn" | "clockOut") {
+function useAfterClock() {
   const qc = useQueryClient();
+  return (attendance: Attendance) => {
+    qc.setQueryData(TODAY_KEY, attendance);
+    void qc.invalidateQueries({ queryKey: ["attendance", "log"] });
+    void qc.invalidateQueries({ queryKey: ["attendance", "remoteToday"] });
+    void qc.invalidateQueries({ queryKey: ["dashboardStats"] });
+  };
+}
+
+/** clockIn.mutate() for office, clockIn.mutate({ remote: true }) for working remotely. */
+export function useClockIn() {
+  const done = useAfterClock();
   return useMutation({
-    mutationFn: async () => {
-      const data = await gqlRequest<Record<string, Attendance>>(`mutation { ${field} { ${FIELDS} } }`);
-      return data[field];
-    },
-    onSuccess: (attendance) => {
-      qc.setQueryData(TODAY_KEY, attendance); // widget updates instantly
-      qc.invalidateQueries({ queryKey: ["attendance", "log"] });
-      qc.invalidateQueries({ queryKey: ["dashboardStats"] });
-    },
+    mutationFn: async (vars?: { remote?: boolean }) =>
+      (await gqlRequest<{ clockIn: Attendance }>(CLOCK_IN, { remote: vars?.remote ?? false })).clockIn,
+    onSuccess: done,
   });
 }
 
-/** mutate() with no arguments. error.message holds the server's text, e.g. "You are already clocked in". */
-export const useClockIn = () => useClockMutation("clockIn");
-export const useClockOut = () => useClockMutation("clockOut");
+export function useClockOut() {
+  const done = useAfterClock();
+  return useMutation({
+    mutationFn: async () => (await gqlRequest<{ clockOut: Attendance }>(CLOCK_OUT)).clockOut,
+    onSuccess: done,
+  });
+}
+
+export function useRemoteToday() {
+  return useQuery({
+    queryKey: ["attendance", "remoteToday"],
+    refetchInterval: 60_000,
+    queryFn: async () =>
+      (await gqlRequest<{ remoteToday: EmployeeRef[] }>(
+        `query { remoteToday { id employeeCode firstName lastName } }`
+      )).remoteToday,
+  });
+}
 
 /** Ticking worked time for today: stored minutes plus the running open session.
  *  Pass the result of useMyAttendanceToday().data. Re-renders once per second only while clocked in. */

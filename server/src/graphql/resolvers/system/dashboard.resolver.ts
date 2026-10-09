@@ -1,56 +1,63 @@
 import type { GraphQLContext } from "../../context";
 import { requireAuth } from "../../../utils/guards";
+import { companyDate } from "../../../utils/attendance";
+import { nextOccurrence } from "../../../utils/dates";
 
 const DAY = 24 * 60 * 60 * 1000;
+const WINDOW_DAYS = 30;
+const DEFAULT_TZ = "Asia/Kolkata";
 
 export const dashboardResolvers = {
   Query: {
     dashboardStats: async (_: unknown, __: unknown, ctx: GraphQLContext) => {
       requireAuth(ctx);
 
-      const now = new Date();
-      const thirtyDaysAgo = new Date(now.getTime() - 30 * DAY);
+      const company = await ctx.prisma.company.findFirst({ select: { timezone: true } });
+      const today = companyDate(new Date(), company?.timezone ?? DEFAULT_TZ);
+      const windowEnd = today.getTime() + WINDOW_DAYS * DAY;
+      const joinersSince = new Date(today.getTime() - 30 * DAY);
 
-      const [activeCount, onNoticeCount, exitedCount, joiners, withDob] = await Promise.all([
+      const [activeCount, onNoticeCount, exitedCount, joiners, people] = await Promise.all([
         ctx.prisma.employee.count({ where: { status: "ACTIVE" } }),
         ctx.prisma.employee.count({ where: { status: "ON_NOTICE" } }),
         ctx.prisma.employee.count({ where: { status: "EXITED" } }),
         ctx.prisma.employee.findMany({
-          where: { status: { not: "EXITED" }, joinedAt: { gte: thirtyDaysAgo } },
+          where: { status: { not: "EXITED" }, joinedAt: { gte: joinersSince } },
           orderBy: { joinedAt: "desc" },
           take: 20,
           select: {
-            id: true,
-            employeeCode: true,
-            firstName: true,
-            lastName: true,
-            joinedAt: true,
+            id: true, employeeCode: true, firstName: true, lastName: true, joinedAt: true,
             department: { select: { name: true } },
           },
         }),
         ctx.prisma.employee.findMany({
-          where: { status: { not: "EXITED" }, dateOfBirth: { not: null } },
-          select: { id: true, firstName: true, lastName: true, dateOfBirth: true },
+          where: { status: { not: "EXITED" } },
+          select: { id: true, firstName: true, lastName: true, dateOfBirth: true, joinedAt: true },
         }),
       ]);
 
-      // Next occurrence of each birthday, within the next 30 days. Done in JS rather than
-      // raw SQL month/day extraction, since the employee count here is small.
-      const upcomingBirthdays = withDob
-        .map((e) => {
-          const dob = e.dateOfBirth!;
-          const month = dob.getUTCMonth();
-          const day = dob.getUTCDate();
-          let next = new Date(now.getFullYear(), month, day);
-          if (next.getTime() < now.setHours(0, 0, 0, 0)) {
-            next = new Date(now.getFullYear() + 1, month, day);
-          }
-          return { id: e.id, name: `${e.firstName} ${e.lastName}`, month: month + 1, day, next };
+      // Small headcount, so month/day maths in JS is simpler than raw SQL.
+      const upcomingBirthdays = people
+        .flatMap((e) => {
+          if (!e.dateOfBirth) return [];
+          const next = nextOccurrence(e.dateOfBirth.getUTCMonth(), e.dateOfBirth.getUTCDate(), today);
+          if (next.getTime() > windowEnd) return [];
+          return [{ id: e.id, name: `${e.firstName} ${e.lastName}`, month: next.getUTCMonth() + 1, day: next.getUTCDate(), next }];
         })
-        .filter((e) => e.next.getTime() - now.getTime() <= 30 * DAY)
         .sort((a, b) => a.next.getTime() - b.next.getTime())
         .slice(0, 20)
-        .map(({ id, name, month, day }) => ({ id, name, month, day }));
+        .map(({ next: _n, ...rest }) => rest);
+
+      const upcomingAnniversaries = people
+        .flatMap((e) => {
+          const next = nextOccurrence(e.joinedAt.getUTCMonth(), e.joinedAt.getUTCDate(), today);
+          const years = next.getUTCFullYear() - e.joinedAt.getUTCFullYear();
+          if (years < 1 || next.getTime() > windowEnd) return []; // under a year = new joiner, not an anniversary
+          return [{ id: e.id, name: `${e.firstName} ${e.lastName}`, years, month: next.getUTCMonth() + 1, day: next.getUTCDate(), next }];
+        })
+        .sort((a, b) => a.next.getTime() - b.next.getTime())
+        .slice(0, 20)
+        .map(({ next: _n, ...rest }) => rest);
 
       return {
         totalEmployees: activeCount + onNoticeCount,
@@ -65,6 +72,7 @@ export const dashboardResolvers = {
           joinedAt: e.joinedAt.toISOString().slice(0, 10),
         })),
         upcomingBirthdays,
+        upcomingAnniversaries,
       };
     },
   },
