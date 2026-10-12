@@ -21,12 +21,14 @@ const shiftInput = z
     graceMinutes: z.number().int().min(0).max(120).nullish(),
     fullDayMinutes: z.number().int().min(60).max(960).nullish(),
     halfDayMinutes: z.number().int().min(30).max(960).nullish(),
+    breakMinutes: z.number().int().min(0).max(480).nullish(),
   })
   .transform((v) => ({
     ...v,
     graceMinutes: v.graceMinutes ?? 15,
     fullDayMinutes: v.fullDayMinutes ?? 480,
     halfDayMinutes: v.halfDayMinutes ?? 240,
+    breakMinutes: v.breakMinutes ?? undefined,
   }))
   .refine((v) => v.halfDayMinutes < v.fullDayMinutes, {
     message: "Half-day minutes must be less than full-day minutes",

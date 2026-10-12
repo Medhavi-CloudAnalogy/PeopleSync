@@ -56,6 +56,17 @@ enum RegularizationStatus {
   CANCELLED
 }
 
+enum LeaveStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+enum HalfDayPart {
+  FIRST_HALF
+  SECOND_HALF
+}
+
 model Company {
   id          String   @id @default(cuid())
   name        String
@@ -184,6 +195,9 @@ model Employee {
   attendanceSessions        AttendanceSession[]
   regularizationRequests    RegularizationRequest[]  @relation("RegularizationEmployee")
   reviewedRegularizations   RegularizationRequest[]  @relation("RegularizationReviewer")
+  leaveBalances             LeaveBalance[]
+  leaveRequests             LeaveRequest[]           @relation("LeaveEmployee")
+  reviewedLeaves            LeaveRequest[]           @relation("LeaveReviewer")
 
   @@index([departmentId])
   @@index([designationId])
@@ -227,6 +241,7 @@ model Shift {
   graceMinutes   Int          @default(15)
   fullDayMinutes Int          @default(480)
   halfDayMinutes Int          @default(240)
+  breakMinutes   Int          @default(0)
   isDefault      Boolean      @default(false)
   isActive       Boolean      @default(true)
   createdAt      DateTime     @default(now())
@@ -289,4 +304,57 @@ model RegularizationRequest {
   @@index([employeeId, date])
   @@index([status])
   @@index([reviewedById])
+}
+
+
+
+model LeaveType {
+  id              String   @id @default(cuid())
+  name            String   @unique
+  code            String   @unique
+  annualQuota     Decimal  @db.Decimal(5, 1)
+  isPaid          Boolean  @default(true)
+  carryForward    Boolean  @default(false)
+  maxCarryForward Decimal? @db.Decimal(5, 1)
+  isActive        Boolean  @default(true)
+  balances        LeaveBalance[]
+  requests        LeaveRequest[]
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model LeaveBalance {
+  id           String   @id @default(cuid())
+  employeeId   String
+  leaveTypeId  String
+  year         Int
+  allocated    Decimal  @db.Decimal(5, 1)
+  carriedOver  Decimal  @default(0) @db.Decimal(5, 1)
+  used         Decimal  @default(0) @db.Decimal(5, 1)
+  employee     Employee  @relation(fields: [employeeId], references: [id])
+  leaveType    LeaveType @relation(fields: [leaveTypeId], references: [id])
+
+  @@unique([employeeId, leaveTypeId, year])
+}
+
+model LeaveRequest {
+  id           String      @id @default(cuid())
+  employeeId   String
+  leaveTypeId  String
+  fromDate     DateTime    @db.Date
+  toDate       DateTime    @db.Date
+  halfDay      HalfDayPart?
+  days         Decimal     @db.Decimal(4, 1)
+  reason       String
+  status       LeaveStatus @default(PENDING)
+  reviewedById String?
+  reviewNote   String?
+  reviewedAt   DateTime?
+  createdAt    DateTime    @default(now())
+  employee     Employee    @relation("LeaveEmployee", fields: [employeeId], references: [id])
+  reviewedBy   Employee?   @relation("LeaveReviewer", fields: [reviewedById], references: [id])
+  leaveType    LeaveType   @relation(fields: [leaveTypeId], references: [id])
+
+  @@index([employeeId, status])
+  @@index([fromDate, toDate])
 }

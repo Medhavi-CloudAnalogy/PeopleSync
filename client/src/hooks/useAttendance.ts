@@ -20,6 +20,11 @@ export type Attendance = {
   date: string; // YYYY-MM-DD in company timezone
   status: AttendanceStatus;
   workMinutes: number; // closed sessions only
+  grossMinutes: number;
+  effectiveMinutes: number;
+  breakMinutes: number;
+  arrival: { onTime: boolean; lateSeconds: number } | null;
+  shift: { startTime: string; endTime: string; breakMinutes: number } | null;
   openSince: string | null; // clock-in of the open session, if any
   sessions: AttendanceSession[];
   employee: EmployeeRef;
@@ -37,7 +42,10 @@ type LogParams = {
 };
 
 const FIELDS = `
-  id date status workMinutes openSince
+  id date status workMinutes grossMinutes effectiveMinutes breakMinutes
+  arrival { onTime lateSeconds }
+  shift { startTime endTime breakMinutes }
+  openSince
   sessions { id clockIn clockOut source }
   employee { id employeeCode firstName lastName }
 `;
