@@ -27,7 +27,7 @@ type NavItem = { href: string; label: string; icon: LucideIcon; roles?: Role[]; 
 
 const NAV: NavItem[] = [
   { href: "/dashboard", label: "Home", icon: LayoutDashboard },
-  { href: "#", label: "Me", icon: UserRound, placeholder: true },
+  { href: "/me/attendance/logs", label: "Me", icon: UserRound },
   { href: "#", label: "Inbox", icon: Inbox, placeholder: true },
   { href: "#", label: "My Team", icon: Users, placeholder: true },
   { href: "#", label: "My Finances", icon: CircleDollarSign, placeholder: true },

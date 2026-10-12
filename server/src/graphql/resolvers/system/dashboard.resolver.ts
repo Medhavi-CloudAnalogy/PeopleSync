@@ -2,6 +2,7 @@ import type { GraphQLContext } from "../../context";
 import { requireAuth } from "../../../utils/guards";
 import { companyDate } from "../../../utils/attendance";
 import { nextOccurrence } from "../../../utils/dates";
+import { countPendingApprovals } from "../../../utils/approvals";
 
 const DAY = 24 * 60 * 60 * 1000;
 const WINDOW_DAYS = 30;
@@ -10,14 +11,23 @@ const DEFAULT_TZ = "Asia/Kolkata";
 export const dashboardResolvers = {
   Query: {
     dashboardStats: async (_: unknown, __: unknown, ctx: GraphQLContext) => {
-      requireAuth(ctx);
+      const user = requireAuth(ctx);
 
       const company = await ctx.prisma.company.findFirst({ select: { timezone: true } });
       const today = companyDate(new Date(), company?.timezone ?? DEFAULT_TZ);
       const windowEnd = today.getTime() + WINDOW_DAYS * DAY;
       const joinersSince = new Date(today.getTime() - 30 * DAY);
 
-      const [activeCount, onNoticeCount, exitedCount, joiners, people] = await Promise.all([
+      const [
+        activeCount,
+        onNoticeCount,
+        exitedCount,
+        joiners,
+        people,
+        presentToday,
+        onLeaveToday,
+        pendingApprovals,
+      ] = await Promise.all([
         ctx.prisma.employee.count({ where: { status: "ACTIVE" } }),
         ctx.prisma.employee.count({ where: { status: "ON_NOTICE" } }),
         ctx.prisma.employee.count({ where: { status: "EXITED" } }),
@@ -34,6 +44,13 @@ export const dashboardResolvers = {
           where: { status: { not: "EXITED" } },
           select: { id: true, firstName: true, lastName: true, dateOfBirth: true, joinedAt: true },
         }),
+        ctx.prisma.attendance.count({
+          where: { date: today, status: { in: ["PRESENT", "HALF_DAY"] } },
+        }),
+        ctx.prisma.leaveRequest.count({
+          where: { status: "APPROVED", fromDate: { lte: today }, toDate: { gte: today } },
+        }),
+        countPendingApprovals(ctx, user.role),
       ]);
 
       // Small headcount, so month/day maths in JS is simpler than raw SQL.
@@ -64,6 +81,9 @@ export const dashboardResolvers = {
         activeEmployees: activeCount,
         onNoticeEmployees: onNoticeCount,
         exitedEmployees: exitedCount,
+        presentToday,
+        onLeaveToday,
+        pendingApprovals,
         newJoiners: joiners.map((e) => ({
           id: e.id,
           employeeCode: e.employeeCode,

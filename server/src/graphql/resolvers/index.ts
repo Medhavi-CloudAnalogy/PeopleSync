@@ -12,6 +12,7 @@ import { dashboardResolvers } from "./system/dashboard.resolver";
 import {attendanceResolvers} from "./attendance/attendance.resolver";
 import { shiftResolvers } from "./attendance/shift.resolver";
 import { regularizationResolvers } from "./attendance/regularization.resolver";
+import { leaveResolvers } from "./leave/leave.resolver";
 
 export const resolvers = {
   Employee: {
@@ -33,6 +34,7 @@ export const resolvers = {
     ...attendanceResolvers.Query,
     ...shiftResolvers.Query,
     ...regularizationResolvers.Query,
+    ...leaveResolvers.Query,
   },
   Mutation: {
     ...companyResolvers.Mutation,
@@ -46,5 +48,6 @@ export const resolvers = {
     ...attendanceResolvers.Mutation,
     ...shiftResolvers.Mutation,
     ...regularizationResolvers.Mutation,
+    ...leaveResolvers.Mutation,
   },
 };

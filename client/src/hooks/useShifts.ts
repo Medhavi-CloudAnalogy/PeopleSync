@@ -9,6 +9,7 @@ export type Shift = {
   graceMinutes: number;
   fullDayMinutes: number;
   halfDayMinutes: number;
+  breakMinutes: number;
   isDefault: boolean;
   isActive: boolean;
 };
@@ -21,9 +22,10 @@ export type ShiftInput = {
   graceMinutes?: number;
   fullDayMinutes?: number;
   halfDayMinutes?: number;
+  breakMinutes?: number;
 };
 
-const FIELDS = `id name startTime endTime graceMinutes fullDayMinutes halfDayMinutes isDefault isActive`;
+const FIELDS = `id name startTime endTime graceMinutes fullDayMinutes halfDayMinutes breakMinutes isDefault isActive`;
 
 /** HR roles only (the server rejects everyone else): pass enabled = false for other roles. */
 export function useShifts(enabled = true) {

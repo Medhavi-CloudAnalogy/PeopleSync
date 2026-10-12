@@ -6,15 +6,23 @@ import { requireAuth } from "../../../utils/guards";
 import { parseInput, pageInput } from "../../../utils/validation";
 import { writeAudit } from "../../../utils/audit";
 import { companyDate, sumWorkMinutes, deriveStatus } from "../../../utils/attendance";
+import { arrival, isWeeklyOff, sessionMetrics, statsRange } from "../../../utils/attendanceMetrics";
 
 const PRIVILEGED: Role[] = ["SUPER_ADMIN", "ADMIN", "HR"];
 const DEFAULT_TZ = "Asia/Kolkata";
+const DAY_MS = 86_400_000;
 
 const fail = (message: string, code: "BAD_USER_INPUT" | "FORBIDDEN") =>
   new GraphQLError(message, { extensions: { code } });
 
 const dateStr = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD");
 const clockInArgs = z.object({ remote: z.boolean().nullish() });
+const logArgs = z.object({ from: dateStr, to: dateStr });
+const statsArgs = z.object({
+  period: z.enum(["LAST_WEEK", "LAST_MONTH", "LAST_30_DAYS", "THIS_MONTH", "CUSTOM_RANGE"]),
+  from: dateStr.nullish(),
+  to: dateStr.nullish(),
+});
 const listFilters = z.object({
   from: dateStr.nullish(),
   to: dateStr.nullish(),
@@ -26,19 +34,23 @@ const listFilters = z.object({
 
 const attendanceInclude = {
   sessions: { orderBy: { clockIn: "asc" } },
+  shift: true,
   employee: { select: { id: true, employeeCode: true, firstName: true, lastName: true } },
 } satisfies Prisma.AttendanceInclude;
 
 type AttendanceRow = Prisma.AttendanceGetPayload<{ include: typeof attendanceInclude }>;
 
 // Dates leave the API as strings (same convention as joinedAt etc.)
-function toDTO(a: AttendanceRow) {
+function toDTO(a: AttendanceRow, timeZone: string) {
   const open = a.sessions.find((s) => !s.clockOut);
   return {
     id: a.id,
     date: a.date.toISOString().slice(0, 10),
     status: a.status,
     workMinutes: a.workMinutes,
+    ...sessionMetrics(a.sessions),
+    arrival: arrival(a.date, a.sessions, a.shift, timeZone),
+    shift: a.shift,
     openSince: open ? open.clockIn.toISOString() : null,
     sessions: a.sessions.map((s) => ({
       id: s.id,
@@ -47,6 +59,31 @@ function toDTO(a: AttendanceRow) {
       source: s.source,
     })),
     employee: a.employee,
+  };
+}
+
+function parseDate(value: string) {
+  const date = new Date(`${value}T00:00:00.000Z`);
+  if (!Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== value) {
+    throw fail("Use a valid calendar date in YYYY-MM-DD format", "BAD_USER_INPUT");
+  }
+  return date;
+}
+
+function statBlock(rows: AttendanceRow[], timeZone: string) {
+  const worked = rows.filter((row) => row.sessions.length > 0 && !isWeeklyOff(row.date));
+  if (worked.length === 0) return { avgMinutesPerDay: 0, onTimePercent: 0 };
+
+  const minutes = worked.reduce(
+    (total, row) => total + sessionMetrics(row.sessions).effectiveMinutes,
+    0,
+  );
+  const onTime = worked.filter(
+    (row) => arrival(row.date, row.sessions, row.shift, timeZone)?.onTime,
+  ).length;
+  return {
+    avgMinutesPerDay: Math.round(minutes / worked.length),
+    onTimePercent: Math.round((onTime / worked.length) * 100),
   };
 }
 
@@ -67,12 +104,13 @@ export const attendanceResolvers = {
       requireAuth(ctx);
       const employeeId = await ctx.getViewerEmployeeId();
       if (!employeeId) return null;
-      const date = companyDate(new Date(), await companyTimezone(ctx));
+      const timeZone = await companyTimezone(ctx);
+      const date = companyDate(new Date(), timeZone);
       const row = await ctx.prisma.attendance.findUnique({
         where: { employeeId_date: { employeeId, date } },
         include: attendanceInclude,
       });
-      return row ? toDTO(row) : null;
+      return row ? toDTO(row, timeZone) : null;
     },
 
     remoteToday: async (_: unknown, __: unknown, ctx: GraphQLContext) => {
@@ -136,7 +174,123 @@ export const attendanceResolvers = {
         ctx.prisma.attendance.count({ where }),
       ]);
 
-      return { items: rows.map(toDTO), total, page, pageSize };
+      const timeZone = await companyTimezone(ctx);
+      return { items: rows.map((row) => toDTO(row, timeZone)), total, page, pageSize };
+    },
+
+    myAttendanceLog: async (_: unknown, args: unknown, ctx: GraphQLContext) => {
+      requireAuth(ctx);
+      const employeeId = await requireViewerEmployeeId(ctx);
+      const { from, to } = parseInput(logArgs, args);
+      const start = parseDate(from);
+      const end = parseDate(to);
+      const span = (end.getTime() - start.getTime()) / DAY_MS;
+      if (span < 0 || span > 92) throw fail("Range must be 0–92 days", "BAD_USER_INPUT");
+      const timeZone = await companyTimezone(ctx);
+
+      const [rows, leaves, regularizations] = await Promise.all([
+        ctx.prisma.attendance.findMany({
+          where: { employeeId, date: { gte: start, lte: end } },
+          include: attendanceInclude,
+        }),
+        ctx.prisma.leaveRequest.findMany({
+          where: {
+            employeeId,
+            status: "APPROVED",
+            fromDate: { lte: end },
+            toDate: { gte: start },
+          },
+          select: {
+            fromDate: true,
+            toDate: true,
+            halfDay: true,
+            leaveType: { select: { name: true } },
+          },
+        }),
+        ctx.prisma.regularizationRequest.findMany({
+          where: { employeeId, date: { gte: start, lte: end } },
+          orderBy: { createdAt: "asc" },
+          select: { date: true, status: true },
+        }),
+      ]);
+
+      const attendanceByDate = new Map(
+        rows.map((row) => [row.date.toISOString().slice(0, 10), row]),
+      );
+      const regularizationByDate = new Map(
+        regularizations.map((request) => [
+          request.date.toISOString().slice(0, 10),
+          request.status,
+        ]),
+      );
+      const days = [];
+      for (let timestamp = end.getTime(); timestamp >= start.getTime(); timestamp -= DAY_MS) {
+        const date = new Date(timestamp);
+        const key = date.toISOString().slice(0, 10);
+        const row = attendanceByDate.get(key);
+        const leave = leaves.find(
+          (request) => request.fromDate <= date && request.toDate >= date,
+        );
+        const kind =
+          row?.sessions.length
+            ? "WORKDAY"
+            : row?.status === "ON_LEAVE" || leave
+              ? "LEAVE"
+              : isWeeklyOff(date)
+                ? "WEEKLY_OFF"
+                : row
+                  ? "WORKDAY"
+                  : "NO_RECORD";
+        days.push({
+          date: key,
+          kind,
+          attendance: row ? toDTO(row, timeZone) : null,
+          leave: leave ? { leaveType: leave.leaveType.name, halfDay: leave.halfDay } : null,
+          regularizationStatus: regularizationByDate.get(key) ?? null,
+        });
+      }
+      return days;
+    },
+
+    attendanceStats: async (_: unknown, args: unknown, ctx: GraphQLContext) => {
+      requireAuth(ctx);
+      const viewerId = await requireViewerEmployeeId(ctx);
+      const { period, from: fromDate, to: toDate } = parseInput(statsArgs, args);
+      const timeZone = await companyTimezone(ctx);
+      const today = companyDate(new Date(), timeZone);
+      let from: Date;
+      let to: Date;
+      if (period === "CUSTOM_RANGE") {
+        if (!fromDate || !toDate) {
+          throw fail("Custom stats require both from and to dates", "BAD_USER_INPUT");
+        }
+        from = parseDate(fromDate);
+        to = parseDate(toDate);
+        const span = (to.getTime() - from.getTime()) / DAY_MS;
+        if (span < 0 || span > 92 || to > today) {
+          throw fail("Custom range must be 0–92 days and cannot include future dates", "BAD_USER_INPUT");
+        }
+      } else {
+        ({ from, to } = statsRange(period, today));
+      }
+
+      const employee = await ctx.prisma.employee.findUniqueOrThrow({
+        where: { id: viewerId },
+        select: { managerId: true },
+      });
+      const team = await ctx.prisma.employee.findMany({
+        where: { status: { not: "EXITED" }, managerId: employee.managerId ?? viewerId },
+        select: { id: true },
+      });
+      const employeeIds = [...new Set([viewerId, ...team.map((member) => member.id)])];
+      const rows = await ctx.prisma.attendance.findMany({
+        where: { employeeId: { in: employeeIds }, date: { gte: from, lte: to } },
+        include: attendanceInclude,
+      });
+      return {
+        me: statBlock(rows.filter((row) => row.employeeId === viewerId), timeZone),
+        team: statBlock(rows, timeZone),
+      };
     },
   },
 
@@ -164,7 +318,8 @@ export const attendanceResolvers = {
       if (!shift) throw fail("No default shift is configured", "BAD_USER_INPUT");
 
       const now = new Date();
-      const date = companyDate(now, await companyTimezone(ctx));
+      const timeZone = await companyTimezone(ctx);
+      const date = companyDate(now, timeZone);
 
       try {
         const row = await ctx.prisma.$transaction(async (tx) => {
@@ -194,7 +349,7 @@ export const attendanceResolvers = {
             include: attendanceInclude,
           });
         });
-        return toDTO(row);
+        return toDTO(row, timeZone);
       } catch (e) {
         // the partial unique index caught a double-click race
         if ((e as { code?: string }).code === "P2002") {
@@ -208,6 +363,7 @@ export const attendanceResolvers = {
       const user = requireAuth(ctx);
       const employeeId = await requireViewerEmployeeId(ctx);
       const now = new Date();
+      const timeZone = await companyTimezone(ctx);
 
       const row = await ctx.prisma.$transaction(async (tx) => {
         const open = await tx.attendanceSession.findFirst({
@@ -250,7 +406,7 @@ export const attendanceResolvers = {
         });
       });
 
-      return toDTO(row);
+      return toDTO(row, timeZone);
     },
   },
 };

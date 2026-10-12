@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { useMe } from "@/hooks/useMe";
 import { useDashboardStats } from "@/hooks/useDashboardStats";
+import { useOnLeaveToday } from "@/hooks/useLeave";
 import InfinitePostFeed from "@/components/dashboard/InfinitePostFeed";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
@@ -94,6 +95,11 @@ function QuickCard({
 export default function DashboardPage() {
   const { data: me } = useMe();
   const { data, isLoading, isError } = useDashboardStats();
+  const {
+    data: onLeave,
+    isLoading: isOnLeaveLoading,
+    isError: isOnLeaveError,
+  } = useOnLeaveToday();
   const displayName = me?.email?.split("@")[0]?.replace(/[._-]/g, " ") ?? "there";
   const greetingName = displayName.replace(/\b\w/g, (letter) => letter.toUpperCase());
 
@@ -117,8 +123,22 @@ export default function DashboardPage() {
                 <Check className="size-8" />
               </div>
               <div>
-                <p className="dashboard-primary-text text-sm font-medium">Good job!</p>
-                <p className="dashboard-muted mt-1 text-xs">You have no pending actions</p>
+                <p className="dashboard-primary-text text-sm font-medium">
+                  {isLoading
+                    ? "Loading pending actions..."
+                    : isError
+                      ? "Pending actions unavailable"
+                      : data?.pendingApprovals
+                        ? `${data.pendingApprovals} pending action${data.pendingApprovals === 1 ? "" : "s"}`
+                        : "Good job!"}
+                </p>
+                <p className="dashboard-muted mt-1 text-xs">
+                  {!isLoading && !isError && data?.pendingApprovals
+                    ? "Requests are waiting for your review"
+                    : !isLoading && !isError
+                      ? "You have no pending actions"
+                      : ""}
+                </p>
               </div>
             </div>
           </QuickCard>
@@ -134,7 +154,30 @@ export default function DashboardPage() {
             <PartyPopper aria-hidden="true" className="size-14 opacity-40 sm:size-16" />
           </section>
           <QuickCard title="On Leave Today" icon={CalendarDays}>
-            <p className="dashboard-muted mt-3 text-sm">No leave updates available yet.</p>
+            {isOnLeaveLoading && <p role="status" className="dashboard-muted mt-3 text-sm">Loading leave updates...</p>}
+            {isOnLeaveError && <p role="alert" className="mt-3 text-sm text-red-500">Could not load leave updates.</p>}
+            {!isOnLeaveLoading && !isOnLeaveError && onLeave?.length === 0 && (
+              <p className="dashboard-muted mt-3 text-sm">No employees are on leave today.</p>
+            )}
+            {onLeave && onLeave.length > 0 && (
+              <ul className="mt-3 max-h-48 space-y-2 overflow-y-auto">
+                {onLeave.map(({ employee, leaveType, halfDay }) => (
+                  <li key={employee.id} className="dashboard-primary-text flex items-center justify-between gap-3 text-sm">
+                    <span className="truncate">{employee.firstName} {employee.lastName}</span>
+                    <span className="dashboard-muted shrink-0 text-xs">
+                      {leaveType}{halfDay ? ` · ${halfDay === "FIRST_HALF" ? "First half" : "Second half"}` : ""}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </QuickCard>
+          <QuickCard title="Present Today" icon={Users}>
+            {isLoading && <p role="status" className="dashboard-muted mt-3 text-sm">Loading attendance...</p>}
+            {isError && <p role="alert" className="mt-3 text-sm text-red-500">Could not load attendance.</p>}
+            {!isLoading && !isError && (
+              <p className="dashboard-primary-text mt-3 text-2xl font-semibold">{data?.presentToday ?? 0}</p>
+            )}
           </QuickCard>
           <QuickCard title="Leave Balances" icon={CalendarDays}>
             <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
