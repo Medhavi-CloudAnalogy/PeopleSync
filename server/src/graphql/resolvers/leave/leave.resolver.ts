@@ -6,7 +6,16 @@ import { requireAuth } from "../../../utils/guards";
 import { parseInput, pageInput } from "../../../utils/validation";
 import { writeAudit } from "../../../utils/audit";
 import { companyDate } from "../../../utils/attendance";
-import { countLeaveDays, parseDate, weekdaysBetween } from "../../../utils/leave";
+import {
+  accruedSoFar,
+  availableDays,
+  carryOver,
+  countLeaveDays,
+  daysUntil,
+  leaveOverlaps,
+  parseDate,
+  weekdaysBetween,
+} from "../../../utils/leave";
 import { countPendingApprovals } from "../../../utils/approvals";
 
 const PRIVILEGED: Role[] = ["SUPER_ADMIN", "ADMIN", "HR"];
@@ -17,27 +26,67 @@ const fail = (message: string, code: "BAD_USER_INPUT" | "FORBIDDEN" | "NOT_FOUND
 
 const dateStr = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD");
 const leaveStatus = z.enum(["PENDING", "APPROVED", "REJECTED", "CANCELLED"]);
+const leaveAccrual = z.enum(["UPFRONT", "MONTHLY"]);
+const leaveDecision = z.enum(["APPROVE", "REJECT"]);
+const calendarScope = z.enum(["MINE", "TEAM", "ORG"]);
 
 const typeBody = z.object({
   name: z.string().trim().min(2).max(60),
   code: z.string().trim().min(1).max(10).toUpperCase(),
   annualQuota: z.number().min(0).max(365),
+  description: z.string().trim().max(500).nullish(),
   isPaid: z.boolean().nullish(),
+  isUnlimited: z.boolean().nullish(),
+  accrual: leaveAccrual.nullish(),
   carryForward: z.boolean().nullish(),
   maxCarryForward: z.number().min(0).max(365).nullish(),
+  allowHalfDay: z.boolean().nullish(),
+  maxConsecutiveDays: z.number().int().min(1).max(365).nullish(),
+  minNoticeDays: z.number().int().min(0).max(365).nullish(),
+  backdatedLimitDays: z.number().int().min(0).max(365).nullish(),
+  isActive: z.boolean().nullish(),
 });
 const createTypeArgs = z.object({ input: typeBody });
-const updateTypeArgs = z.object({ id: z.string().min(1).max(50), input: typeBody });
+const typeUpdateBody = typeBody.partial().refine(
+  (input) => Object.values(input).some((value) => value !== undefined),
+  "At least one field must be provided",
+);
+const updateTypeArgs = z.object({ id: z.string().min(1).max(50), input: typeUpdateBody });
 const activeArgs = z.object({ id: z.string().min(1).max(50), isActive: z.boolean() });
 const yearArgs = z.object({ year: z.number().int().min(2000).max(2100).nullish() });
 const allocateArgs = z.object({ year: z.number().int().min(2000).max(2100) });
 const statusFilter = z.object({ status: leaveStatus.nullish() });
-const calendarArgs = z.object({ from: dateStr, to: dateStr });
+const requestListArgs = pageInput.extend({
+  status: leaveStatus.nullish(),
+  year: z.number().int().min(2000).max(2100).nullish(),
+});
+const approvalListArgs = pageInput;
+const leaveTypesArgs = z.object({ includeInactive: z.boolean().nullish() });
+const employeeBalanceArgs = z.object({
+  employeeId: z.string().min(1).max(50),
+  year: z.number().int().min(2000).max(2100).nullish(),
+});
+const calendarArgs = z.object({
+  from: dateStr,
+  to: dateStr,
+  scope: calendarScope.nullish(),
+});
 const idArgs = z.object({ id: z.string().min(1).max(50) });
+const cancelArgs = idArgs.extend({ reason: z.string().trim().max(500).nullish() });
 const reviewArgs = z.object({
   id: z.string().min(1).max(50),
-  approve: z.boolean(),
+  decision: leaveDecision.nullish(),
+  approve: z.boolean().nullish(),
   note: z.string().trim().max(500).nullish(),
+});
+const adjustBalanceArgs = z.object({
+  input: z.object({
+    employeeId: z.string().min(1).max(50),
+    leaveTypeId: z.string().min(1).max(50),
+    year: z.number().int().min(2000).max(2100),
+    days: z.number().min(-365).max(365).refine((value) => value !== 0),
+    reason: z.string().trim().min(3).max(500),
+  }),
 });
 const applyArgs = z.object({
   input: z.object({
@@ -79,6 +128,8 @@ const toRequestDTO = (r: RequestRow, hideReason = false) => ({
   createdAt: r.createdAt.toISOString(),
   employee: r.employee,
   reviewedBy: r.reviewedBy,
+  cancelledAt: r.cancelledAt ? r.cancelledAt.toISOString() : null,
+  cancelReason: r.cancelReason,
 });
 
 const yearRange = (year: number) => ({
@@ -100,30 +151,84 @@ async function pendingDays(db: Db, employeeId: string, leaveTypeId: string, year
   return Number(agg._sum.days ?? 0);
 }
 
+async function leaveBalances(ctx: GraphQLContext, employeeId: string, year: number) {
+  const [balances, pending] = await Promise.all([
+    ctx.prisma.leaveBalance.findMany({
+      where: { employeeId, year, leaveType: { isActive: true } },
+      include: { leaveType: true },
+      orderBy: { leaveType: { name: "asc" } },
+    }),
+    ctx.prisma.leaveRequest.groupBy({
+      by: ["leaveTypeId"],
+      where: { employeeId, status: "PENDING", fromDate: yearRange(year) },
+      _sum: { days: true },
+    }),
+  ]);
+  const pendingMap = new Map(pending.map((p) => [p.leaveTypeId, Number(p._sum.days ?? 0)]));
+
+  return balances.map((b) => {
+    const annualQuota = Number(b.leaveType.annualQuota);
+    const allocated = Number(b.allocated);
+    const carriedOver = Number(b.carriedOver);
+    const used = Number(b.used);
+    const pend = pendingMap.get(b.leaveTypeId) ?? 0;
+    const accrued = accruedSoFar(allocated, b.leaveType.accrual, year, new Date());
+    return {
+      id: b.id,
+      year: b.year,
+      leaveType: toTypeDTO(b.leaveType),
+      annualQuota,
+      accruedSoFar: accrued,
+      allocated,
+      carriedOver,
+      used,
+      pending: pend,
+      available: availableDays({ allocated, carriedOver, used, pending: pend }, b.leaveType.accrual, year, new Date()),
+    };
+  });
+}
+
 async function requestPage(
   ctx: GraphQLContext,
   where: Prisma.LeaveRequestWhereInput,
   args: unknown,
 ) {
-  const { page, pageSize } = parseInput(pageInput, args);
+  const { page, pageSize, search } = parseInput(pageInput, args);
+  const filters: Prisma.LeaveRequestWhereInput[] = [where];
+  if (search) {
+    filters.push({
+      OR: [
+        { reason: { contains: search, mode: "insensitive" } },
+        { leaveType: { name: { contains: search, mode: "insensitive" } } },
+        { leaveType: { code: { contains: search, mode: "insensitive" } } },
+        { employee: { firstName: { contains: search, mode: "insensitive" } } },
+        { employee: { lastName: { contains: search, mode: "insensitive" } } },
+      ],
+    });
+  }
+  const filteredWhere: Prisma.LeaveRequestWhereInput = { AND: filters };
   const [rows, total] = await ctx.prisma.$transaction([
     ctx.prisma.leaveRequest.findMany({
-      where,
+      where: filteredWhere,
       include: requestInclude,
       orderBy: { createdAt: "desc" },
       skip: (page - 1) * pageSize,
       take: pageSize,
     }),
-    ctx.prisma.leaveRequest.count({ where }),
+    ctx.prisma.leaveRequest.count({ where: filteredWhere }),
   ]);
   return { items: rows.map((r) => toRequestDTO(r)), total, page, pageSize };
 }
 
 export const leaveResolvers = {
   Query: {
-    leaveTypes: async (_: unknown, __: unknown, ctx: GraphQLContext) => {
+    leaveTypes: async (_: unknown, args: unknown, ctx: GraphQLContext) => {
       requireAuth(ctx);
-      const rows = await ctx.prisma.leaveType.findMany({ orderBy: { name: "asc" } });
+      const { includeInactive } = parseInput(leaveTypesArgs, args);
+      const rows = await ctx.prisma.leaveType.findMany({
+        where: includeInactive ? undefined : { isActive: true },
+        orderBy: { name: "asc" },
+      });
       return rows.map(toTypeDTO);
     },
 
@@ -131,44 +236,44 @@ export const leaveResolvers = {
       requireAuth(ctx);
       const employeeId = await requireViewerEmployeeId(ctx);
       const year = parseInput(yearArgs, args).year ?? new Date().getUTCFullYear();
+      return leaveBalances(ctx, employeeId, year);
+    },
 
-      const [balances, pending] = await Promise.all([
-        ctx.prisma.leaveBalance.findMany({
-          where: { employeeId, year, leaveType: { isActive: true } },
-          include: { leaveType: true },
-          orderBy: { leaveType: { name: "asc" } },
-        }),
-        ctx.prisma.leaveRequest.groupBy({
-          by: ["leaveTypeId"],
-          where: { employeeId, status: "PENDING", fromDate: yearRange(year) },
-          _sum: { days: true },
-        }),
-      ]);
-      const pendingMap = new Map(pending.map((p) => [p.leaveTypeId, Number(p._sum.days ?? 0)]));
-
-      return balances.map((b) => {
-        const allocated = Number(b.allocated);
-        const carriedOver = Number(b.carriedOver);
-        const used = Number(b.used);
-        const pend = pendingMap.get(b.leaveTypeId) ?? 0;
-        return {
-          id: b.id,
-          year: b.year,
-          leaveType: toTypeDTO(b.leaveType),
-          allocated,
-          carriedOver,
-          used,
-          pending: pend,
-          available: allocated + carriedOver - used - pend,
-        };
-      });
+    employeeLeaveBalances: async (_: unknown, args: unknown, ctx: GraphQLContext) => {
+      const user = requireAuth(ctx);
+      const { employeeId, year: requestedYear } = parseInput(employeeBalanceArgs, args);
+      const viewerId = await ctx.getViewerEmployeeId();
+      if (!PRIVILEGED.includes(user.role) && employeeId !== viewerId) {
+        const employee = await ctx.prisma.employee.findUnique({
+          where: { id: employeeId },
+          select: { managerId: true },
+        });
+        if (!employee) throw fail("Employee not found", "NOT_FOUND");
+        if (employee.managerId !== viewerId) throw fail("Forbidden", "FORBIDDEN");
+      }
+      const year = requestedYear ?? new Date().getUTCFullYear();
+      return leaveBalances(ctx, employeeId, year);
     },
 
     myLeaveRequests: async (_: unknown, args: unknown, ctx: GraphQLContext) => {
       requireAuth(ctx);
       const employeeId = await requireViewerEmployeeId(ctx);
-      const { status } = parseInput(statusFilter, args);
-      return requestPage(ctx, { employeeId, ...(status && { status }) }, args);
+      const { status, year, ...pageArgs } = parseInput(requestListArgs, args);
+      const where: Prisma.LeaveRequestWhereInput = {
+        employeeId,
+        ...(status && { status }),
+        ...(year && { fromDate: yearRange(year) }),
+      };
+      return requestPage(ctx, where, pageArgs);
+    },
+
+    pendingLeaveApprovals: async (_: unknown, args: unknown, ctx: GraphQLContext) => {
+      const user = requireAuth(ctx);
+      const where: Prisma.LeaveRequestWhereInput = { status: "PENDING" };
+      if (!PRIVILEGED.includes(user.role)) {
+        where.employee = { managerId: await requireViewerEmployeeId(ctx) };
+      }
+      return requestPage(ctx, where, args);
     },
 
     leaveQueue: async (_: unknown, args: unknown, ctx: GraphQLContext) => {
@@ -183,12 +288,24 @@ export const leaveResolvers = {
 
     leaveCalendar: async (_: unknown, args: unknown, ctx: GraphQLContext) => {
       const user = requireAuth(ctx);
-      const { from, to } = parseInput(calendarArgs, args);
+      const { from, to, scope } = parseInput(calendarArgs, args);
+      if (to < from) throw fail("End date is before start date", "BAD_USER_INPUT");
       const viewerId = await ctx.getViewerEmployeeId();
       const privileged = PRIVILEGED.includes(user.role);
+      const where: Prisma.LeaveRequestWhereInput = {
+        status: "APPROVED",
+        fromDate: { lte: parseDate(to) },
+        toDate: { gte: parseDate(from) },
+      };
+      if (scope === "MINE") {
+        where.employeeId = await requireViewerEmployeeId(ctx);
+      } else if (scope === "TEAM") {
+        const employeeId = await requireViewerEmployeeId(ctx);
+        where.employee = { OR: [{ id: employeeId }, { managerId: employeeId }] };
+      }
 
       const rows = await ctx.prisma.leaveRequest.findMany({
-        where: { status: "APPROVED", fromDate: { lte: parseDate(to) }, toDate: { gte: parseDate(from) } },
+        where,
         include: requestInclude,
         orderBy: { fromDate: "asc" },
       });
@@ -230,7 +347,12 @@ export const leaveResolvers = {
             data: {
               ...input,
               isPaid: input.isPaid ?? true,
+              isUnlimited: input.isUnlimited ?? false,
+              accrual: input.accrual ?? "UPFRONT",
               carryForward: input.carryForward ?? false,
+              allowHalfDay: input.allowHalfDay ?? true,
+              minNoticeDays: input.minNoticeDays ?? 0,
+              isActive: input.isActive ?? true,
             },
           });
           await writeAudit(tx, user.id, {
@@ -259,12 +381,20 @@ export const leaveResolvers = {
           const updated = await tx.leaveType.update({
             where: { id },
             data: {
-              name: input.name,
-              code: input.code,
-              annualQuota: input.annualQuota,
+              ...(input.name !== undefined && { name: input.name }),
+              ...(input.code !== undefined && { code: input.code }),
+              ...(input.description !== undefined && { description: input.description }),
+              ...(input.annualQuota !== undefined && { annualQuota: input.annualQuota }),
               ...(input.isPaid != null && { isPaid: input.isPaid }),
+              ...(input.isUnlimited != null && { isUnlimited: input.isUnlimited }),
+              ...(input.accrual != null && { accrual: input.accrual }),
               ...(input.carryForward != null && { carryForward: input.carryForward }),
               ...(input.maxCarryForward !== undefined && { maxCarryForward: input.maxCarryForward }),
+              ...(input.allowHalfDay != null && { allowHalfDay: input.allowHalfDay }),
+              ...(input.maxConsecutiveDays !== undefined && { maxConsecutiveDays: input.maxConsecutiveDays }),
+              ...(input.minNoticeDays != null && { minNoticeDays: input.minNoticeDays }),
+              ...(input.backdatedLimitDays !== undefined && { backdatedLimitDays: input.backdatedLimitDays }),
+              ...(input.isActive != null && { isActive: input.isActive }),
             },
           });
           await writeAudit(tx, user.id, {
@@ -326,8 +456,7 @@ export const leaveResolvers = {
             let carriedOver = 0;
             if (t.carryForward && p) {
               const left = Number(p.allocated) + Number(p.carriedOver) - Number(p.used);
-              const cap = t.maxCarryForward == null ? left : Math.min(left, Number(t.maxCarryForward));
-              carriedOver = Math.max(0, cap);
+              carriedOver = carryOver(left, t.maxCarryForward == null ? null : Number(t.maxCarryForward));
             }
             return { employeeId: e.id, leaveTypeId: t.id, year, allocated: t.annualQuota, carriedOver };
           }),
@@ -347,6 +476,9 @@ export const leaveResolvers = {
       const user = requireAuth(ctx);
       const { input } = parseInput(applyArgs, args);
       const employeeId = await requireViewerEmployeeId(ctx);
+      const timezone = (await ctx.prisma.company.findFirst({ select: { timezone: true } }))?.timezone ??
+        DEFAULT_TZ;
+      const today = companyDate(new Date(), timezone);
 
       const from = parseDate(input.fromDate);
       const to = parseDate(input.toDate);
@@ -364,6 +496,22 @@ export const leaveResolvers = {
       const row = await ctx.prisma.$transaction(async (tx) => {
         const type = await tx.leaveType.findUnique({ where: { id: input.leaveTypeId } });
         if (!type || !type.isActive) throw fail("Invalid leave type", "BAD_USER_INPUT");
+        if (input.halfDay && !type.allowHalfDay) {
+          throw fail("Half-day leave is not allowed for this leave type", "BAD_USER_INPUT");
+        }
+        if (type.maxConsecutiveDays != null && days > type.maxConsecutiveDays) {
+          throw fail("Leave exceeds the maximum consecutive days for this leave type", "BAD_USER_INPUT");
+        }
+        const noticeDays = daysUntil(from, today);
+        if (noticeDays < type.minNoticeDays) {
+          throw fail(`This leave type requires ${type.minNoticeDays} day(s) notice`, "BAD_USER_INPUT");
+        }
+        if (
+          type.backdatedLimitDays != null &&
+          daysUntil(today, from) > type.backdatedLimitDays
+        ) {
+          throw fail("This leave request is outside the backdated leave limit", "BAD_USER_INPUT");
+        }
 
         // no-op update takes a row lock until commit, so concurrent applies are serialized
         const key = { employeeId_leaveTypeId_year: { employeeId, leaveTypeId: type.id, year } };
@@ -374,16 +522,24 @@ export const leaveResolvers = {
             throw e;
           });
 
-        const overlap = await tx.leaveRequest.findFirst({
+        const overlappingRequests = await tx.leaveRequest.findMany({
           where: { employeeId, status: { in: ["PENDING", "APPROVED"] }, fromDate: { lte: to }, toDate: { gte: from } },
-          select: { id: true },
+          select: { fromDate: true, toDate: true, halfDay: true },
         });
-        if (overlap) throw fail("You already have leave in this period", "BAD_USER_INPUT");
+        const requestSpan = { fromDate: from, toDate: to, halfDay: input.halfDay ?? null };
+        if (overlappingRequests.some((request) => leaveOverlaps(requestSpan, request))) {
+          throw fail("You already have leave in this period", "BAD_USER_INPUT");
+        }
 
-        const available =
-          Number(balance.allocated) + Number(balance.carriedOver) - Number(balance.used) -
-          (await pendingDays(tx, employeeId, type.id, year));
-        if (days > available) {
+        const pending = await pendingDays(tx, employeeId, type.id, year);
+        const figures = {
+          allocated: Number(balance.allocated),
+          carriedOver: Number(balance.carriedOver),
+          used: Number(balance.used),
+          pending,
+        };
+        const available = availableDays(figures, type.accrual, year, new Date());
+        if (!type.isUnlimited && days > available) {
           throw fail(`Insufficient balance: ${available} day(s) available`, "BAD_USER_INPUT");
         }
 
@@ -412,7 +568,7 @@ export const leaveResolvers = {
 
     cancelLeave: async (_: unknown, args: unknown, ctx: GraphQLContext) => {
       const user = requireAuth(ctx);
-      const { id } = parseInput(idArgs, args);
+      const { id, reason } = parseInput(cancelArgs, args);
       const employeeId = await requireViewerEmployeeId(ctx);
       const tz = (await ctx.prisma.company.findFirst({ select: { timezone: true } }))?.timezone ?? DEFAULT_TZ;
       const today = companyDate(new Date(), tz);
@@ -428,7 +584,7 @@ export const leaveResolvers = {
         // guarded status flip so a concurrent review/cancel can't double-apply
         const flipped = await tx.leaveRequest.updateMany({
           where: { id, status: req.status },
-          data: { status: "CANCELLED" },
+          data: { status: "CANCELLED", cancelledAt: new Date(), cancelReason: reason ?? null },
         });
         if (flipped.count !== 1) throw fail("This request can no longer be cancelled", "BAD_USER_INPUT");
 
@@ -466,7 +622,14 @@ export const leaveResolvers = {
 
     reviewLeave: async (_: unknown, args: unknown, ctx: GraphQLContext) => {
       const user = requireAuth(ctx);
-      const { id, approve, note } = parseInput(reviewArgs, args);
+      const { id, decision, approve, note } = parseInput(reviewArgs, args);
+      if (decision == null && approve == null) {
+        throw fail("Provide a leave decision", "BAD_USER_INPUT");
+      }
+      if (decision != null && approve != null && (decision === "APPROVE") !== approve) {
+        throw fail("Conflicting leave decisions", "BAD_USER_INPUT");
+      }
+      const shouldApprove = decision != null ? decision === "APPROVE" : approve === true;
       const reviewerId = await requireViewerEmployeeId(ctx);
       const privileged = PRIVILEGED.includes(user.role);
 
@@ -483,7 +646,7 @@ export const leaveResolvers = {
         const flipped = await tx.leaveRequest.updateMany({
           where: { id, status: "PENDING" },
           data: {
-            status: approve ? "APPROVED" : "REJECTED",
+            status: shouldApprove ? "APPROVED" : "REJECTED",
             reviewedById: reviewerId,
             reviewNote: note ?? null,
             reviewedAt: new Date(),
@@ -491,7 +654,7 @@ export const leaveResolvers = {
         });
         if (flipped.count !== 1) throw fail("Request is not pending", "BAD_USER_INPUT");
 
-        if (approve) {
+        if (shouldApprove) {
           await tx.leaveBalance.update({
             where: {
               employeeId_leaveTypeId_year: {
@@ -514,7 +677,7 @@ export const leaveResolvers = {
           }
         }
         await writeAudit(tx, user.id, {
-          action: approve ? "leave.approve" : "leave.reject",
+          action: shouldApprove ? "leave.approve" : "leave.reject",
           entity: "LeaveRequest",
           entityId: id,
           changes: { note: note ?? null },
@@ -522,6 +685,65 @@ export const leaveResolvers = {
         return tx.leaveRequest.findUniqueOrThrow({ where: { id }, include: requestInclude });
       });
       return toRequestDTO(row);
+    },
+
+    adjustLeaveBalance: async (_: unknown, args: unknown, ctx: GraphQLContext) => {
+      const user = requireAuth(ctx);
+      if (!PRIVILEGED.includes(user.role)) throw fail("Forbidden", "FORBIDDEN");
+      const { input } = parseInput(adjustBalanceArgs, args);
+      const row = await ctx.prisma.$transaction(async (tx) => {
+        const key = {
+          employeeId_leaveTypeId_year: {
+            employeeId: input.employeeId,
+            leaveTypeId: input.leaveTypeId,
+            year: input.year,
+          },
+        };
+        const locked = await tx.leaveBalance.update({
+          where: key,
+          data: { allocated: { increment: 0 } },
+        }).catch((error: { code?: string }) => {
+          if (error.code === "P2025") throw fail("No balance allocated for this employee and leave type", "NOT_FOUND");
+          throw error;
+        });
+        const newAllocated = Number(locked.allocated) + input.days;
+        if (newAllocated < 0) throw fail("Balance adjustment cannot make the allocation negative", "BAD_USER_INPUT");
+
+        const updated = await tx.leaveBalance.update({
+          where: key,
+          data: { allocated: { increment: input.days } },
+          include: { leaveType: true },
+        });
+        await writeAudit(tx, user.id, {
+          action: "leave_balance.adjust",
+          entity: "LeaveBalance",
+          entityId: updated.id,
+          changes: { employeeId: input.employeeId, leaveTypeId: input.leaveTypeId, year: input.year, days: input.days, reason: input.reason },
+        });
+        return updated;
+      });
+      const pending = await pendingDays(ctx.prisma, input.employeeId, input.leaveTypeId, input.year);
+      const allocated = Number(row.allocated);
+      const carriedOver = Number(row.carriedOver);
+      const used = Number(row.used);
+      const accrued = accruedSoFar(allocated, row.leaveType.accrual, input.year, new Date());
+      return {
+        id: row.id,
+        leaveType: toTypeDTO(row.leaveType),
+        year: row.year,
+        annualQuota: Number(row.leaveType.annualQuota),
+        accruedSoFar: accrued,
+        allocated,
+        carriedOver,
+        used,
+        pending,
+        available: availableDays(
+          { allocated, carriedOver, used, pending },
+          row.leaveType.accrual,
+          input.year,
+          new Date(),
+        ),
+      };
     },
   },
 };

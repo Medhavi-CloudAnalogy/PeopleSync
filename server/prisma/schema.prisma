@@ -62,9 +62,45 @@ enum LeaveStatus {
   REJECTED
   CANCELLED
 }
+
 enum HalfDayPart {
   FIRST_HALF
   SECOND_HALF
+}
+
+enum ProjectStatus {
+  ACTIVE
+  ON_HOLD
+  CLOSED
+}
+
+enum ProjectRole {
+  MANAGER
+  MEMBER
+}
+
+enum TaskKind {
+  BILLABLE
+  NON_BILLABLE
+  LEARNING
+}
+
+enum EntryStatus {
+  DRAFT
+  SUBMITTED
+  APPROVED
+  REJECTED
+}
+
+enum TimesheetAction {
+  SUBMITTED
+  APPROVED
+  REJECTED
+}
+
+enum LeaveAccrual {
+  UPFRONT
+  MONTHLY
 }
 
 model Company {
@@ -187,17 +223,22 @@ model Employee {
   emergencyContacts EmergencyContact[]
   bankAccount       BankAccount?
 
-  createdAt                 DateTime                @default(now())
-  updatedAt                 DateTime                @updatedAt
-  shiftId                   String?
-  shift                     Shift?                  @relation(fields: [shiftId], references: [id])
-  attendances               Attendance[]
-  attendanceSessions        AttendanceSession[]
-  regularizationRequests    RegularizationRequest[]  @relation("RegularizationEmployee")
-  reviewedRegularizations   RegularizationRequest[]  @relation("RegularizationReviewer")
-  leaveBalances             LeaveBalance[]
-  leaveRequests             LeaveRequest[]           @relation("LeaveEmployee")
-  reviewedLeaves            LeaveRequest[]           @relation("LeaveReviewer")
+  createdAt                DateTime                @default(now())
+  updatedAt                DateTime                @updatedAt
+  shiftId                  String?
+  shift                    Shift?                  @relation(fields: [shiftId], references: [id])
+  attendances              Attendance[]
+  attendanceSessions       AttendanceSession[]
+  regularizationRequests   RegularizationRequest[] @relation("RegularizationEmployee")
+  reviewedRegularizations  RegularizationRequest[] @relation("RegularizationReviewer")
+  leaveBalances            LeaveBalance[]
+  leaveRequests            LeaveRequest[]          @relation("LeaveEmployee")
+  reviewedLeaves           LeaveRequest[]          @relation("LeaveReviewer")
+  projectMemberships       ProjectMember[]
+  timesheetEntries         TimesheetEntry[]        @relation("TimesheetOwner")
+  reviewedTimesheetEntries TimesheetEntry[]        @relation("TimesheetReviewer")
+  timesheetEvents          TimesheetEvent[]        @relation("TimesheetEventOwner")
+  timesheetActions         TimesheetEvent[]        @relation("TimesheetEventActor")
 
   @@index([departmentId])
   @@index([designationId])
@@ -306,55 +347,143 @@ model RegularizationRequest {
   @@index([reviewedById])
 }
 
-
-
 model LeaveType {
-  id              String   @id @default(cuid())
-  name            String   @unique
-  code            String   @unique
-  annualQuota     Decimal  @db.Decimal(5, 1)
-  isPaid          Boolean  @default(true)
-  carryForward    Boolean  @default(false)
-  maxCarryForward Decimal? @db.Decimal(5, 1)
-  isActive        Boolean  @default(true)
-  balances        LeaveBalance[]
-  requests        LeaveRequest[]
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  id                 String         @id @default(cuid())
+  name               String         @unique
+  code               String         @unique
+  annualQuota        Decimal        @db.Decimal(5, 1)
+  isPaid             Boolean        @default(true)
+  carryForward       Boolean        @default(false)
+  maxCarryForward    Decimal?       @db.Decimal(5, 1)
+  isActive           Boolean        @default(true)
+  balances           LeaveBalance[]
+  requests           LeaveRequest[]
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+  description        String?
+  isUnlimited        Boolean        @default(false)
+  accrual            LeaveAccrual   @default(UPFRONT)
+  allowHalfDay       Boolean        @default(true)
+  maxConsecutiveDays Int?
+  minNoticeDays      Int            @default(0)
+  backdatedLimitDays Int?           @default(30)
 }
 
 model LeaveBalance {
-  id           String   @id @default(cuid())
-  employeeId   String
-  leaveTypeId  String
-  year         Int
-  allocated    Decimal  @db.Decimal(5, 1)
-  carriedOver  Decimal  @default(0) @db.Decimal(5, 1)
-  used         Decimal  @default(0) @db.Decimal(5, 1)
-  employee     Employee  @relation(fields: [employeeId], references: [id])
-  leaveType    LeaveType @relation(fields: [leaveTypeId], references: [id])
+  id          String    @id @default(cuid())
+  employeeId  String
+  leaveTypeId String
+  year        Int
+  allocated   Decimal   @db.Decimal(5, 1)
+  carriedOver Decimal   @default(0) @db.Decimal(5, 1)
+  used        Decimal   @default(0) @db.Decimal(5, 1)
+  employee    Employee  @relation(fields: [employeeId], references: [id])
+  leaveType   LeaveType @relation(fields: [leaveTypeId], references: [id])
 
   @@unique([employeeId, leaveTypeId, year])
 }
 
 model LeaveRequest {
-  id           String      @id @default(cuid())
+  id           String       @id @default(cuid())
   employeeId   String
   leaveTypeId  String
-  fromDate     DateTime    @db.Date
-  toDate       DateTime    @db.Date
+  fromDate     DateTime     @db.Date
+  toDate       DateTime     @db.Date
   halfDay      HalfDayPart?
-  days         Decimal     @db.Decimal(4, 1)
+  days         Decimal      @db.Decimal(4, 1)
   reason       String
-  status       LeaveStatus @default(PENDING)
+  status       LeaveStatus  @default(PENDING)
   reviewedById String?
   reviewNote   String?
   reviewedAt   DateTime?
-  createdAt    DateTime    @default(now())
-  employee     Employee    @relation("LeaveEmployee", fields: [employeeId], references: [id])
-  reviewedBy   Employee?   @relation("LeaveReviewer", fields: [reviewedById], references: [id])
-  leaveType    LeaveType   @relation(fields: [leaveTypeId], references: [id])
+  createdAt    DateTime     @default(now())
+  employee     Employee     @relation("LeaveEmployee", fields: [employeeId], references: [id])
+  reviewedBy   Employee?    @relation("LeaveReviewer", fields: [reviewedById], references: [id])
+  leaveType    LeaveType    @relation(fields: [leaveTypeId], references: [id])
+  cancelledAt  DateTime?
+  cancelReason String?
 
   @@index([employeeId, status])
   @@index([fromDate, toDate])
+  @@index([status, fromDate])
+}
+
+model Project {
+  id         String          @id @default(cuid())
+  code       String          @unique
+  name       String
+  clientName String?
+  status     ProjectStatus   @default(ACTIVE)
+  startsOn   DateTime?       @db.Date
+  endsOn     DateTime?       @db.Date
+  members    ProjectMember[]
+  tasks      ProjectTask[]
+  createdAt  DateTime        @default(now())
+  updatedAt  DateTime        @updatedAt
+}
+
+model ProjectMember {
+  id         String      @id @default(cuid())
+  projectId  String
+  employeeId String
+  role       ProjectRole @default(MEMBER)
+  project    Project     @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  employee   Employee    @relation(fields: [employeeId], references: [id])
+
+  @@unique([projectId, employeeId])
+  @@index([employeeId])
+}
+
+model ProjectTask {
+  id        String           @id @default(cuid())
+  projectId String
+  code      String           @unique // e.g. CA-CI-0239-PC01-2, shown next to the task name
+  name      String
+  kind      TaskKind         @default(BILLABLE)
+  isActive  Boolean          @default(true)
+  project   Project          @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  entries   TimesheetEntry[]
+  events    TimesheetEvent[]
+
+  @@unique([projectId, name])
+}
+
+model TimesheetEntry {
+  id           String      @id @default(cuid())
+  employeeId   String
+  taskId       String
+  date         DateTime    @db.Date
+  minutes      Int
+  comment      String?
+  status       EntryStatus @default(DRAFT)
+  submittedAt  DateTime?
+  reviewedById String?
+  reviewedAt   DateTime?
+  reviewNote   String?
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+  employee     Employee    @relation("TimesheetOwner", fields: [employeeId], references: [id])
+  reviewedBy   Employee?   @relation("TimesheetReviewer", fields: [reviewedById], references: [id])
+  task         ProjectTask @relation(fields: [taskId], references: [id])
+
+  @@unique([employeeId, taskId, date])
+  @@index([taskId, status])
+  @@index([employeeId, date])
+}
+
+model TimesheetEvent {
+  id         String          @id @default(cuid())
+  employeeId String // whose timesheet
+  weekStart  DateTime        @db.Date
+  actorId    String
+  action     TimesheetAction
+  taskId     String?
+  days       Int
+  note       String?
+  createdAt  DateTime        @default(now())
+  employee   Employee        @relation("TimesheetEventOwner", fields: [employeeId], references: [id])
+  actor      Employee        @relation("TimesheetEventActor", fields: [actorId], references: [id])
+  task       ProjectTask?    @relation(fields: [taskId], references: [id])
+
+  @@index([employeeId, weekStart])
 }
