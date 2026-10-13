@@ -1,143 +1,392 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { gqlRequest } from "@/lib/graphql-client";
 
-type EmployeeRef = {
+export type LeaveStatus = "PENDING" | "APPROVED" | "REJECTED" | "CANCELLED";
+export type HalfDayPart = "FIRST_HALF" | "SECOND_HALF";
+export type LeaveAccrual = "UPFRONT" | "MONTHLY";
+export type LeaveDecision = "APPROVE" | "REJECT";
+export type LeaveCalendarScope = "MINE" | "TEAM" | "ORG";
+
+export interface LeaveType {
+  id: string;
+  name: string;
+  code: string;
+  description: string | null;
+  annualQuota: number;
+  isPaid: boolean;
+  isUnlimited: boolean;
+  accrual: LeaveAccrual;
+  carryForward: boolean;
+  maxCarryForward: number | null;
+  allowHalfDay: boolean;
+  maxConsecutiveDays: number | null;
+  minNoticeDays: number;
+  backdatedLimitDays: number | null;
+  isActive: boolean;
+}
+
+export type LeaveTypeInput = Partial<Omit<LeaveType, "id">> &
+  Pick<LeaveType, "name" | "code" | "annualQuota">;
+
+export interface LeaveEmployee {
   id: string;
   employeeCode: string;
   firstName: string;
   lastName: string;
-};
+}
 
-type LeaveType = {
+export interface LeaveBalance {
   id: string;
-  name: string;
-  code: string;
-  annualQuota: number;
-  isPaid: boolean;
-  carryForward: boolean;
-  maxCarryForward: number | null;
-  isActive: boolean;
-};
-
-type LeaveBalance = {
-  id: string;
+  leaveType: LeaveType;
   year: number;
-  leaveType: Pick<LeaveType, "id" | "name" | "code">;
+  annualQuota: number;
+  accruedSoFar: number;
   allocated: number;
   carriedOver: number;
   used: number;
   pending: number;
   available: number;
-};
+}
 
-type LeaveRequest = {
+export interface LeaveRequest {
   id: string;
+  employee: LeaveEmployee;
+  leaveType: LeaveType;
   fromDate: string;
   toDate: string;
-  halfDay: 'FIRST_HALF' | 'SECOND_HALF' | null;
+  halfDay: HalfDayPart | null;
   days: number;
   reason: string;
-  status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELLED';
-  reviewNote: string | null;
+  status: LeaveStatus;
+  reviewedBy: LeaveEmployee | null;
   reviewedAt: string | null;
+  reviewNote: string | null;
+  cancelledAt: string | null;
+  cancelReason: string | null;
   createdAt: string;
-  leaveType: Pick<LeaveType, "id" | "name" | "code">;
-  employee: EmployeeRef;
-  reviewedBy: EmployeeRef | null;
-};
+}
 
-type Page<T> = {
+export interface LeaveRequestList {
+  items: LeaveRequest[];
   total: number;
   page: number;
   pageSize: number;
-  items: T[];
-};
+}
 
-const REQ = `id fromDate toDate halfDay days reason status reviewNote reviewedAt createdAt
-  leaveType { id name code }
-  employee { id employeeCode firstName lastName }
-  reviewedBy { id employeeCode firstName lastName }`;
+export interface ApplyLeaveInput {
+  leaveTypeId: string;
+  fromDate: string;
+  toDate: string;
+  halfDay?: HalfDayPart | null;
+  reason: string;
+}
 
-export const useLeaveTypes = () =>
-  useQuery({
-    queryKey: ['leave', 'types'],
-    queryFn: () => gqlRequest<{ leaveTypes: LeaveType[] }>(`query { leaveTypes { id name code annualQuota isPaid carryForward maxCarryForward isActive } }`),
-    select: (d) => d.leaveTypes,
-  });
+export interface LeaveListParams {
+  page?: number;
+  pageSize?: number;
+  search?: string;
+}
 
-export const useMyLeaveBalances = (year?: number) =>
-  useQuery({
-    queryKey: ['leave', 'balances', year],
-    queryFn: () => gqlRequest<{ myLeaveBalances: LeaveBalance[] }>(
-      `query($year: Int) { myLeaveBalances(year: $year) { id year allocated carriedOver used pending available leaveType { id name code } } }`, { year }),
-    select: (d) => d.myLeaveBalances,
-  });
+export interface MyLeaveRequestsParams extends LeaveListParams {
+  status?: LeaveStatus;
+  year?: number;
+}
 
-export const useMyLeaveRequests = (v: { page?: number; pageSize?: number; status?: string } = {}) =>
-  useQuery({
-    queryKey: ['leave', 'mine', v],
-    queryFn: () => gqlRequest<{ myLeaveRequests: Page<LeaveRequest> }>(
-      `query($page: Int, $pageSize: Int, $status: LeaveStatus) { myLeaveRequests(page: $page, pageSize: $pageSize, status: $status) { total page pageSize items { ${REQ} } } }`, v),
-    select: (d) => d.myLeaveRequests,
-  });
+const LEAVE_TYPE_FIELDS = `
+  id name code description annualQuota isPaid isUnlimited accrual carryForward maxCarryForward
+  allowHalfDay maxConsecutiveDays minNoticeDays backdatedLimitDays isActive
+`;
+const EMPLOYEE_FIELDS = "id employeeCode firstName lastName";
+const LEAVE_REQUEST_FIELDS = `
+  id fromDate toDate halfDay days reason status reviewedAt reviewNote cancelledAt cancelReason createdAt
+  employee { ${EMPLOYEE_FIELDS} }
+  reviewedBy { ${EMPLOYEE_FIELDS} }
+  leaveType { ${LEAVE_TYPE_FIELDS} }
+`;
+const LEAVE_BALANCE_FIELDS = `
+  id year annualQuota accruedSoFar allocated carriedOver used pending available
+  leaveType { ${LEAVE_TYPE_FIELDS} }
+`;
 
-export const useLeaveQueue = (v: { page?: number; pageSize?: number; status?: string } = {}) =>
-  useQuery({
-    queryKey: ['leave', 'queue', v],
-    queryFn: () => gqlRequest<{ leaveQueue: Page<LeaveRequest> }>(
-      `query($page: Int, $pageSize: Int, $status: LeaveStatus) { leaveQueue(page: $page, pageSize: $pageSize, status: $status) { total page pageSize items { ${REQ} } } }`, v),
-    select: (d) => d.leaveQueue,
-  });
-
-export const useLeaveCalendar = (from: string, to: string) =>
-  useQuery({
-    queryKey: ['leave', 'calendar', from, to],
-    queryFn: () => gqlRequest<{ leaveCalendar: LeaveRequest[] }>(
-      `query($from: String!, $to: String!) { leaveCalendar(from: $from, to: $to) { ${REQ} } }`, { from, to }),
-    select: (d) => d.leaveCalendar,
-  });
-
-export const useOnLeaveToday = () =>
-  useQuery({
-    queryKey: ['leave', 'onLeaveToday'],
-    queryFn: () => gqlRequest<{ onLeaveToday: {
-      employee: { id: string; employeeCode: string; firstName: string; lastName: string };
-      leaveType: string;
-      halfDay: 'FIRST_HALF' | 'SECOND_HALF' | null;
-    }[] }>(
-      `query { onLeaveToday { leaveType halfDay employee { id employeeCode firstName lastName } } }`,
-    ),
-    select: (d) => d.onLeaveToday,
-  });
-
-export const usePendingApprovalsCount = () =>
-  useQuery({
-    queryKey: ['leave', 'pendingApprovals'],
-    queryFn: () => gqlRequest<{ pendingApprovalsCount: number }>(
-      `query { pendingApprovalsCount }`,
-    ),
-    select: (d) => d.pendingApprovalsCount,
-    refetchInterval: 60_000,
-  });
-
-const useLeaveMutation = <V extends Record<string, unknown>>(query: string) => {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (vars: V) => gqlRequest(query, vars),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ['leave'] });
-      void qc.invalidateQueries({ queryKey: ['dashboardStats'] });
+export function useLeaveTypes(includeInactive = false) {
+  return useQuery({
+    queryKey: ["leave-types", { includeInactive }],
+    queryFn: async () => {
+      const data = await gqlRequest<{ leaveTypes: LeaveType[] }>(
+        `query LeaveTypes($includeInactive: Boolean) {
+          leaveTypes(includeInactive: $includeInactive) { ${LEAVE_TYPE_FIELDS} }
+        }`,
+        { includeInactive },
+      );
+      return data.leaveTypes;
     },
   });
-};
+}
 
-export const useApplyLeave = () =>
-  useLeaveMutation<{ input: { leaveTypeId: string; fromDate: string; toDate: string; halfDay?: 'FIRST_HALF' | 'SECOND_HALF'; reason: string } }>(
-    `mutation($input: ApplyLeaveInput!) { applyLeave(input: $input) { id } }`);
-export const useCancelLeave = () =>
-  useLeaveMutation<{ id: string }>(`mutation($id: ID!) { cancelLeave(id: $id) { id } }`);
-export const useReviewLeave = () =>
-  useLeaveMutation<{ id: string; approve: boolean; note?: string }>(
-    `mutation($id: ID!, $approve: Boolean!, $note: String) { reviewLeave(id: $id, approve: $approve, note: $note) { id status } }`);
-export const useAllocateLeaveBalances = () =>
-  useLeaveMutation<{ year: number }>(`mutation($year: Int!) { allocateLeaveBalances(year: $year) }`);
+export function useMyLeaveBalances(year?: number) {
+  return useQuery({
+    queryKey: ["leave-balances", "me", year ?? "current"],
+    queryFn: async () => {
+      const data = await gqlRequest<{ myLeaveBalances: LeaveBalance[] }>(
+        `query MyLeaveBalances($year: Int) {
+          myLeaveBalances(year: $year) { ${LEAVE_BALANCE_FIELDS} }
+        }`,
+        { year },
+      );
+      return data.myLeaveBalances;
+    },
+  });
+}
+
+export function useEmployeeLeaveBalances(employeeId: string | undefined, year?: number) {
+  return useQuery({
+    queryKey: ["leave-balances", "employee", employeeId, year ?? "current"],
+    enabled: Boolean(employeeId),
+    queryFn: async () => {
+      const data = await gqlRequest<{ employeeLeaveBalances: LeaveBalance[] }>(
+        `query EmployeeLeaveBalances($employeeId: ID!, $year: Int) {
+          employeeLeaveBalances(employeeId: $employeeId, year: $year) { ${LEAVE_BALANCE_FIELDS} }
+        }`,
+        { employeeId, year },
+      );
+      return data.employeeLeaveBalances;
+    },
+  });
+}
+
+export function useMyLeaveRequests(params: MyLeaveRequestsParams = {}) {
+  return useQuery({
+    queryKey: ["leave-requests", "me", params],
+    placeholderData: keepPreviousData,
+    queryFn: async () => {
+      const data = await gqlRequest<{ myLeaveRequests: LeaveRequestList }>(
+        `query MyLeaveRequests($page: Int, $pageSize: Int, $search: String, $status: LeaveStatus, $year: Int) {
+          myLeaveRequests(page: $page, pageSize: $pageSize, search: $search, status: $status, year: $year) {
+            total page pageSize items { ${LEAVE_REQUEST_FIELDS} }
+          }
+        }`,
+        { ...params },
+      );
+      return data.myLeaveRequests;
+    },
+  });
+}
+
+export function usePendingLeaveApprovals(params: LeaveListParams = {}) {
+  return useQuery({
+    queryKey: ["leave-approvals", params],
+    placeholderData: keepPreviousData,
+    queryFn: async () => {
+      const data = await gqlRequest<{ pendingLeaveApprovals: LeaveRequestList }>(
+        `query PendingLeaveApprovals($page: Int, $pageSize: Int, $search: String) {
+          pendingLeaveApprovals(page: $page, pageSize: $pageSize, search: $search) {
+            total page pageSize items { ${LEAVE_REQUEST_FIELDS} }
+          }
+        }`,
+        { ...params },
+      );
+      return data.pendingLeaveApprovals;
+    },
+  });
+}
+
+export function useLeaveQueue(params: { page?: number; pageSize?: number; status?: LeaveStatus } = {}) {
+  return useQuery({
+    queryKey: ["leave-queue", params],
+    placeholderData: keepPreviousData,
+    queryFn: async () => {
+      const data = await gqlRequest<{ leaveQueue: LeaveRequestList }>(
+        `query LeaveQueue($page: Int, $pageSize: Int, $status: LeaveStatus) {
+          leaveQueue(page: $page, pageSize: $pageSize, status: $status) {
+            total page pageSize items { ${LEAVE_REQUEST_FIELDS} }
+          }
+        }`,
+        { ...params },
+      );
+      return data.leaveQueue;
+    },
+  });
+}
+
+export function useLeaveCalendar(params: {
+  from: string;
+  to: string;
+  scope?: LeaveCalendarScope;
+}) {
+  return useQuery({
+    queryKey: ["leave-calendar", params],
+    placeholderData: keepPreviousData,
+    queryFn: async () => {
+      const data = await gqlRequest<{ leaveCalendar: LeaveRequest[] }>(
+        `query LeaveCalendar($from: String!, $to: String!, $scope: LeaveCalendarScope) {
+          leaveCalendar(from: $from, to: $to, scope: $scope) { ${LEAVE_REQUEST_FIELDS} }
+        }`,
+        { ...params },
+      );
+      return data.leaveCalendar;
+    },
+  });
+}
+
+export function useOnLeaveToday() {
+  return useQuery({
+    queryKey: ["leave", "onLeaveToday"],
+    queryFn: async () => {
+      const data = await gqlRequest<{
+        onLeaveToday: {
+          employee: LeaveEmployee;
+          leaveType: string;
+          halfDay: HalfDayPart | null;
+        }[];
+      }>(
+        `query OnLeaveToday {
+          onLeaveToday { leaveType halfDay employee { ${EMPLOYEE_FIELDS} } }
+        }`,
+      );
+      return data.onLeaveToday;
+    },
+  });
+}
+
+export function usePendingApprovalsCount() {
+  return useQuery({
+    queryKey: ["leave", "pendingApprovals"],
+    queryFn: async () => {
+      const data = await gqlRequest<{ pendingApprovalsCount: number }>(
+        "query PendingApprovalsCount { pendingApprovalsCount }",
+      );
+      return data.pendingApprovalsCount;
+    },
+    refetchInterval: 60_000,
+  });
+}
+
+function useInvalidateLeave() {
+  const queryClient = useQueryClient();
+  return (keys: string[]) =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: ["leave"] }),
+      queryClient.invalidateQueries({ queryKey: ["dashboardStats"] }),
+      ...keys.map((key) => queryClient.invalidateQueries({ queryKey: [key] })),
+    ]);
+}
+
+export function useCreateLeaveType() {
+  const invalidate = useInvalidateLeave();
+  return useMutation({
+    mutationFn: async (input: LeaveTypeInput) => {
+      const data = await gqlRequest<{ createLeaveType: LeaveType }>(
+        `mutation CreateLeaveType($input: LeaveTypeInput!) {
+          createLeaveType(input: $input) { ${LEAVE_TYPE_FIELDS} }
+        }`,
+        { input },
+      );
+      return data.createLeaveType;
+    },
+    onSuccess: () => invalidate(["leave-types", "leave-balances"]),
+  });
+}
+
+export function useUpdateLeaveType() {
+  const invalidate = useInvalidateLeave();
+  return useMutation({
+    mutationFn: async (vars: { id: string; input: Partial<LeaveTypeInput> }) => {
+      const data = await gqlRequest<{ updateLeaveType: LeaveType }>(
+        `mutation UpdateLeaveType($id: ID!, $input: LeaveTypeUpdateInput!) {
+          updateLeaveType(id: $id, input: $input) { ${LEAVE_TYPE_FIELDS} }
+        }`,
+        vars,
+      );
+      return data.updateLeaveType;
+    },
+    onSuccess: () =>
+      invalidate(["leave-types", "leave-balances", "leave-requests", "leave-calendar"]),
+  });
+}
+
+export function useApplyLeave() {
+  const invalidate = useInvalidateLeave();
+  return useMutation({
+    mutationFn: async (input: ApplyLeaveInput) => {
+      const data = await gqlRequest<{ applyLeave: LeaveRequest }>(
+        `mutation ApplyLeave($input: ApplyLeaveInput!) {
+          applyLeave(input: $input) { ${LEAVE_REQUEST_FIELDS} }
+        }`,
+        { input },
+      );
+      return data.applyLeave;
+    },
+    onSuccess: () =>
+      invalidate(["leave-requests", "leave-balances", "leave-approvals", "leave-calendar"]),
+  });
+}
+
+export function useCancelLeave() {
+  const invalidate = useInvalidateLeave();
+  return useMutation({
+    mutationFn: async (vars: { id: string; reason?: string }) => {
+      const data = await gqlRequest<{ cancelLeave: LeaveRequest }>(
+        `mutation CancelLeave($id: ID!, $reason: String) {
+          cancelLeave(id: $id, reason: $reason) { ${LEAVE_REQUEST_FIELDS} }
+        }`,
+        vars,
+      );
+      return data.cancelLeave;
+    },
+    onSuccess: () =>
+      invalidate(["leave-requests", "leave-balances", "leave-approvals", "leave-calendar"]),
+  });
+}
+
+export function useReviewLeave() {
+  const invalidate = useInvalidateLeave();
+  return useMutation({
+    mutationFn: async (vars: { id: string; decision: LeaveDecision; note?: string }) => {
+      const data = await gqlRequest<{ reviewLeave: LeaveRequest }>(
+        `mutation ReviewLeave($id: ID!, $decision: LeaveDecision!, $note: String) {
+          reviewLeave(id: $id, decision: $decision, note: $note) { ${LEAVE_REQUEST_FIELDS} }
+        }`,
+        vars,
+      );
+      return data.reviewLeave;
+    },
+    onSuccess: () =>
+      invalidate(["leave-approvals", "leave-requests", "leave-balances", "leave-calendar"]),
+  });
+}
+
+export function useAdjustLeaveBalance() {
+  const invalidate = useInvalidateLeave();
+  return useMutation({
+    mutationFn: async (input: {
+      employeeId: string;
+      leaveTypeId: string;
+      year: number;
+      days: number;
+      reason: string;
+    }) => {
+      const data = await gqlRequest<{ adjustLeaveBalance: LeaveBalance }>(
+        `mutation AdjustLeaveBalance($input: AdjustLeaveBalanceInput!) {
+          adjustLeaveBalance(input: $input) { ${LEAVE_BALANCE_FIELDS} }
+        }`,
+        { input },
+      );
+      return data.adjustLeaveBalance;
+    },
+    onSuccess: () => invalidate(["leave-balances"]),
+  });
+}
+
+export function useAllocateLeaveBalances() {
+  const invalidate = useInvalidateLeave();
+  return useMutation({
+    mutationFn: async (year: number) => {
+      const data = await gqlRequest<{ allocateLeaveBalances: number }>(
+        "mutation AllocateLeaveBalances($year: Int!) { allocateLeaveBalances(year: $year) }",
+        { year },
+      );
+      return data.allocateLeaveBalances;
+    },
+    onSuccess: () => invalidate(["leave-balances"]),
+  });
+}

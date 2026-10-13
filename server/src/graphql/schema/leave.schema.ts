@@ -1,22 +1,41 @@
 export const leaveTypeDefs = `#graphql
   enum LeaveStatus { PENDING APPROVED REJECTED CANCELLED }
   enum HalfDayPart { FIRST_HALF SECOND_HALF }
+  enum LeaveAccrual { UPFRONT MONTHLY }
+  enum LeaveDecision { APPROVE REJECT }
+  enum LeaveCalendarScope { MINE TEAM ORG }
 
   type LeaveType {
     id: ID!
     name: String!
     code: String!
+    description: String
     annualQuota: Float!
     isPaid: Boolean!
+    isUnlimited: Boolean!
+    accrual: LeaveAccrual!
     carryForward: Boolean!
     maxCarryForward: Float
+    allowHalfDay: Boolean!
+    maxConsecutiveDays: Int
+    minNoticeDays: Int!
+    backdatedLimitDays: Int
     isActive: Boolean!
+  }
+
+  type LeaveEmployee {
+    id: ID!
+    employeeCode: String!
+    firstName: String!
+    lastName: String!
   }
 
   type LeaveBalance {
     id: ID!
     leaveType: LeaveType!
     year: Int!
+    annualQuota: Float!
+    accruedSoFar: Float!
     allocated: Float!
     carriedOver: Float!
     used: Float!
@@ -36,11 +55,20 @@ export const leaveTypeDefs = `#graphql
     reviewNote: String
     reviewedAt: String
     createdAt: String!
-    employee: EmployeeRef!
-    reviewedBy: EmployeeRef
+    employee: LeaveEmployee!
+    reviewedBy: LeaveEmployee
+    cancelledAt: String
+    cancelReason: String
   }
 
   type LeaveRequestPage {
+    items: [LeaveRequest!]!
+    total: Int!
+    page: Int!
+    pageSize: Int!
+  }
+
+  type LeaveRequestList {
     items: [LeaveRequest!]!
     total: Int!
     page: Int!
@@ -56,10 +84,35 @@ export const leaveTypeDefs = `#graphql
   input LeaveTypeInput {
     name: String!
     code: String!
+    description: String
     annualQuota: Float!
     isPaid: Boolean
+    isUnlimited: Boolean
+    accrual: LeaveAccrual
     carryForward: Boolean
     maxCarryForward: Float
+    allowHalfDay: Boolean
+    maxConsecutiveDays: Int
+    minNoticeDays: Int
+    backdatedLimitDays: Int
+    isActive: Boolean
+  }
+
+  input LeaveTypeUpdateInput {
+    name: String
+    code: String
+    description: String
+    annualQuota: Float
+    isPaid: Boolean
+    isUnlimited: Boolean
+    accrual: LeaveAccrual
+    carryForward: Boolean
+    maxCarryForward: Float
+    allowHalfDay: Boolean
+    maxConsecutiveDays: Int
+    minNoticeDays: Int
+    backdatedLimitDays: Int
+    isActive: Boolean
   }
 
   input ApplyLeaveInput {
@@ -70,23 +123,34 @@ export const leaveTypeDefs = `#graphql
     reason: String!
   }
 
+  input AdjustLeaveBalanceInput {
+    employeeId: ID!
+    leaveTypeId: ID!
+    year: Int!
+    days: Float!
+    reason: String!
+  }
+
   extend type Query {
-    leaveTypes: [LeaveType!]!
+    leaveTypes(includeInactive: Boolean): [LeaveType!]!
     myLeaveBalances(year: Int): [LeaveBalance!]!
-    myLeaveRequests(page: Int, pageSize: Int, status: LeaveStatus): LeaveRequestPage!
+    employeeLeaveBalances(employeeId: ID!, year: Int): [LeaveBalance!]!
+    myLeaveRequests(page: Int, pageSize: Int, search: String, status: LeaveStatus, year: Int): LeaveRequestList!
+    pendingLeaveApprovals(page: Int, pageSize: Int, search: String): LeaveRequestList!
     leaveQueue(page: Int, pageSize: Int, status: LeaveStatus): LeaveRequestPage!
-    leaveCalendar(from: String!, to: String!): [LeaveRequest!]!
+    leaveCalendar(from: String!, to: String!, scope: LeaveCalendarScope): [LeaveRequest!]!
     onLeaveToday: [OnLeaveToday!]!
     pendingApprovalsCount: Int!
   }
 
   extend type Mutation {
     createLeaveType(input: LeaveTypeInput!): LeaveType!
-    updateLeaveType(id: ID!, input: LeaveTypeInput!): LeaveType!
+    updateLeaveType(id: ID!, input: LeaveTypeUpdateInput!): LeaveType!
     setLeaveTypeActive(id: ID!, isActive: Boolean!): LeaveType!
     allocateLeaveBalances(year: Int!): Int!
     applyLeave(input: ApplyLeaveInput!): LeaveRequest!
-    cancelLeave(id: ID!): LeaveRequest!
-    reviewLeave(id: ID!, approve: Boolean!, note: String): LeaveRequest!
+    cancelLeave(id: ID!, reason: String): LeaveRequest!
+    reviewLeave(id: ID!, decision: LeaveDecision, approve: Boolean, note: String): LeaveRequest!
+    adjustLeaveBalance(input: AdjustLeaveBalanceInput!): LeaveBalance!
   }
 `;

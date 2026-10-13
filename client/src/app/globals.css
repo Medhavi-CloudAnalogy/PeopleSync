@@ -1,3 +1,4 @@
+@import url('https://fonts.cdnfonts.com/css/proxima-nova-2');
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
@@ -7,9 +8,9 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-sans);
+  --font-sans: "Proxima Nova", sans-serif;
   --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-sans);
+  --font-heading: "Proxima Nova", sans-serif;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -50,6 +51,7 @@
 
 /* Nature-inspired light theme: organic greens, warm sun tones, and deep forest contrast. */
 :root {
+  --font-sans: "Proxima Nova", sans-serif;
   --background: #F7FBF4;
   --foreground: #1B3B2E;
   --card: #FFFFFF;
@@ -136,6 +138,10 @@
   /* Give native select controls the same accessible focus and surface treatment as shadcn inputs. */
   select {
     @apply h-9 rounded-md border border-input bg-background px-3 text-sm text-foreground outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/30 disabled:pointer-events-none disabled:opacity-60;
+  }
+  html,
+  body {
+    font-family: "Proxima Nova", sans-serif;
   }
   html {
     @apply font-sans;
