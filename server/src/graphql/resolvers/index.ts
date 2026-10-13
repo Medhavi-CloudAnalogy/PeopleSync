@@ -13,6 +13,7 @@ import {attendanceResolvers} from "./attendance/attendance.resolver";
 import { shiftResolvers } from "./attendance/shift.resolver";
 import { regularizationResolvers } from "./attendance/regularization.resolver";
 import { leaveResolvers } from "./leave/leave.resolver";
+import { projectResolvers } from "./projects/project.resolver";
 
 export const resolvers = {
   Employee: {
@@ -35,6 +36,7 @@ export const resolvers = {
     ...shiftResolvers.Query,
     ...regularizationResolvers.Query,
     ...leaveResolvers.Query,
+    ...projectResolvers.Query,
   },
   Mutation: {
     ...companyResolvers.Mutation,
@@ -49,5 +51,6 @@ export const resolvers = {
     ...shiftResolvers.Mutation,
     ...regularizationResolvers.Mutation,
     ...leaveResolvers.Mutation,
+    ...projectResolvers.Mutation,
   },
 };

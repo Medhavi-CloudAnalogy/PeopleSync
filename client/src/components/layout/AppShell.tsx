@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useLayoutEffect, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import AppHeader, { type ThemeColor } from "@/components/layout/AppHeader";
@@ -73,6 +73,14 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const themeColor = useSyncExternalStore(subscribeThemeColor, getThemeColorSnapshot, (): ThemeColor => "blue");
   const isDark = useSyncExternalStore(subscribeDisplayMode, getDisplayModeSnapshot, () => false);
 
+  // Portaled UI (dialogs, selects, popovers) renders outside .app-shell, so the accent lives on <html>.
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    root.dataset.themeColor = themeColor;
+    return () => {
+      delete root.dataset.themeColor;
+    };
+  }, [themeColor]);
   async function handleLogout() {
     await logout();
     queryClient.clear();

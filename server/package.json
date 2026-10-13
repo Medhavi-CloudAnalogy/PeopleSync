@@ -9,6 +9,7 @@
     "start": "node dist/server.js",
     "ts": "tsc --noEmit",
     "prisma:migrate": "prisma migrate deploy",
+    "seed:demo": "npx tsx scripts/seed-people-v2.ts && npx tsx scripts/seed-leave.ts && npx tsx scripts/seed-timesheets.ts",
     "postinstall": "prisma generate"
   },
   "keywords": [

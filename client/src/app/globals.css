@@ -390,7 +390,8 @@
   color: white;
 }
 
-.app-shell[data-theme-color="purple"] {
+.app-shell[data-theme-color="purple"],
+:root[data-theme-color="purple"] {
   --theme-header: #6844b5;
   --theme-header-deep: #4c3187;
   --theme-active: #302447;
@@ -403,7 +404,8 @@
   --theme-banner-end: #302447;
 }
 
-.app-shell[data-theme-color="pink"] {
+.app-shell[data-theme-color="pink"],
+:root[data-theme-color="pink"] {
   --theme-header: #c04f83;
   --theme-header-deep: #92395f;
   --theme-active: #402236;
@@ -416,7 +418,8 @@
   --theme-banner-end: #402236;
 }
 
-.app-shell[data-theme-color="green"] {
+.app-shell[data-theme-color="green"],
+:root[data-theme-color="green"] {
   --theme-header: #4b9a70;
   --theme-header-deep: #34704f;
   --theme-active: #1e392e;
@@ -429,7 +432,8 @@
   --theme-banner-end: #1e392e;
 }
 
-.app-shell[data-theme-color="orange"] {
+.app-shell[data-theme-color="orange"],
+:root[data-theme-color="orange"] {
   --theme-header: #e39332;
   --theme-header-deep: #a76620;
   --theme-active: #44301e;
@@ -440,6 +444,59 @@
   --theme-border: #594027;
   --theme-banner-start: #a76620;
   --theme-banner-end: #44301e;
+}
+
+:root[data-theme-color="blue"] {
+  --theme-header: #0968bd;
+  --theme-accent: #2586d1;
+}
+
+/* Inside the app, shadcn tokens follow the chosen accent color and the shell palette. */
+:root[data-theme-color] {
+  --background: #f3f7fb;
+  --foreground: #263746;
+  --card: #ffffff;
+  --card-foreground: #253746;
+  --popover: #ffffff;
+  --popover-foreground: #253746;
+  --primary: var(--theme-header);
+  --primary-foreground: #ffffff;
+  --secondary: color-mix(in srgb, var(--theme-header) 10%, white);
+  --secondary-foreground: #263746;
+  --muted: color-mix(in srgb, var(--theme-header) 7%, white);
+  --muted-foreground: #6c7f90;
+  --accent: color-mix(in srgb, var(--theme-header) 13%, white);
+  --accent-foreground: #263746;
+  --border: color-mix(in srgb, var(--theme-header) 16%, #dce5ed);
+  --input: color-mix(in srgb, var(--theme-header) 22%, #dce5ed);
+  --ring: var(--theme-accent);
+  --chart-1: var(--theme-accent);
+  --sidebar-primary: var(--theme-header);
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-ring: var(--theme-accent);
+}
+
+:root.dark[data-theme-color] {
+  --background: #071722;
+  --foreground: #e2eaf0;
+  --card: #0b2030;
+  --card-foreground: #dce7ee;
+  --popover: #0b2030;
+  --popover-foreground: #dce7ee;
+  --secondary: color-mix(in srgb, var(--theme-header) 22%, #0b2030);
+  --secondary-foreground: #e2eaf0;
+  --muted: #0d2535;
+  --muted-foreground: #91a9bb;
+  --accent: color-mix(in srgb, var(--theme-header) 30%, #0b2030);
+  --accent-foreground: #e2eaf0;
+  --border: #16364c;
+  --input: #1d4260;
+}
+
+/* Orange is too light for white text. */
+:root[data-theme-color="orange"] {
+  --primary-foreground: #2b1a06;
+  --sidebar-primary-foreground: #2b1a06;
 }
 
 .app-theme-header {
