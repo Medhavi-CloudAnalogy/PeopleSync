@@ -3,13 +3,13 @@ import { GraphQLError } from "graphql";
 import type { Prisma, Role } from "@prisma/client";
 import type { GraphQLContext } from "../../context";
 import { requireAuth } from "../../../utils/guards";
+import { ensureLeaveBalances, ensureYearIfEmpty } from "../../../utils/leaveBalances";
 import { parseInput, pageInput } from "../../../utils/validation";
 import { writeAudit } from "../../../utils/audit";
 import { companyDate } from "../../../utils/attendance";
 import {
   accruedSoFar,
   availableDays,
-  carryOver,
   countLeaveDays,
   daysUntil,
   leaveOverlaps,
@@ -44,6 +44,7 @@ const typeBody = z.object({
   maxConsecutiveDays: z.number().int().min(1).max(365).nullish(),
   minNoticeDays: z.number().int().min(0).max(365).nullish(),
   backdatedLimitDays: z.number().int().min(0).max(365).nullish(),
+  applicableGender: z.enum(["MALE", "FEMALE", "OTHER"]).nullish(),
   isActive: z.boolean().nullish(),
 });
 const createTypeArgs = z.object({ input: typeBody });
@@ -84,7 +85,9 @@ const adjustBalanceArgs = z.object({
     employeeId: z.string().min(1).max(50),
     leaveTypeId: z.string().min(1).max(50),
     year: z.number().int().min(2000).max(2100),
-    days: z.number().min(-365).max(365).refine((value) => value !== 0),
+    days: z.number().min(-365).max(365)
+      .refine((value) => value !== 0, "Days can't be zero")
+      .refine((value) => Number.isInteger(value * 2), "Use multiples of 0.5"),
     reason: z.string().trim().min(3).max(500),
   }),
 });
@@ -152,6 +155,11 @@ async function pendingDays(db: Db, employeeId: string, leaveTypeId: string, year
 }
 
 async function leaveBalances(ctx: GraphQLContext, employeeId: string, year: number) {
+  if (year === new Date().getUTCFullYear()) {
+    const user = requireAuth(ctx);
+    const have = await ctx.prisma.leaveBalance.count({ where: { employeeId, year } });
+    if (have === 0) await ctx.prisma.$transaction((tx) => ensureYearIfEmpty(tx, employeeId, year, user.id));
+  }
   const [balances, pending] = await Promise.all([
     ctx.prisma.leaveBalance.findMany({
       where: { employeeId, year, leaveType: { isActive: true } },
@@ -394,6 +402,7 @@ export const leaveResolvers = {
               ...(input.maxConsecutiveDays !== undefined && { maxConsecutiveDays: input.maxConsecutiveDays }),
               ...(input.minNoticeDays != null && { minNoticeDays: input.minNoticeDays }),
               ...(input.backdatedLimitDays !== undefined && { backdatedLimitDays: input.backdatedLimitDays }),
+              ...(input.applicableGender !== undefined && { applicableGender: input.applicableGender }),
               ...(input.isActive != null && { isActive: input.isActive }),
             },
           });
@@ -443,33 +452,16 @@ export const leaveResolvers = {
       const { year } = parseInput(allocateArgs, args);
 
       return ctx.prisma.$transaction(async (tx) => {
-        const [types, employees, prev] = await Promise.all([
-          tx.leaveType.findMany({ where: { isActive: true } }),
-          tx.employee.findMany({ where: { status: "ACTIVE" }, select: { id: true } }),
-          tx.leaveBalance.findMany({ where: { year: year - 1 } }),
-        ]);
-        const prevMap = new Map(prev.map((b) => [`${b.employeeId}:${b.leaveTypeId}`, b]));
-
-        const data = employees.flatMap((e) =>
-          types.map((t) => {
-            const p = prevMap.get(`${e.id}:${t.id}`);
-            let carriedOver = 0;
-            if (t.carryForward && p) {
-              const left = Number(p.allocated) + Number(p.carriedOver) - Number(p.used);
-              carriedOver = carryOver(left, t.maxCarryForward == null ? null : Number(t.maxCarryForward));
-            }
-            return { employeeId: e.id, leaveTypeId: t.id, year, allocated: t.annualQuota, carriedOver };
-          }),
-        );
-        const res = await tx.leaveBalance.createMany({ data, skipDuplicates: true });
+        const employees = await tx.employee.findMany({ where: { status: "ACTIVE" }, select: { id: true, gender: true } });
+        const created = await ensureLeaveBalances(tx, employees, year);
         await writeAudit(tx, user.id, {
           action: "leave_balance.allocate",
           entity: "LeaveBalance",
           entityId: String(year),
-          changes: { year, created: res.count },
+          changes: { year, created },
         });
-        return res.count;
-      });
+        return created;
+      }, { timeout: 20_000 });
     },
 
     applyLeave: async (_: unknown, args: unknown, ctx: GraphQLContext) => {
@@ -494,8 +486,13 @@ export const leaveResolvers = {
       const year = from.getUTCFullYear();
 
       const row = await ctx.prisma.$transaction(async (tx) => {
+        await ensureYearIfEmpty(tx, employeeId, year, user.id);
         const type = await tx.leaveType.findUnique({ where: { id: input.leaveTypeId } });
         if (!type || !type.isActive) throw fail("Invalid leave type", "BAD_USER_INPUT");
+        const applicant = await tx.employee.findUnique({ where: { id: employeeId }, select: { gender: true } });
+        if (type.applicableGender && applicant?.gender !== type.applicableGender) {
+          throw fail("This leave type is not available for you", "BAD_USER_INPUT");
+        }
         if (input.halfDay && !type.allowHalfDay) {
           throw fail("Half-day leave is not allowed for this leave type", "BAD_USER_INPUT");
         }

@@ -5,7 +5,7 @@ import { employeeTypeDefs } from "./employee.schema";
 import { leaveTypeDefs } from "./leave.schema";
 import { organizationTypeDefs } from "./organization.schema";
 import { projectTypeDefs } from "./projects.schema";
-
+import { timesheetTypeDefs } from "./timesheet.schema";
 
 export const typeDefs = [
   commonTypeDefs,
@@ -15,4 +15,5 @@ export const typeDefs = [
   attendanceTypeDefs,
   leaveTypeDefs,
   projectTypeDefs,
+  timesheetTypeDefs,
 ];

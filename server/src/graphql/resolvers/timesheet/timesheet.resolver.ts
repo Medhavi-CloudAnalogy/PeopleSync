@@ -95,8 +95,7 @@ const companyTz = async (db: Db) =>
 // The approval rule. A reporting manager can review anything their reports submit.
 // A project manager can review non-Learning time on projects they manage.
 // Nobody reviews their own time.
-const reviewable = (viewerId: string): Prisma.TimesheetEntryWhereInput => ({
-  status: "SUBMITTED",
+const approverScope = (viewerId: string): Prisma.TimesheetEntryWhereInput => ({
   employeeId: { not: viewerId },
   OR: [
     { employee: { managerId: viewerId } },
@@ -107,6 +106,9 @@ const reviewable = (viewerId: string): Prisma.TimesheetEntryWhereInput => ({
       },
     },
   ],
+});
+const reviewable = (viewerId: string): Prisma.TimesheetEntryWhereInput => ({
+  AND: [{ status: "SUBMITTED" }, approverScope(viewerId)],
 });
 
 function weekStatus(entries: { status: string }[]) {
@@ -556,7 +558,16 @@ export const timesheetResolvers = {
           where: { AND: [reviewable(reviewerId), { employeeId, taskId, date: { gte: start, lte: end } }] },
           select: { id: true },
         });
-        if (!pending.length) throw fail("There are no pending entries here that you can review", "FORBIDDEN");
+        if (!pending.length) {
+          // only reveal status to someone who really is an approver for these entries
+          const mine = await tx.timesheetEntry.findMany({
+            where: { AND: [approverScope(reviewerId), { employeeId, taskId, date: { gte: start, lte: end } }] },
+            select: { status: true },
+          });
+          if (!mine.length) throw fail("No entries found for this employee, task and week, or you are not an approver for them", "FORBIDDEN");
+          const states = [...new Set(mine.map((m) => m.status.toLowerCase()))].join(", ");
+          throw fail(`Nothing to review: these entries are ${states}`);
+        }
         const ids = pending.map((p) => p.id);
 
         const res = await tx.timesheetEntry.updateMany({
