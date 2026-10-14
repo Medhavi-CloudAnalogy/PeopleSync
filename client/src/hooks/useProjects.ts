@@ -2,6 +2,16 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { gqlRequest } from "@/lib/graphql-client";
 
 type TaskKind = 'BILLABLE' | 'NON_BILLABLE' | 'LEARNING';
+type PersonRef = { id: string; employeeCode?: string; firstName: string; lastName: string };
+
+export type ProjectTask = { id: string; code: string; name: string; kind: TaskKind; isActive: boolean };
+export type ProjectMember = { id: string; role: 'MANAGER' | 'MEMBER'; employee: PersonRef };
+export type Project = {
+  id: string; code: string; name: string; clientName: string | null;
+  status: 'ACTIVE' | 'ON_HOLD' | 'CLOSED'; startsOn: string | null; endsOn: string | null;
+  members: ProjectMember[]; tasks: ProjectTask[];
+};
+export type ProjectPage = { items: Project[]; total: number; page: number; pageSize: number };
 
 const PROJECT = `id code name clientName status startsOn endsOn
   members { id role employee { id employeeCode firstName lastName } }
@@ -10,7 +20,7 @@ const PROJECT = `id code name clientName status startsOn endsOn
 export const useProjects = (v: { page?: number; pageSize?: number; search?: string; status?: string } = {}) =>
   useQuery({
     queryKey: ['projects', 'list', v],
-    queryFn: () => gqlRequest<{ projects: any }>(
+    queryFn: () => gqlRequest<{ projects: ProjectPage }>(
       `query($page: Int, $pageSize: Int, $search: String, $status: ProjectStatus) {
         projects(page: $page, pageSize: $pageSize, search: $search, status: $status) {
           total page pageSize items { ${PROJECT} } } }`, v),
@@ -21,15 +31,15 @@ export const useProject = (id?: string) =>
   useQuery({
     queryKey: ['projects', 'detail', id],
     enabled: !!id,
-    queryFn: () => gqlRequest<{ project: any }>(`query($id: ID!) { project(id: $id) { ${PROJECT} } }`, { id }),
+    queryFn: () => gqlRequest<{ project: Project | null }>(`query($id: ID!) { project(id: $id) { ${PROJECT} } }`, { id }),
     select: (d) => d.project,
   });
 
 // every mutation returns the updated project; invalidating ['projects'] also refreshes the picker
-const useProjectMutation = <V,>(query: string) => {
+const useProjectMutation = <V extends Record<string, unknown>>(query: string) => {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (vars: V) => gqlRequest(query, vars as any),
+    mutationFn: (vars: V) => gqlRequest(query, vars),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['projects'] }),
   });
 };
