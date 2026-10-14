@@ -2,7 +2,6 @@
 
 import { useMemo, useState } from "react";
 import {
-  Calendar,
   Check,
   ChevronDown,
   ChevronLeft,
@@ -335,7 +334,7 @@ export default function LeavePage() {
   const [applyTypeId, setApplyTypeId] = useState<string>("");
   const [applyFromDate, setApplyFromDate] = useState<string>("");
   const [applyToDate, setApplyToDate] = useState<string>("");
-  const [applyHalfDay, setApplyHalfDay] = useState<"NONE" | "FIRST_HALF" | "SECOND_HALF">("NONE");
+  const [applyHalfDay] = useState<"NONE" | "FIRST_HALF" | "SECOND_HALF">("NONE");
   const [applyReason, setApplyReason] = useState<string>("");
   const [applyNotify, setApplyNotify] = useState<string>("");
   const [applyTypeDropdownOpen, setApplyTypeDropdownOpen] = useState<boolean>(false);

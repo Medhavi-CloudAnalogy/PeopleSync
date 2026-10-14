@@ -20,6 +20,7 @@ export const leaveTypeDefs = `#graphql
     maxConsecutiveDays: Int
     minNoticeDays: Int!
     backdatedLimitDays: Int
+    applicableGender: Gender
     isActive: Boolean!
   }
 
@@ -95,6 +96,7 @@ export const leaveTypeDefs = `#graphql
     maxConsecutiveDays: Int
     minNoticeDays: Int
     backdatedLimitDays: Int
+    applicableGender: Gender
     isActive: Boolean
   }
 
@@ -112,6 +114,7 @@ export const leaveTypeDefs = `#graphql
     maxConsecutiveDays: Int
     minNoticeDays: Int
     backdatedLimitDays: Int
+    applicableGender: Gender
     isActive: Boolean
   }
 

@@ -15,10 +15,12 @@ import { useDepartments } from "@/hooks/useDepartments";
 // Keep team management consistent with the shared organization workspace layout.
 export default function TeamsPage() {
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [search, setSearch] = useState("");
   const [departmentFilter, setDepartmentFilter] = useState("");
   const { data, isLoading, isError } = useTeams({
     page,
+      pageSize,
     search: search || undefined,
     departmentId: departmentFilter || undefined,
   });
@@ -38,9 +40,9 @@ export default function TeamsPage() {
   }
 
   return (
-    <div className="space-y-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+    <div className="mx-auto w-full max-w-5xl space-y-5 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
       <PageHeader title="Teams" description="Group employees by department and team." />
-      <div className="flex flex-col gap-3 border-y border-border/80 py-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
           <select
             aria-label="Filter by department"
             value={departmentFilter}
@@ -124,7 +126,7 @@ export default function TeamsPage() {
               ))}
             </TableBody>
           </Table>
-          <Pagination page={page} pageSize={data.pageSize} total={data.total} onPage={setPage} />
+          <Pagination page={page} pageSize={data.pageSize} total={data.total} onPage={setPage} onPageSize={(n) => { setPageSize(n); setPage(1); }} />
         </>
       )}
     </div>

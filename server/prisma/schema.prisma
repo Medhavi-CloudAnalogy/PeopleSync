@@ -367,6 +367,7 @@ model LeaveType {
   maxConsecutiveDays Int?
   minNoticeDays      Int            @default(0)
   backdatedLimitDays Int?           @default(30)
+  applicableGender   Gender?        // null = everyone
 }
 
 model LeaveBalance {

@@ -14,8 +14,9 @@ import { useCreateDepartment, useDepartments } from "@/hooks/useDepartments";
 // Keep department management consistent with the shared organization workspace layout.
 export default function DepartmentsPage() {
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [search, setSearch] = useState("");
-  const list = useDepartments({ page, search: search || undefined });
+  const list = useDepartments({ page, pageSize, search: search || undefined });
   const options = useDepartments({ pageSize: 100 }); // parent dropdown and parent-name lookup
   const create = useCreateDepartment();
 
@@ -34,9 +35,9 @@ export default function DepartmentsPage() {
   }
 
   return (
-    <div className="space-y-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+    <div className="mx-auto w-full max-w-5xl space-y-5 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
       <PageHeader title="Departments" description="Organize reporting lines and teams across your company." />
-      <div className="flex flex-col gap-3 border-y border-border/80 py-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <Input
             placeholder="Search..."
             aria-label="Search departments"
@@ -109,7 +110,7 @@ export default function DepartmentsPage() {
             </TableBody>
           </Table>
 
-          <Pagination page={page} pageSize={list.data.pageSize} total={list.data.total} onPage={setPage} />
+          <Pagination page={page} pageSize={list.data.pageSize} total={list.data.total} onPage={setPage} onPageSize={(n) => { setPageSize(n); setPage(1); }} />
         </>
       )}
     </div>

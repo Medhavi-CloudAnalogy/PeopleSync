@@ -25,12 +25,14 @@ const STATUS_LABEL: Record<EmploymentStatus, string> = {
 export default function EmployeesPage() {
   const router = useRouter();
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [search, setSearch] = useState("");
   const [departmentId, setDepartmentId] = useState("");
   const [status, setStatus] = useState<EmploymentStatus | "">("");
 
   const { data, isLoading, isError } = useEmployees({
     page,
+      pageSize,
     search: search || undefined,
     departmentId: departmentId || undefined,
     status: status || undefined,
@@ -38,7 +40,7 @@ export default function EmployeesPage() {
   const departments = useDepartments({ pageSize: 100 });
 
   return (
-    <div className="space-y-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+    <div className="mx-auto w-full max-w-7xl space-y-5 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
       <PageHeader
         title="Employees"
         description="Manage people, roles, and employment status across your organization."
@@ -51,7 +53,7 @@ export default function EmployeesPage() {
         )}
       />
 
-      <div className="flex flex-col gap-3 border-y border-border/80 py-4 sm:flex-row sm:flex-wrap sm:items-center">
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
         <div className="relative w-full sm:max-w-sm">
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
@@ -126,7 +128,7 @@ export default function EmployeesPage() {
                 >
                   <TableCell>
                     <span className="flex min-w-52 items-center gap-3">
-                      <span className="grid size-10 shrink-0 place-items-center rounded-full bg-secondary text-xs font-semibold text-secondary-foreground transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
+                      <span className="grid size-8 shrink-0 place-items-center rounded-full bg-secondary text-[11px] font-semibold text-secondary-foreground transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
                         {e.firstName.charAt(0)}{e.lastName.charAt(0)}
                       </span>
                       <span className="min-w-0">
@@ -147,7 +149,7 @@ export default function EmployeesPage() {
               ))}
             </TableBody>
           </Table>
-          <Pagination page={page} pageSize={data.pageSize} total={data.total} onPage={setPage} />
+          <Pagination page={page} pageSize={data.pageSize} total={data.total} onPage={setPage} onPageSize={(n) => { setPageSize(n); setPage(1); }} />
         </>
       )}
     </div>

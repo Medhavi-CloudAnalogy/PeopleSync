@@ -14,8 +14,9 @@ import { useCreateDesignation, useDesignations } from "@/hooks/useDesignations";
 // Keep designation management consistent with the shared organization workspace layout.
 export default function DesignationsPage() {
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [search, setSearch] = useState("");
-  const { data, isLoading, isError } = useDesignations({ page, search: search || undefined });
+  const { data, isLoading, isError } = useDesignations({ page, pageSize, search: search || undefined });
   const create = useCreateDesignation();
 
   const [open, setOpen] = useState(false);
@@ -31,9 +32,9 @@ export default function DesignationsPage() {
   }
 
   return (
-    <div className="space-y-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+    <div className="mx-auto w-full max-w-5xl space-y-5 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
       <PageHeader title="Designations" description="Maintain the roles and levels used across your organization." />
-      <div className="flex flex-col gap-3 border-y border-border/80 py-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <Input
             placeholder="Search..."
             aria-label="Search designations"
@@ -95,7 +96,7 @@ export default function DesignationsPage() {
               ))}
             </TableBody>
           </Table>
-          <Pagination page={page} pageSize={data.pageSize} total={data.total} onPage={setPage} />
+          <Pagination page={page} pageSize={data.pageSize} total={data.total} onPage={setPage} onPageSize={(n) => { setPageSize(n); setPage(1); }} />
         </>
       )}
     </div>

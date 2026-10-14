@@ -140,18 +140,20 @@ function AuditDetails({ changes }: { changes: string | null }) {
 // Keep audit filters and event details readable across narrow and wide screens.
 function AuditLogTable() {
     const [page, setPage] = useState(1);
+    const [pageSize, setPageSize] = useState(10);
     const [search, setSearch] = useState("");
     const [entity, setEntity] = useState("");
     const { data, isLoading, isError } = useAuditLogs({
         page,
+            pageSize,
         search: search || undefined,
         entity: entity || undefined,
     });
 
     return (
-        <div className="space-y-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+    <div className="mx-auto w-full max-w-7xl space-y-5 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
             <PageHeader title="Audit log" description="Review recent administrative changes and activity." />
-            <div className="flex flex-col gap-3 border-y border-border/80 py-4 sm:flex-row sm:flex-wrap sm:items-center">
+            <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
                     <select
                         aria-label="Filter by entity"
                         value={entity}
@@ -210,7 +212,7 @@ function AuditLogTable() {
                             ))}
                         </TableBody>
                     </Table>
-                    <Pagination page={page} pageSize={data.pageSize} total={data.total} onPage={setPage} />
+                    <Pagination page={page} pageSize={data.pageSize} total={data.total} onPage={setPage} onPageSize={(n) => { setPageSize(n); setPage(1); }} />
                 </>
             )}
         </div>
