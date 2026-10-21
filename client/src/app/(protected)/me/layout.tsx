@@ -18,9 +18,9 @@ export default function MeLayout({ children }: { children: React.ReactNode }) {
   const isAttendance = pathname.startsWith("/me/attendance");
 
   return (
-    <div className="flex min-h-[calc(100vh-60px)] flex-col bg-[#07111e] text-slate-100">
+    <div className="flex min-h-[calc(100vh-60px)] flex-col bg-background text-foreground">
       {/* Top horizontal navbar for Me section */}
-      <div className="sticky top-[60px] z-10 border-b border-[#14233c] bg-[#091424]">
+      <div className="sticky top-[60px] z-10 border-b border-border bg-card">
         <div className="flex h-12 items-center px-4 sm:px-6 lg:px-8">
           <nav className="flex space-x-6 sm:space-x-8" aria-label="Me Navigation Tabs">
             {ME_NAV_TABS.map((tab) => {
@@ -35,8 +35,8 @@ export default function MeLayout({ children }: { children: React.ReactNode }) {
                   className={cn(
                     "relative flex h-12 items-center text-xs font-bold uppercase tracking-wider transition-colors sm:text-sm",
                     active
-                      ? "text-white"
-                      : "text-slate-400 hover:text-slate-200"
+                      ? "text-foreground"
+                      : "text-muted-foreground hover:text-foreground"
                   )}
                 >
                   <span>{tab.label}</span>
@@ -59,11 +59,11 @@ export default function MeLayout({ children }: { children: React.ReactNode }) {
 
         {/* Secondary Subtab row (Summary) for Leave */}
         {isLeave && (
-          <div className="border-t border-[#122137] bg-[#07111e]/90 px-4 sm:px-6 lg:px-8">
+          <div className="border-t border-border bg-background px-4 sm:px-6 lg:px-8">
             <div className="flex h-10 items-center space-x-6">
               <button
                 type="button"
-                className="relative flex h-10 items-center border-b-2 border-[#8b5cf6] text-xs font-medium text-white transition-colors sm:text-sm"
+                className="relative flex h-10 items-center border-b-2 border-[#8b5cf6] text-xs font-medium text-foreground transition-colors sm:text-sm"
               >
                 Summary
               </button>

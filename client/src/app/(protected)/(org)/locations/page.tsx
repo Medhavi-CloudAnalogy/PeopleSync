@@ -9,7 +9,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import RoleGate from "@/components/auth/RoleGate";
 import Pagination from "@/components/common/Pagination";
 import PageHeader from "@/components/common/PageHeader";
-import { useCreateLocation, useLocations } from "@/hooks/useLocations";
+import { useCreateLocation, useLocations } from "@/hooks/organization/useLocations";
 
 const empty = { name: "", address: "", city: "", country: "" };
 

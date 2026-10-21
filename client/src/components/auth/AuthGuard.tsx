@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/providers/AuthProvider";
-import { useMe } from "@/hooks/useMe";
+import { useMe } from "@/hooks/auth/useMe";
 
 export default function AuthGuard({ children }: { children: React.ReactNode }) {
   const router = useRouter();

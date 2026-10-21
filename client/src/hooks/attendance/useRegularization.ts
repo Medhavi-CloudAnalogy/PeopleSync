@@ -1,6 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { gqlRequest } from "@/lib/graphql-client";
-import type { EmployeeRef } from "@/hooks/useAttendance";
+import type { EmployeeRef } from "@/hooks/attendance/useAttendance";
 
 export type RegularizationStatus = "PENDING" | "APPROVED" | "REJECTED" | "CANCELLED";
 

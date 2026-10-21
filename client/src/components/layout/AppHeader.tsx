@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Bell, Check, ChevronRight, LogOut, Menu, Moon, Palette, Search, Settings, Sun, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import type { Role } from "@/hooks/useMe";
+import type { Role } from "@/hooks/auth/useMe";
 
 export type ThemeColor = "purple" | "blue" | "pink" | "green" | "orange";
 

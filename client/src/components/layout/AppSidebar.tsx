@@ -23,7 +23,7 @@ import {
   UserRound,
 } from "lucide-react";
 import { ADMIN_ROLES, HR_ROLES } from "@/lib/roles";
-import type { Role } from "@/hooks/useMe";
+import type { Role } from "@/hooks/auth/useMe";
 
 type NavItem = {
   href: string;
@@ -45,7 +45,7 @@ const ME_SUBMENU = [
 
 const NAV: NavItem[] = [
   { href: "/dashboard", label: "Home", icon: LayoutDashboard },
-  { href: "/me/leave", label: "Me", icon: UserRound, hasSubmenu: true },
+  { href: "/me/attendance/logs", label: "Me", icon: UserRound, hasSubmenu: true },
   { href: "#", label: "Inbox", icon: Inbox, placeholder: true, badge: 1 },
   { href: "#", label: "My Team", icon: Users, placeholder: true },
   { href: "#", label: "My Finances", icon: CircleDollarSign, placeholder: true },

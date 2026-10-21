@@ -1,6 +1,6 @@
 "use client";
 
-import { useMe, type Role } from "@/hooks/useMe";
+import { useMe, type Role } from "@/hooks/auth/useMe";
 
 export default function RoleGate({
   allow,

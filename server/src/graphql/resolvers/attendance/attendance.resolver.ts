@@ -106,10 +106,20 @@ export const attendanceResolvers = {
       if (!employeeId) return null;
       const timeZone = await companyTimezone(ctx);
       const date = companyDate(new Date(), timeZone);
-      const row = await ctx.prisma.attendance.findUnique({
-        where: { employeeId_date: { employeeId, date } },
-        include: attendanceInclude,
+      // A session left open from an earlier day must stay closable, otherwise the user is stuck.
+      const openSession = await ctx.prisma.attendanceSession.findFirst({
+        where: { employeeId, clockOut: null },
+        select: { attendanceId: true },
       });
+      const row = openSession
+        ? await ctx.prisma.attendance.findUnique({
+            where: { id: openSession.attendanceId },
+            include: attendanceInclude,
+          })
+        : await ctx.prisma.attendance.findUnique({
+            where: { employeeId_date: { employeeId, date } },
+            include: attendanceInclude,
+          });
       return row ? toDTO(row, timeZone) : null;
     },
 

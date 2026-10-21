@@ -9,8 +9,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import RoleGate from "@/components/auth/RoleGate";
 import Pagination from "@/components/common/Pagination";
 import PageHeader from "@/components/common/PageHeader";
-import { useCreateTeam, useTeams } from "@/hooks/useTeams";
-import { useDepartments } from "@/hooks/useDepartments";
+import { useCreateTeam, useTeams } from "@/hooks/organization/useTeams";
+import { useDepartments } from "@/hooks/organization/useDepartments";
 
 // Keep team management consistent with the shared organization workspace layout.
 export default function TeamsPage() {

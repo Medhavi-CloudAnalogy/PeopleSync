@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import Pagination from "@/components/common/Pagination";
 import PageHeader from "@/components/common/PageHeader";
-import { useAuditLogs } from "@/hooks/useAuditLogs";
+import { useAuditLogs } from "@/hooks/audit/useAuditLogs";
 import RoleRoute from "@/components/auth/RoleRoute";
 import { ADMIN_ROLES } from "@/lib/roles";
 
