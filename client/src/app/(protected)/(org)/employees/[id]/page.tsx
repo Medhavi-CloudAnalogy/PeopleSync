@@ -10,13 +10,13 @@ import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import RoleGate from "@/components/auth/RoleGate";
 import { HR_ROLES } from "@/lib/roles";
-import { useEmployee, useExitEmployee, useChangeEmployeeRole, Employee } from "@/hooks/useEmployees";
-import { useAddEmergencyContact, useRemoveEmergencyContact } from "@/hooks/useEmergencyContacts";
-import { useMe } from "@/hooks/useMe";
+import { useEmployee, useExitEmployee, useChangeEmployeeRole, Employee } from "@/hooks/employees/useEmployees";
+import { useAddEmergencyContact, useRemoveEmergencyContact } from "@/hooks/employees/useEmergencyContacts";
+import { useMe } from "@/hooks/auth/useMe";
 import EditEmployeeForm from "./EditEmployeeForm";
 import { Trash2 } from "lucide-react";
 import { Eye, EyeOff } from "lucide-react";
-import { useSetBankAccount } from "@/hooks/useBankAccount";
+import { useSetBankAccount } from "@/hooks/employees/useBankAccount";
 
 function BankDetailsSection({ employee }: { employee: Employee }) {
     const [open, setOpen] = useState(false);

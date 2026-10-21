@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Check,
   ChevronDown,
@@ -26,7 +26,7 @@ import {
   useLeaveTypes,
   useMyLeaveBalances,
   useMyLeaveRequests,
-} from "@/hooks/useLeave";
+} from "@/hooks/leave/useLeave";
 
 // Colors for leave balance gauge rings
 const RING_COLORS = [
@@ -54,7 +54,7 @@ const DEFAULT_LEAVE_CARDS: DefaultCardDef[] = [
   {
     name: "Casual Leave",
     ringColor: "#a3e635", // lime green
-    trackColor: "#192a44",
+    trackColor: "rgba(128,128,128,0.22)",
     isCompOff: false,
     isUnlimited: false,
     defaultAnnualQuota: "7 days",
@@ -63,7 +63,7 @@ const DEFAULT_LEAVE_CARDS: DefaultCardDef[] = [
   {
     name: "Comp Offs",
     ringColor: "#38bdf8",
-    trackColor: "#192a44",
+    trackColor: "rgba(128,128,128,0.22)",
     isCompOff: true,
     isUnlimited: false,
     defaultAnnualQuota: "0 day",
@@ -73,7 +73,7 @@ const DEFAULT_LEAVE_CARDS: DefaultCardDef[] = [
   {
     name: "Earned Leave",
     ringColor: "#d6c7a1", // khaki / beige
-    trackColor: "#192a44",
+    trackColor: "rgba(128,128,128,0.22)",
     isCompOff: false,
     isUnlimited: false,
     defaultAnnualQuota: "18 days",
@@ -82,7 +82,7 @@ const DEFAULT_LEAVE_CARDS: DefaultCardDef[] = [
   {
     name: "Self Marriage Leave",
     ringColor: "#38bdf8", // sky blue
-    trackColor: "#192a44",
+    trackColor: "rgba(128,128,128,0.22)",
     isCompOff: false,
     isUnlimited: false,
     defaultAnnualQuota: "3 days",
@@ -91,7 +91,7 @@ const DEFAULT_LEAVE_CARDS: DefaultCardDef[] = [
   {
     name: "Sick Leave",
     ringColor: "#a78bfa", // lavender
-    trackColor: "#192a44",
+    trackColor: "rgba(128,128,128,0.22)",
     isCompOff: false,
     isUnlimited: false,
     defaultAnnualQuota: "12 days",
@@ -100,7 +100,7 @@ const DEFAULT_LEAVE_CARDS: DefaultCardDef[] = [
   {
     name: "Unpaid Leave",
     ringColor: "#fca5a5", // peach / coral
-    trackColor: "#192a44",
+    trackColor: "rgba(128,128,128,0.22)",
     isCompOff: false,
     isUnlimited: true,
     defaultAnnualQuota: "0 day",
@@ -215,7 +215,7 @@ function BalanceDonut({
   value,
   label = "Available",
   ringColor = "#a3e635",
-  trackColor = "#192a44",
+  trackColor = "rgba(128,128,128,0.22)",
   isEmpty = false,
   isUnlimited = false,
   ratio = 0,
@@ -239,7 +239,7 @@ function BalanceDonut({
   if (isEmpty) {
     return (
       <div className="flex h-[140px] items-center justify-center">
-        <span className="text-xs text-slate-400">No data to display.</span>
+        <span className="text-xs text-muted-foreground">No data to display.</span>
       </div>
     );
   }
@@ -253,7 +253,7 @@ function BalanceDonut({
           cy={size / 2}
           r={radius}
           fill="none"
-          stroke={trackColor || "#192a44"}
+          stroke={trackColor || "rgba(128,128,128,0.22)"}
           strokeWidth={strokeWidth}
         />
         {/* Progress ring */}
@@ -273,8 +273,8 @@ function BalanceDonut({
       </svg>
       {/* Center text */}
       <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
-        <span className="text-sm font-bold text-white sm:text-base leading-tight">{value}</span>
-        <span className="text-[11px] text-slate-400 mt-0.5">{label}</span>
+        <span className="text-sm font-bold text-foreground sm:text-base leading-tight">{value}</span>
+        <span className="text-[11px] text-muted-foreground mt-0.5">{label}</span>
       </div>
     </div>
   );
@@ -284,6 +284,17 @@ function BalanceDonut({
 export default function LeavePage() {
   const [selectedYear, setSelectedYear] = useState<number>(2026);
   const [applyModalOpen, setApplyModalOpen] = useState(false);
+
+  // The dashboard's "Request Leave" link arrives with ?apply=1 to open this form directly
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("apply") !== "1") return;
+    params.delete("apply");
+    const query = params.toString();
+    window.history.replaceState(null, "", `${window.location.pathname}${query ? `?${query}` : ""}`);
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setApplyModalOpen(true);
+  }, []);
   const [selectedRequestDetail, setSelectedRequestDetail] = useState<LeaveRequest | null>(null);
   const [requestComments, setRequestComments] = useState<
     Record<string, Array<{ id: string; author: string; timestamp: string; text: string }>>
@@ -452,7 +463,7 @@ export default function LeavePage() {
           id: live.id,
           name: live.leaveType.name,
           ringColor: def.ringColor,
-          trackColor: def.trackColor || "#192a44",
+          trackColor: def.trackColor || "rgba(128,128,128,0.22)",
           available: availableStr,
           availableValue,
           consumed: consumedStr,
@@ -477,7 +488,7 @@ export default function LeavePage() {
         id: `empty-${idx}-${def.name}`,
         name: def.name,
         ringColor: def.ringColor,
-        trackColor: def.trackColor || "#192a44",
+        trackColor: def.trackColor || "rgba(128,128,128,0.22)",
         available: "0 day",
         availableValue: "0 Days",
         consumed: "0 day",
@@ -501,7 +512,7 @@ export default function LeavePage() {
             id: b.id,
             name: b.leaveType.name,
             ringColor: RING_COLORS[cards.length % RING_COLORS.length],
-            trackColor: "#192a44",
+            trackColor: "rgba(128,128,128,0.22)",
             available: isUnlimited
               ? hasData ? "∞" : "0 day"
               : `${b.available} day${b.available === 1 ? "" : "s"}`,
@@ -694,7 +705,7 @@ export default function LeavePage() {
     <div className="mx-auto w-full max-w-[1500px] space-y-6 px-3 py-5 sm:px-6 lg:px-8">
       {/* Top Section: Heading + Year Selector Row (outside cards) */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <h2 className="text-base font-semibold text-slate-100 sm:text-lg">
+        <h2 className="text-base font-semibold text-foreground sm:text-lg">
           Pending leave requests{pendingRequests.length > 0 ? ` (${pendingRequests.length})` : ""}
         </h2>
 
@@ -707,30 +718,30 @@ export default function LeavePage() {
               setSelectedYear(Number(e.target.value));
               setPage(1);
             }}
-            className="appearance-none rounded-md border border-[#1e3250] bg-[#0d1c32] py-1.5 pl-3.5 pr-8 text-xs font-medium text-slate-200 shadow-inner outline-none transition-colors hover:border-[#2e4d79] focus:ring-1 focus:ring-[#8b5cf6]"
+            className="appearance-none rounded-md border border-border bg-muted py-1.5 pl-3.5 pr-8 text-xs font-medium text-foreground shadow-inner outline-none transition-colors hover:border-border focus:ring-1 focus:ring-[#8b5cf6]"
           >
             <option value={2026}>Jan 2026 - Dec 2026</option>
             <option value={2025}>Jan 2025 - Dec 2025</option>
             <option value={2027}>Jan 2027 - Dec 2027</option>
           </select>
-          <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 size-3.5 -translate-y-1/2 text-slate-400" />
+          <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
         </div>
       </div>
 
       {/* Two cards row below heading */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-4">
         {/* Box 1 (Left, 3 cols): Pending leave status */}
-        <div className="flex items-center gap-4 rounded-lg border border-[#14233c] bg-[#0a1526] p-5 shadow-lg sm:p-6 lg:col-span-3">
+        <div className="flex items-center gap-4 rounded-lg border border-border bg-card p-5 shadow-lg sm:p-6 lg:col-span-3">
           {pendingRequests.length === 0 ? (
             <>
-              <div className="flex size-12 shrink-0 items-center justify-center rounded-full border border-[#4c3187] bg-[#22173b] text-[#c4b5fd]">
-                <PartyPopper className="size-6 text-[#b89eff]" />
+              <div className="flex size-12 shrink-0 items-center justify-center rounded-full border border-[#4c3187] bg-primary/10 text-violet-600 dark:text-[#c4b5fd]">
+                <PartyPopper className="size-6 text-violet-600 dark:text-[#b89eff]" />
               </div>
               <div>
-                <p className="text-sm font-medium text-slate-200">
+                <p className="text-sm font-medium text-foreground">
                   Hurray! No pending leave requests
                 </p>
-                <p className="mt-0.5 text-xs text-slate-400">Request leave on the right!</p>
+                <p className="mt-0.5 text-xs text-muted-foreground">Request leave on the right!</p>
               </div>
             </>
           ) : (
@@ -739,11 +750,11 @@ export default function LeavePage() {
                 {pendingRequests.map((req) => (
                   <div
                     key={req.id}
-                    className="flex items-center justify-between gap-4 rounded-md border border-[#1c3252] bg-[#0c1c30] px-4 py-2 text-xs"
+                    className="flex items-center justify-between gap-4 rounded-md border border-border bg-card px-4 py-2 text-xs"
                   >
                     <div>
-                      <span className="font-semibold text-white">{req.leaveType.name}</span>
-                      <span className="ml-2 text-slate-400">
+                      <span className="font-semibold text-foreground">{req.leaveType.name}</span>
+                      <span className="ml-2 text-muted-foreground">
                         {formatDateDisplay(req.fromDate)} – {formatDateDisplay(req.toDate)} ({req.days}d)
                       </span>
                     </div>
@@ -762,7 +773,7 @@ export default function LeavePage() {
         </div>
 
         {/* Box 2 (Right, 1 col): Request Leave actions */}
-        <div className="flex flex-col justify-center gap-2 rounded-lg border border-[#14233c] bg-[#0a1526] p-4 shadow-lg sm:p-5 lg:col-span-1">
+        <div className="flex flex-col justify-center gap-2 rounded-lg border border-border bg-card p-4 shadow-lg sm:p-5 lg:col-span-1">
           <button
             type="button"
             onClick={() => {
@@ -777,14 +788,14 @@ export default function LeavePage() {
             <button
               type="button"
               onClick={() => setCompOffModalOpen(true)}
-              className="text-left text-xs text-[#38bdf8] transition-colors hover:underline"
+              className="text-left text-xs text-sky-600 dark:text-[#38bdf8] transition-colors hover:underline"
             >
               Request Credit for Compensatory Off
             </button>
             <button
               type="button"
               onClick={() => setPolicyModalOpen(true)}
-              className="text-left text-xs text-[#38bdf8] transition-colors hover:underline"
+              className="text-left text-xs text-sky-600 dark:text-[#38bdf8] transition-colors hover:underline"
             >
               Leave Policy Explanation
             </button>
@@ -794,30 +805,30 @@ export default function LeavePage() {
 
       {/* Section: My Leave Stats */}
       <section className="space-y-3">
-        <h2 className="text-base font-semibold text-slate-100 sm:text-lg">My Leave Stats</h2>
+        <h2 className="text-base font-semibold text-foreground sm:text-lg">My Leave Stats</h2>
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           {/* Card 1: Weekly Pattern */}
-          <div className="flex h-[195px] flex-col justify-between rounded-md border border-[#102238] bg-[#071526] p-4 sm:p-5 shadow">
+          <div className="flex h-[195px] flex-col justify-between rounded-md border border-border bg-background p-4 sm:p-5 shadow">
             <div className="flex items-center justify-between">
-              <span className="text-sm font-normal text-slate-100">Weekly Pattern</span>
+              <span className="text-sm font-normal text-foreground">Weekly Pattern</span>
               <button
                 type="button"
                 aria-label="Weekly pattern info"
                 onClick={() => setInfoTooltip(infoTooltip === "weekly" ? null : "weekly")}
-                className="text-slate-500 transition-colors hover:text-slate-300"
+                className="text-muted-foreground/70 transition-colors hover:text-foreground/80"
               >
                 <Info className="size-4" />
               </button>
             </div>
             {infoTooltip === "weekly" && (
-              <p className="rounded bg-[#0d1d33] p-2 text-[11px] text-slate-300">
+              <p className="rounded bg-muted p-2 text-[11px] text-foreground/80">
                 Shows which days of the week you take leave most frequently.
               </p>
             )}
 
             {/* Chart Area */}
             <div className="relative mt-auto flex flex-col justify-end">
-              <div className="absolute inset-x-0 top-3 border-t border-[#13253d]" />
+              <div className="absolute inset-x-0 top-3 border-t border-border" />
 
               <div className="flex h-[82px] items-end justify-between px-2">
                 {[
@@ -847,9 +858,9 @@ export default function LeavePage() {
               </div>
 
               {/* Labels */}
-              <div className="mt-2.5 flex justify-between px-2 text-[12px] text-slate-300">
+              <div className="mt-2.5 flex justify-between px-2 text-[12px] text-foreground/80">
                 {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((day) => (
-                  <span key={day} className="w-9 text-center font-normal text-slate-300">
+                  <span key={day} className="w-9 text-center font-normal text-foreground/80">
                     {day}
                   </span>
                 ))}
@@ -858,20 +869,20 @@ export default function LeavePage() {
           </div>
 
           {/* Card 2: Consumed Leave Types */}
-          <div className="flex h-[195px] flex-col justify-between rounded-md border border-[#102238] bg-[#071526] p-4 sm:p-5 shadow">
+          <div className="flex h-[195px] flex-col justify-between rounded-md border border-border bg-background p-4 sm:p-5 shadow">
             <div className="flex items-center justify-between">
-              <span className="text-sm font-normal text-slate-100">Consumed Leave Types</span>
+              <span className="text-sm font-normal text-foreground">Consumed Leave Types</span>
               <button
                 type="button"
                 aria-label="Consumed leave types info"
                 onClick={() => setInfoTooltip(infoTooltip === "consumed" ? null : "consumed")}
-                className="text-slate-500 transition-colors hover:text-slate-300"
+                className="text-muted-foreground/70 transition-colors hover:text-foreground/80"
               >
                 <Info className="size-4" />
               </button>
             </div>
             {infoTooltip === "consumed" && (
-              <p className="rounded bg-[#0d1d33] p-2 text-[11px] text-slate-300">
+              <p className="rounded bg-muted p-2 text-[11px] text-foreground/80">
                 Distribution of leave types consumed throughout the year.
               </p>
             )}
@@ -884,8 +895,8 @@ export default function LeavePage() {
                     <circle cx={61} cy={61} r={41} fill="none" stroke="#13243a" strokeWidth={17} />
                   </svg>
                   <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-                    <span className="text-[12px] font-normal leading-tight text-slate-400">Leave</span>
-                    <span className="text-[12px] font-normal leading-tight text-slate-400">Types</span>
+                    <span className="text-[12px] font-normal leading-tight text-muted-foreground">Leave</span>
+                    <span className="text-[12px] font-normal leading-tight text-muted-foreground">Types</span>
                   </div>
                 </div>
               ) : (
@@ -923,8 +934,8 @@ export default function LeavePage() {
                         })}
                       </svg>
                       <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-                        <span className="text-[12px] font-normal leading-tight text-white">Leave</span>
-                        <span className="text-[12px] font-normal leading-tight text-white">Types</span>
+                        <span className="text-[12px] font-normal leading-tight text-foreground">Leave</span>
+                        <span className="text-[12px] font-normal leading-tight text-foreground">Types</span>
                       </div>
                     </div>
                   );
@@ -934,27 +945,27 @@ export default function LeavePage() {
           </div>
 
           {/* Card 3: Monthly Stats */}
-          <div className="flex h-[195px] flex-col justify-between rounded-md border border-[#102238] bg-[#071526] p-4 sm:p-5 shadow">
+          <div className="flex h-[195px] flex-col justify-between rounded-md border border-border bg-background p-4 sm:p-5 shadow">
             <div className="flex items-center justify-between">
-              <span className="text-sm font-normal text-slate-100">Monthly Stats</span>
+              <span className="text-sm font-normal text-foreground">Monthly Stats</span>
               <button
                 type="button"
                 aria-label="Monthly stats info"
                 onClick={() => setInfoTooltip(infoTooltip === "monthly" ? null : "monthly")}
-                className="text-slate-500 transition-colors hover:text-slate-300"
+                className="text-muted-foreground/70 transition-colors hover:text-foreground/80"
               >
                 <Info className="size-4" />
               </button>
             </div>
             {infoTooltip === "monthly" && (
-              <p className="rounded bg-[#0d1d33] p-2 text-[11px] text-slate-300">
+              <p className="rounded bg-muted p-2 text-[11px] text-foreground/80">
                 Monthly breakdown of days taken on leave.
               </p>
             )}
 
             {/* Chart Area */}
             <div className="relative mt-auto flex flex-col justify-end">
-              <div className="absolute inset-x-0 top-3 border-t border-[#13253d]" />
+              <div className="absolute inset-x-0 top-3 border-t border-border" />
 
               <div className="flex h-[82px] items-end justify-between px-0.5">
                 {[
@@ -980,12 +991,12 @@ export default function LeavePage() {
               </div>
 
               {/* Labels */}
-              <div className="mt-2.5 flex justify-between px-0.5 text-[11px] text-slate-300">
+              <div className="mt-2.5 flex justify-between px-0.5 text-[11px] text-foreground/80">
                 {[
                   "Jan", "Feb", "Mar", "Apr", "May", "Jun",
                   "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
                 ].map((month) => (
-                  <span key={month} className="flex-1 text-center font-normal text-slate-300">
+                  <span key={month} className="flex-1 text-center font-normal text-foreground/80">
                     {month}
                   </span>
                 ))}
@@ -997,14 +1008,14 @@ export default function LeavePage() {
 
       {/* Section: Leave Balances */}
       <section className="space-y-3">
-        <h2 className="text-base font-semibold text-slate-100 sm:text-lg">Leave Balances</h2>
+        <h2 className="text-base font-semibold text-foreground sm:text-lg">Leave Balances</h2>
 
         {balancesLoading ? (
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
             {[1, 2, 3, 4, 5, 6].map((n) => (
               <div
                 key={n}
-                className="h-56 animate-pulse rounded-lg border border-[#14233c] bg-[#0a1526] p-4"
+                className="h-56 animate-pulse rounded-lg border border-border bg-card p-4"
               />
             ))}
           </div>
@@ -1013,11 +1024,11 @@ export default function LeavePage() {
             {displayCards.map((card) => (
               <div
                 key={card.id}
-                className="flex flex-col justify-between rounded-lg border border-[#14233c] bg-[#0a1526] p-4 shadow transition-all hover:border-[#1e3458]"
+                className="flex flex-col justify-between rounded-lg border border-border bg-card p-4 shadow transition-all hover:border-border"
               >
                 {/* Card Header */}
                 <div className="flex items-center justify-between">
-                  <span className="text-sm font-semibold text-slate-100">{card.name}</span>
+                  <span className="text-sm font-semibold text-foreground">{card.name}</span>
                   <button
                     type="button"
                     onClick={() =>
@@ -1030,7 +1041,7 @@ export default function LeavePage() {
                         accrualPolicy: card.accrualPolicy,
                       })
                     }
-                    className="text-xs text-[#818cf8] transition-colors hover:underline"
+                    className="text-xs text-indigo-600 dark:text-[#818cf8] transition-colors hover:underline"
                   >
                     View details
                   </button>
@@ -1050,38 +1061,38 @@ export default function LeavePage() {
                 </div>
 
                 {/* 2x2 Stats Grid with subtle dividers */}
-                <div className="grid grid-cols-2 gap-y-3 border-t border-[#122137] pt-3 text-xs">
+                <div className="grid grid-cols-2 gap-y-3 border-t border-border pt-3 text-xs">
                   <div>
-                    <p className="text-[10px] uppercase tracking-wider text-slate-400">Available</p>
-                    <p className="font-semibold text-slate-100">{card.available}</p>
+                    <p className="text-[10px] uppercase tracking-wider text-muted-foreground">Available</p>
+                    <p className="font-semibold text-foreground">{card.available}</p>
                   </div>
                   <div>
-                    <p className="text-[10px] uppercase tracking-wider text-slate-400">Consumed</p>
-                    <p className="font-semibold text-slate-100">{card.consumed}</p>
+                    <p className="text-[10px] uppercase tracking-wider text-muted-foreground">Consumed</p>
+                    <p className="font-semibold text-foreground">{card.consumed}</p>
                   </div>
                   {card.accruedSoFar !== undefined ? (
                     <div>
-                      <p className="text-[10px] uppercase tracking-wider text-slate-400">
+                      <p className="text-[10px] uppercase tracking-wider text-muted-foreground">
                         Accrued so far
                       </p>
-                      <p className="font-semibold text-slate-100">{card.accruedSoFar}</p>
+                      <p className="font-semibold text-foreground">{card.accruedSoFar}</p>
                     </div>
                   ) : card.showAnnualQuotaOnBottomLeft ? (
                     <div>
-                      <p className="text-[10px] uppercase tracking-wider text-slate-400">
+                      <p className="text-[10px] uppercase tracking-wider text-muted-foreground">
                         Annual Quota
                       </p>
-                      <p className="font-semibold text-slate-100">{card.annualQuota}</p>
+                      <p className="font-semibold text-foreground">{card.annualQuota}</p>
                     </div>
                   ) : (
                     <div></div>
                   )}
                   {!card.showAnnualQuotaOnBottomLeft && card.annualQuota !== undefined && (
                     <div>
-                      <p className="text-[10px] uppercase tracking-wider text-slate-400">
+                      <p className="text-[10px] uppercase tracking-wider text-muted-foreground">
                         Annual Quota
                       </p>
-                      <p className="font-semibold text-slate-100">{card.annualQuota}</p>
+                      <p className="font-semibold text-foreground">{card.annualQuota}</p>
                     </div>
                   )}
                 </div>
@@ -1091,18 +1102,18 @@ export default function LeavePage() {
         )}
 
         {/* Other Leave Types Banner */}
-        <div className="rounded-lg border border-[#14233c] bg-[#0a1526] p-4 text-xs shadow">
-          <span className="font-medium text-slate-300">Other Leave Types Available :</span>
-          <span className="ml-3 text-slate-400">{otherLeaveTypesNames}</span>
+        <div className="rounded-lg border border-border bg-card p-4 text-xs shadow">
+          <span className="font-medium text-foreground/80">Other Leave Types Available :</span>
+          <span className="ml-3 text-muted-foreground">{otherLeaveTypesNames}</span>
         </div>
       </section>
 
       {/* Section: Leave History */}
       <section className="space-y-4">
-        <h2 className="text-base font-semibold text-slate-100 sm:text-lg">Leave History</h2>
+        <h2 className="text-base font-semibold text-foreground sm:text-lg">Leave History</h2>
 
         {/* Filters & Search Toolbar */}
-        <div className="flex flex-col gap-3 rounded-t-lg border-b border-[#14233c] bg-[#0a1526] p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 rounded-t-lg border-b border-border bg-card p-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-wrap items-center gap-3">
             {/* Leave Type filter */}
             <div className="relative">
@@ -1113,7 +1124,7 @@ export default function LeavePage() {
                   setHistoryTypeFilter(e.target.value);
                   setPage(1);
                 }}
-                className="appearance-none rounded-md border border-[#182a44] bg-[#0d1c32] py-2 pl-3 pr-8 text-xs text-slate-200 outline-none transition-colors hover:border-[#26446e] focus:border-[#8b5cf6]"
+                className="appearance-none rounded-md border border-border bg-muted py-2 pl-3 pr-8 text-xs text-foreground outline-none transition-colors hover:border-border focus:border-[#8b5cf6]"
               >
                 <option value="ALL">Leave Type</option>
                 {liveTypes?.map((t) => (
@@ -1122,7 +1133,7 @@ export default function LeavePage() {
                   </option>
                 ))}
               </select>
-              <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 size-3 -translate-y-1/2 text-slate-400" />
+              <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 size-3 -translate-y-1/2 text-muted-foreground" />
             </div>
 
             {/* Status filter */}
@@ -1134,7 +1145,7 @@ export default function LeavePage() {
                   setHistoryStatusFilter(e.target.value);
                   setPage(1);
                 }}
-                className="appearance-none rounded-md border border-[#182a44] bg-[#0d1c32] py-2 pl-3 pr-8 text-xs text-slate-200 outline-none transition-colors hover:border-[#26446e] focus:border-[#8b5cf6]"
+                className="appearance-none rounded-md border border-border bg-muted py-2 pl-3 pr-8 text-xs text-foreground outline-none transition-colors hover:border-border focus:border-[#8b5cf6]"
               >
                 <option value="ALL">Status</option>
                 <option value="APPROVED">Approved</option>
@@ -1142,12 +1153,12 @@ export default function LeavePage() {
                 <option value="REJECTED">Rejected</option>
                 <option value="CANCELLED">Cancelled</option>
               </select>
-              <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 size-3 -translate-y-1/2 text-slate-400" />
+              <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 size-3 -translate-y-1/2 text-muted-foreground" />
             </div>
 
             {/* Search Input */}
             <div className="relative">
-              <Search className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-slate-400" />
+              <Search className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
               <input
                 type="text"
                 placeholder="Search"
@@ -1156,19 +1167,19 @@ export default function LeavePage() {
                   setHistorySearch(e.target.value);
                   setPage(1);
                 }}
-                className="rounded-md border border-[#182a44] bg-[#0d1c32] py-2 pl-8 pr-3 text-xs text-slate-200 placeholder:text-slate-500 outline-none transition-colors hover:border-[#26446e] focus:border-[#8b5cf6]"
+                className="rounded-md border border-border bg-muted py-2 pl-8 pr-3 text-xs text-foreground placeholder:text-muted-foreground/70 outline-none transition-colors hover:border-border focus:border-[#8b5cf6]"
               />
             </div>
           </div>
 
           {/* Total counter */}
-          <div className="text-xs text-slate-400">Total: {totalHistoryCount}</div>
+          <div className="text-xs text-muted-foreground">Total: {totalHistoryCount}</div>
         </div>
 
         {/* History Table */}
-        <div className="overflow-x-auto rounded-b-lg border border-t-0 border-[#14233c] bg-[#0a1526]">
+        <div className="overflow-x-auto rounded-b-lg border border-t-0 border-border bg-card">
           <table className="w-full min-w-[900px] text-left text-xs">
-            <thead className="border-b border-[#14233c] bg-[#081220] text-[11px] font-semibold uppercase tracking-wider text-[#38bdf8]">
+            <thead className="border-b border-border bg-background text-[11px] font-semibold uppercase tracking-wider text-sky-600 dark:text-[#38bdf8]">
               <tr>
                 <th scope="col" className="px-4 py-3.5">LEAVE DATES</th>
                 <th scope="col" className="px-4 py-3.5">LEAVE TYPE</th>
@@ -1180,16 +1191,16 @@ export default function LeavePage() {
                 <th scope="col" className="px-4 py-3.5 text-center">ACTIONS</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#122137]">
+            <tbody className="divide-y divide-border">
               {requestsLoading ? (
                 <tr>
-                  <td colSpan={8} className="py-12 text-center text-slate-400">
+                  <td colSpan={8} className="py-12 text-center text-muted-foreground">
                     Loading leave requests...
                   </td>
                 </tr>
               ) : historyItems.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="py-12 text-center text-slate-400">
+                  <td colSpan={8} className="py-12 text-center text-muted-foreground">
                     No leave requests found for {selectedYear}.
                   </td>
                 </tr>
@@ -1198,20 +1209,20 @@ export default function LeavePage() {
                   <tr
                     key={row.id}
                     onClick={() => setSelectedRequestDetail(row)}
-                    className="cursor-pointer transition-colors hover:bg-[#0f1f35]"
+                    className="cursor-pointer transition-colors hover:bg-muted"
                   >
                     {/* Leave Dates */}
-                    <td className="px-4 py-3.5 font-medium text-slate-200">
+                    <td className="px-4 py-3.5 font-medium text-foreground">
                       <p className="font-semibold">{formatDateDisplay(row.fromDate)}</p>
-                      <p className="text-[11px] text-slate-400">
+                      <p className="text-[11px] text-muted-foreground">
                         {row.days} Day{row.days > 1 ? "s" : ""}
                       </p>
                     </td>
 
                     {/* Leave Type */}
-                    <td className="px-4 py-3.5 text-slate-200">
+                    <td className="px-4 py-3.5 text-foreground">
                       <p className="font-medium">{row.leaveType.name}</p>
-                      <p className="text-[11px] text-slate-400">
+                      <p className="text-[11px] text-muted-foreground">
                         Requested on {formatDateDisplay(row.createdAt)}
                       </p>
                     </td>
@@ -1223,7 +1234,7 @@ export default function LeavePage() {
                           row.status === "APPROVED"
                             ? "text-emerald-400"
                             : row.status === "CANCELLED"
-                              ? "text-slate-300"
+                              ? "text-foreground/80"
                               : row.status === "REJECTED"
                                 ? "text-rose-400"
                                 : "text-amber-400"
@@ -1231,7 +1242,7 @@ export default function LeavePage() {
                       >
                         {row.status.charAt(0) + row.status.slice(1).toLowerCase()}
                       </span>
-                      <p className="text-[11px] text-slate-400">
+                      <p className="text-[11px] text-muted-foreground">
                         {row.reviewedBy
                           ? `by ${row.reviewedBy.firstName} ${row.reviewedBy.lastName}`
                           : "Pending Review"}
@@ -1239,22 +1250,22 @@ export default function LeavePage() {
                     </td>
 
                     {/* Requested By */}
-                    <td className="px-4 py-3.5 text-slate-200">
+                    <td className="px-4 py-3.5 text-foreground">
                       {row.employee ? `${row.employee.firstName} ${row.employee.lastName}` : "-"}
                     </td>
 
                     {/* Action Taken On */}
-                    <td className="px-4 py-3.5 text-slate-300">
+                    <td className="px-4 py-3.5 text-foreground/80">
                       {row.reviewedAt ? formatDateDisplay(row.reviewedAt) : "-"}
                     </td>
 
                     {/* Leave Note */}
-                    <td className="max-w-[200px] truncate px-4 py-3.5 text-slate-300" title={row.reason}>
+                    <td className="max-w-[200px] truncate px-4 py-3.5 text-foreground/80" title={row.reason}>
                       {row.reason}
                     </td>
 
                     {/* Rejection / Cancellation Reason */}
-                    <td className="px-4 py-3.5 text-slate-400">
+                    <td className="px-4 py-3.5 text-muted-foreground">
                       {row.cancelReason || row.reviewNote || "-"}
                     </td>
 
@@ -1270,14 +1281,14 @@ export default function LeavePage() {
                           e.stopPropagation();
                           setActionMenuOpenId(actionMenuOpenId === row.id ? null : row.id);
                         }}
-                        className="rounded p-1 text-slate-400 transition-colors hover:bg-[#1a2c47] hover:text-white"
+                        className="rounded p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                       >
                         <MoreHorizontal className="size-4" />
                       </button>
 
                       {/* Dropdown Menu for Action */}
                       {actionMenuOpenId === row.id && (
-                        <div className="absolute right-4 top-10 z-20 w-36 rounded-md border border-[#1c314f] bg-[#0c182b] py-1 text-left shadow-xl">
+                        <div className="absolute right-4 top-10 z-20 w-36 rounded-md border border-border bg-card py-1 text-left shadow-xl">
                           <button
                             type="button"
                             onClick={(e) => {
@@ -1285,7 +1296,7 @@ export default function LeavePage() {
                               setSelectedRequestDetail(row);
                               setActionMenuOpenId(null);
                             }}
-                            className="block w-full px-3 py-1.5 text-xs text-slate-200 hover:bg-[#162946]"
+                            className="block w-full px-3 py-1.5 text-xs text-foreground hover:bg-muted"
                           >
                             View Details
                           </button>
@@ -1297,7 +1308,7 @@ export default function LeavePage() {
                                 handleCancelLeave(row.id);
                                 setActionMenuOpenId(null);
                               }}
-                              className="block w-full px-3 py-1.5 text-xs text-rose-400 hover:bg-[#162946]"
+                              className="block w-full px-3 py-1.5 text-xs text-rose-400 hover:bg-muted"
                             >
                               Cancel Request
                             </button>
@@ -1312,19 +1323,19 @@ export default function LeavePage() {
           </table>
 
           {/* Pagination Footer */}
-          <div className="flex flex-col items-center justify-between gap-3 border-t border-[#14233c] px-4 py-3 sm:flex-row">
-            <span className="text-xs text-slate-400">
+          <div className="flex flex-col items-center justify-between gap-3 border-t border-border px-4 py-3 sm:flex-row">
+            <span className="text-xs text-muted-foreground">
               {totalHistoryCount === 0
                 ? "0 to 0 of 0"
                 : `${(page - 1) * 5 + 1} to ${Math.min(page * 5, totalHistoryCount)} of ${totalHistoryCount}`}
             </span>
-            <div className="flex items-center space-x-1.5 text-xs text-slate-400">
+            <div className="flex items-center space-x-1.5 text-xs text-muted-foreground">
               <button
                 type="button"
                 aria-label="First page"
                 disabled={page <= 1}
                 onClick={() => setPage(1)}
-                className="rounded p-1 transition-colors hover:bg-[#162740] hover:text-white disabled:opacity-40"
+                className="rounded p-1 transition-colors hover:bg-muted hover:text-foreground disabled:opacity-40"
               >
                 <ChevronsLeft className="size-4" />
               </button>
@@ -1333,11 +1344,11 @@ export default function LeavePage() {
                 aria-label="Previous page"
                 disabled={page <= 1}
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
-                className="rounded p-1 transition-colors hover:bg-[#162740] hover:text-white disabled:opacity-40"
+                className="rounded p-1 transition-colors hover:bg-muted hover:text-foreground disabled:opacity-40"
               >
                 <ChevronLeft className="size-4" />
               </button>
-              <span className="px-2 font-medium text-slate-200">
+              <span className="px-2 font-medium text-foreground">
                 Page {page} of {totalPages}
               </span>
               <button
@@ -1345,7 +1356,7 @@ export default function LeavePage() {
                 aria-label="Next page"
                 disabled={page >= totalPages}
                 onClick={() => setPage((p) => p + 1)}
-                className="rounded p-1 transition-colors hover:bg-[#162740] hover:text-white disabled:opacity-40"
+                className="rounded p-1 transition-colors hover:bg-muted hover:text-foreground disabled:opacity-40"
               >
                 <ChevronRight className="size-4" />
               </button>
@@ -1354,7 +1365,7 @@ export default function LeavePage() {
                 aria-label="Last page"
                 disabled={page >= totalPages}
                 onClick={() => setPage(totalPages)}
-                className="rounded p-1 transition-colors hover:bg-[#162740] hover:text-white disabled:opacity-40"
+                className="rounded p-1 transition-colors hover:bg-muted hover:text-foreground disabled:opacity-40"
               >
                 <ChevronsRight className="size-4" />
               </button>
@@ -1378,17 +1389,17 @@ export default function LeavePage() {
           />
 
           <div className="fixed inset-y-0 right-0 flex max-w-full pl-10">
-            <div className="relative flex w-screen max-w-[450px] flex-col border-l border-[#132742] bg-[#081525] text-slate-100 shadow-2xl">
+            <div className="relative flex w-screen max-w-[450px] flex-col border-l border-border bg-background text-foreground shadow-2xl">
               {/* Drawer Header */}
-              <div className="flex h-14 items-center justify-between border-b border-[#12243d] px-6">
-                <h3 id="request-leave-drawer-title" className="text-base font-semibold text-white">
+              <div className="flex h-14 items-center justify-between border-b border-border px-6">
+                <h3 id="request-leave-drawer-title" className="text-base font-semibold text-foreground">
                   Request Leave
                 </h3>
                 <button
                   type="button"
                   aria-label="Close drawer"
                   onClick={() => setApplyModalOpen(false)}
-                  className="rounded p-1 text-slate-400 transition-colors hover:text-white"
+                  className="rounded p-1 text-muted-foreground transition-colors hover:text-foreground"
                 >
                   <X className="size-5" />
                 </button>
@@ -1407,19 +1418,19 @@ export default function LeavePage() {
                     <div className="flex size-12 items-center justify-center rounded-full bg-emerald-500/20 text-emerald-400">
                       <Check className="size-6" />
                     </div>
-                    <h4 className="mt-3 text-base font-semibold text-white">Leave Requested Successfully</h4>
-                    <p className="mt-1 text-xs text-slate-400">Your leave application has been submitted for review.</p>
+                    <h4 className="mt-3 text-base font-semibold text-foreground">Leave Requested Successfully</h4>
+                    <p className="mt-1 text-xs text-muted-foreground">Your leave application has been submitted for review.</p>
                   </div>
                 ) : (
                   <>
                     {/* Date Range Selection Box */}
-                    <div className="relative rounded-lg border border-[#142842] bg-[#091728] p-4">
+                    <div className="relative rounded-lg border border-border bg-card p-4">
                       <div className="flex items-center justify-between">
                         {/* From */}
                         <div className="flex flex-col">
-                          <span className="text-xs font-normal text-slate-400">From</span>
+                          <span className="text-xs font-normal text-muted-foreground">From</span>
                           <div className="relative mt-1">
-                            <span className="text-xs sm:text-sm font-semibold text-slate-100">
+                            <span className="text-xs sm:text-sm font-semibold text-foreground">
                               {formatDatePickerDisplay(applyFromDate)}
                             </span>
                             <input
@@ -1433,15 +1444,15 @@ export default function LeavePage() {
                         </div>
 
                         {/* Center Days Pill */}
-                        <div className="rounded-full border border-[#1a3455] bg-[#0a1e34] px-3.5 py-1 text-xs font-medium text-slate-300">
+                        <div className="rounded-full border border-border bg-card px-3.5 py-1 text-xs font-medium text-foreground/80">
                           {calculateDaysText()}
                         </div>
 
                         {/* To */}
                         <div className="flex flex-col items-end">
-                          <span className="text-xs font-normal text-slate-400">To</span>
+                          <span className="text-xs font-normal text-muted-foreground">To</span>
                           <div className="relative mt-1">
-                            <span className="text-xs sm:text-sm font-semibold text-slate-100 text-right">
+                            <span className="text-xs sm:text-sm font-semibold text-foreground text-right">
                               {formatDatePickerDisplay(applyToDate)}
                             </span>
                             <input
@@ -1458,25 +1469,25 @@ export default function LeavePage() {
 
                     {/* Select type of leave you want to apply */}
                     <div>
-                      <label className="mb-2 block text-xs sm:text-sm font-medium text-slate-200">
+                      <label className="mb-2 block text-xs sm:text-sm font-medium text-foreground">
                         Select type of leave you want to apply
                       </label>
                       <div className="relative">
                         <button
                           type="button"
                           onClick={() => setApplyTypeDropdownOpen(!applyTypeDropdownOpen)}
-                          className="flex w-full items-center justify-between rounded-md border border-[#162a45] bg-[#081525] px-3.5 py-2.5 text-xs sm:text-sm text-slate-300 transition-colors hover:border-[#223d63]"
+                          className="flex w-full items-center justify-between rounded-md border border-border bg-background px-3.5 py-2.5 text-xs sm:text-sm text-foreground/80 transition-colors hover:border-border"
                         >
-                          <span className={selectedTypeName ? "text-slate-100" : "text-slate-400"}>
+                          <span className={selectedTypeName ? "text-foreground" : "text-muted-foreground"}>
                             {selectedTypeName || "Select"}
                           </span>
-                          <ChevronDown className="size-4 text-slate-400" />
+                          <ChevronDown className="size-4 text-muted-foreground" />
                         </button>
 
                         {applyTypeDropdownOpen && (
-                          <div className="absolute left-0 right-0 top-full z-30 mt-1 max-h-56 overflow-y-auto rounded-md border border-[#1c3252] bg-[#0c1c30] py-1 shadow-2xl">
+                          <div className="absolute left-0 right-0 top-full z-30 mt-1 max-h-56 overflow-y-auto rounded-md border border-border bg-card py-1 shadow-2xl">
                             {availableLeaveTypes.length === 0 ? (
-                              <div className="px-3.5 py-2 text-xs text-slate-400">
+                              <div className="px-3.5 py-2 text-xs text-muted-foreground">
                                 No leave types available
                               </div>
                             ) : (
@@ -1488,10 +1499,10 @@ export default function LeavePage() {
                                     setApplyTypeId(type.id);
                                     setApplyTypeDropdownOpen(false);
                                   }}
-                                  className="flex w-full items-center justify-between px-3.5 py-2.5 text-left text-xs text-slate-200 transition-colors hover:bg-[#162c4b] hover:text-white"
+                                  className="flex w-full items-center justify-between px-3.5 py-2.5 text-left text-xs text-foreground transition-colors hover:bg-muted hover:text-foreground"
                                 >
                                   <span className="font-medium">{type.name}</span>
-                                  <span className="text-[11px] text-slate-400">{type.available}</span>
+                                  <span className="text-[11px] text-muted-foreground">{type.available}</span>
                                 </button>
                               ))
                             )}
@@ -1502,7 +1513,7 @@ export default function LeavePage() {
 
                     {/* Note */}
                     <div>
-                      <label className="mb-2 block text-xs sm:text-sm font-medium text-slate-200">
+                      <label className="mb-2 block text-xs sm:text-sm font-medium text-foreground">
                         Note
                       </label>
                       <textarea
@@ -1510,13 +1521,13 @@ export default function LeavePage() {
                         placeholder="Type here"
                         value={applyReason}
                         onChange={(e) => setApplyReason(e.target.value)}
-                        className="w-full resize-none rounded-md border border-[#162a45] bg-[#081525] p-3 text-xs sm:text-sm text-slate-200 placeholder:text-slate-500 outline-none transition-colors focus:border-[#8b5cf6]"
+                        className="w-full resize-none rounded-md border border-border bg-background p-3 text-xs sm:text-sm text-foreground placeholder:text-muted-foreground/70 outline-none transition-colors focus:border-[#8b5cf6]"
                       />
                     </div>
 
                     {/* Notify */}
                     <div>
-                      <label className="mb-2 block text-xs sm:text-sm font-medium text-slate-200">
+                      <label className="mb-2 block text-xs sm:text-sm font-medium text-foreground">
                         Notify
                       </label>
                       <input
@@ -1524,7 +1535,7 @@ export default function LeavePage() {
                         placeholder="Search employee"
                         value={applyNotify}
                         onChange={(e) => setApplyNotify(e.target.value)}
-                        className="w-full rounded-md border border-[#162a45] bg-[#081525] px-3.5 py-2.5 text-xs sm:text-sm text-slate-200 placeholder:text-slate-500 outline-none transition-colors focus:border-[#8b5cf6]"
+                        className="w-full rounded-md border border-border bg-background px-3.5 py-2.5 text-xs sm:text-sm text-foreground placeholder:text-muted-foreground/70 outline-none transition-colors focus:border-[#8b5cf6]"
                       />
                     </div>
                   </>
@@ -1532,11 +1543,11 @@ export default function LeavePage() {
               </div>
 
               {/* Drawer Footer */}
-              <div className="flex h-16 shrink-0 items-center justify-end gap-3 border-t border-[#12243d] bg-[#081525] px-6">
+              <div className="flex h-16 shrink-0 items-center justify-end gap-3 border-t border-border bg-background px-6">
                 <button
                   type="button"
                   onClick={() => setApplyModalOpen(false)}
-                  className="rounded-md px-4 py-2 text-xs font-semibold text-slate-300 transition-colors hover:text-white"
+                  className="rounded-md px-4 py-2 text-xs font-semibold text-foreground/80 transition-colors hover:text-foreground"
                 >
                   Cancel
                 </button>
@@ -1562,43 +1573,43 @@ export default function LeavePage() {
           aria-labelledby="leave-breakdown-title"
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-xs"
         >
-          <div className="relative w-full max-w-md rounded-xl border border-[#1e3250] bg-[#0b172a] p-6 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-[#162842] pb-3">
-              <h3 id="leave-breakdown-title" className="text-base font-semibold text-white">
+          <div className="relative w-full max-w-md rounded-xl border border-border bg-card p-6 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-border pb-3">
+              <h3 id="leave-breakdown-title" className="text-base font-semibold text-foreground">
                 {viewDetailsItem.name} Breakdown
               </h3>
               <button
                 type="button"
                 aria-label="Close dialog"
                 onClick={() => setViewDetailsItem(null)}
-                className="rounded text-slate-400 hover:text-white"
+                className="rounded text-muted-foreground hover:text-foreground"
               >
                 <X className="size-5" />
               </button>
             </div>
             <div className="mt-4 space-y-3 text-xs">
-              <div className="flex justify-between border-b border-[#14233c] py-2">
-                <span className="text-slate-400">Available Balance:</span>
+              <div className="flex justify-between border-b border-border py-2">
+                <span className="text-muted-foreground">Available Balance:</span>
                 <span className="font-semibold text-emerald-400">{viewDetailsItem.available}</span>
               </div>
-              <div className="flex justify-between border-b border-[#14233c] py-2">
-                <span className="text-slate-400">Consumed / Used:</span>
-                <span className="font-semibold text-slate-200">{viewDetailsItem.consumed}</span>
+              <div className="flex justify-between border-b border-border py-2">
+                <span className="text-muted-foreground">Consumed / Used:</span>
+                <span className="font-semibold text-foreground">{viewDetailsItem.consumed}</span>
               </div>
               {viewDetailsItem.accruedSoFar && (
-                <div className="flex justify-between border-b border-[#14233c] py-2">
-                  <span className="text-slate-400">Accrued So Far:</span>
-                  <span className="font-semibold text-slate-200">{viewDetailsItem.accruedSoFar}</span>
+                <div className="flex justify-between border-b border-border py-2">
+                  <span className="text-muted-foreground">Accrued So Far:</span>
+                  <span className="font-semibold text-foreground">{viewDetailsItem.accruedSoFar}</span>
                 </div>
               )}
-              <div className="flex justify-between border-b border-[#14233c] py-2">
-                <span className="text-slate-400">Annual Quota:</span>
-                <span className="font-semibold text-slate-200">{viewDetailsItem.annualQuota}</span>
+              <div className="flex justify-between border-b border-border py-2">
+                <span className="text-muted-foreground">Annual Quota:</span>
+                <span className="font-semibold text-foreground">{viewDetailsItem.annualQuota}</span>
               </div>
               {viewDetailsItem.accrualPolicy && (
                 <div className="flex justify-between py-2">
-                  <span className="text-slate-400">Accrual Policy:</span>
-                  <span className="font-medium text-slate-300">{viewDetailsItem.accrualPolicy}</span>
+                  <span className="text-muted-foreground">Accrual Policy:</span>
+                  <span className="font-medium text-foreground/80">{viewDetailsItem.accrualPolicy}</span>
                 </div>
               )}
             </div>
@@ -1606,7 +1617,7 @@ export default function LeavePage() {
               <button
                 type="button"
                 onClick={() => setViewDetailsItem(null)}
-                className="rounded-md bg-[#162740] px-4 py-2 text-xs font-medium text-slate-200 hover:bg-[#1e3458]"
+                className="rounded-md bg-muted px-4 py-2 text-xs font-medium text-foreground hover:bg-muted"
               >
                 Close
               </button>
@@ -1623,42 +1634,42 @@ export default function LeavePage() {
           aria-labelledby="policy-explanation-title"
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-xs"
         >
-          <div className="relative max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-xl border border-[#1e3250] bg-[#0b172a] p-6 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-[#162842] pb-3">
-              <h3 id="policy-explanation-title" className="text-base font-semibold text-white">
+          <div className="relative max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-xl border border-border bg-card p-6 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-border pb-3">
+              <h3 id="policy-explanation-title" className="text-base font-semibold text-foreground">
                 Leave Policy Explanation
               </h3>
               <button
                 type="button"
                 aria-label="Close dialog"
                 onClick={() => setPolicyModalOpen(false)}
-                className="rounded text-slate-400 hover:text-white"
+                className="rounded text-muted-foreground hover:text-foreground"
               >
                 <X className="size-5" />
               </button>
             </div>
-            <div className="mt-4 space-y-4 text-xs leading-relaxed text-slate-300">
+            <div className="mt-4 space-y-4 text-xs leading-relaxed text-foreground/80">
               <div>
-                <h4 className="font-semibold text-white">1. Accrual Calculation</h4>
-                <p className="mt-1 text-slate-400">
+                <h4 className="font-semibold text-foreground">1. Accrual Calculation</h4>
+                <p className="mt-1 text-muted-foreground">
                   Leaves with monthly accrual are credited proportionally at the start of each month (1/12th of total annual quota). Upfront leaves are available from January 1st.
                 </p>
               </div>
               <div>
-                <h4 className="font-semibold text-white">2. Carry Forward</h4>
-                <p className="mt-1 text-slate-400">
+                <h4 className="font-semibold text-foreground">2. Carry Forward</h4>
+                <p className="mt-1 text-muted-foreground">
                   Unused Earned Leave can be carried forward up to maximum permissible limit at year-end. Casual and Sick leaves lapse automatically at the end of the calendar year.
                 </p>
               </div>
               <div>
-                <h4 className="font-semibold text-white">3. Half-Day Requests</h4>
-                <p className="mt-1 text-slate-400">
+                <h4 className="font-semibold text-foreground">3. Half-Day Requests</h4>
+                <p className="mt-1 text-muted-foreground">
                   Half-day leave counts as 0.5 working day and keeps your attendance session open for clocking in during the remaining half day.
                 </p>
               </div>
               <div>
-                <h4 className="font-semibold text-white">4. Notice & Backdated Limits</h4>
-                <p className="mt-1 text-slate-400">
+                <h4 className="font-semibold text-foreground">4. Notice & Backdated Limits</h4>
+                <p className="mt-1 text-muted-foreground">
                   Planned leaves require advance notice per company guidelines. Backdated requests must be submitted within policy deadlines.
                 </p>
               </div>
@@ -1684,43 +1695,43 @@ export default function LeavePage() {
           aria-labelledby="compoff-title"
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-xs"
         >
-          <div className="relative w-full max-w-md rounded-xl border border-[#1e3250] bg-[#0b172a] p-6 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-[#162842] pb-3">
-              <h3 id="compoff-title" className="text-base font-semibold text-white">
+          <div className="relative w-full max-w-md rounded-xl border border-border bg-card p-6 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-border pb-3">
+              <h3 id="compoff-title" className="text-base font-semibold text-foreground">
                 Request Compensatory Off Credit
               </h3>
               <button
                 type="button"
                 aria-label="Close dialog"
                 onClick={() => setCompOffModalOpen(false)}
-                className="rounded text-slate-400 hover:text-white"
+                className="rounded text-muted-foreground hover:text-foreground"
               >
                 <X className="size-5" />
               </button>
             </div>
             <div className="mt-4 space-y-3 text-xs">
-              <p className="text-slate-300">
+              <p className="text-foreground/80">
                 You can claim comp-off credit for working on non-working days (weekends or public holidays) with prior approval.
               </p>
               <div>
-                <label htmlFor="worked-date-input" className="block font-medium text-slate-300">
+                <label htmlFor="worked-date-input" className="block font-medium text-foreground/80">
                   Date Worked
                 </label>
                 <input
                   id="worked-date-input"
                   type="date"
-                  className="mt-1.5 w-full rounded-md border border-[#1e3456] bg-[#0e1d32] px-3 py-2 text-xs text-slate-100 outline-none focus:border-[#8b5cf6]"
+                  className="mt-1.5 w-full rounded-md border border-border bg-muted px-3 py-2 text-xs text-foreground outline-none focus:border-[#8b5cf6]"
                 />
               </div>
               <div>
-                <label htmlFor="justification-textarea" className="block font-medium text-slate-300">
+                <label htmlFor="justification-textarea" className="block font-medium text-foreground/80">
                   Justification / Project Task
                 </label>
                 <textarea
                   id="justification-textarea"
                   rows={3}
                   placeholder="Describe the overtime work performed..."
-                  className="mt-1.5 w-full rounded-md border border-[#1e3456] bg-[#0e1d32] p-2.5 text-xs text-slate-100 placeholder:text-slate-500 outline-none focus:border-[#8b5cf6]"
+                  className="mt-1.5 w-full rounded-md border border-border bg-muted p-2.5 text-xs text-foreground placeholder:text-muted-foreground/70 outline-none focus:border-[#8b5cf6]"
                 />
               </div>
             </div>
@@ -1728,7 +1739,7 @@ export default function LeavePage() {
               <button
                 type="button"
                 onClick={() => setCompOffModalOpen(false)}
-                className="rounded-md border border-[#1e3456] px-4 py-2 text-xs font-medium text-slate-300 hover:bg-[#162740]"
+                className="rounded-md border border-border px-4 py-2 text-xs font-medium text-foreground/80 hover:bg-muted"
               >
                 Cancel
               </button>
@@ -1777,19 +1788,19 @@ export default function LeavePage() {
             onClick={() => setSelectedRequestDetail(null)}
           >
             <div
-              className="relative flex h-full w-full max-w-[620px] flex-col overflow-hidden border-l border-[#14263c] bg-[#071321] shadow-2xl animate-in slide-in-from-right duration-200"
+              className="relative flex h-full w-full max-w-[620px] flex-col overflow-hidden border-l border-border bg-background shadow-2xl animate-in slide-in-from-right duration-200"
               onClick={(e) => e.stopPropagation()}
             >
               {/* Drawer Top Header */}
-              <div className="flex items-center justify-between border-b border-[#14263c] px-6 py-5">
-                <h2 id="leave-request-details-title" className="text-base font-medium tracking-wide text-white sm:text-lg">
+              <div className="flex items-center justify-between border-b border-border px-6 py-5">
+                <h2 id="leave-request-details-title" className="text-base font-medium tracking-wide text-foreground sm:text-lg">
                   Leave Request Details
                 </h2>
                 <button
                   type="button"
                   aria-label="Close dialog"
                   onClick={() => setSelectedRequestDetail(null)}
-                  className="rounded p-1 text-slate-400 transition-colors hover:text-white"
+                  className="rounded p-1 text-muted-foreground transition-colors hover:text-foreground"
                 >
                   <X className="size-5" />
                 </button>
@@ -1798,45 +1809,45 @@ export default function LeavePage() {
               {/* Drawer Content Area */}
               <div className="flex flex-1 flex-col overflow-y-auto p-5 sm:p-6">
                 {/* Boxed Card matching screenshot */}
-                <div className="flex flex-1 flex-col overflow-hidden rounded-lg border border-[#15273d] bg-[#091524]">
+                <div className="flex flex-1 flex-col overflow-hidden rounded-lg border border-border bg-card">
                   {/* Requester Bar */}
                   <div className="flex items-center gap-3.5 px-5 py-4">
-                    <div className="relative size-11 shrink-0 overflow-hidden rounded-full border border-slate-400/40 bg-gradient-to-tr from-slate-700 to-slate-500 shadow-inner flex items-center justify-center text-sm font-semibold text-white">
+                    <div className="relative size-11 shrink-0 overflow-hidden rounded-full border border-slate-400/40 bg-gradient-to-tr from-slate-700 to-slate-500 shadow-inner flex items-center justify-center text-sm font-semibold text-foreground">
                       <span>{initials}</span>
                     </div>
                     <div>
-                      <h3 className="text-sm font-semibold leading-tight text-white sm:text-base">
+                      <h3 className="text-sm font-semibold leading-tight text-foreground sm:text-base">
                         {requesterName}
                       </h3>
-                      <p className="mt-0.5 text-xs text-slate-400">
+                      <p className="mt-0.5 text-xs text-muted-foreground">
                         Requested by {requesterName} on {requestedDateStr}
                       </p>
                     </div>
                   </div>
 
-                  <div className="border-b border-[#15273d]" />
+                  <div className="border-b border-border" />
 
                   {/* Card Body */}
                   <div className="flex-1 space-y-5 p-5 sm:p-6">
                     {/* Calendar Badge + Duration */}
                     <div className="flex items-center gap-4">
-                      <div className="w-[74px] shrink-0 overflow-hidden rounded-md border border-[#21354d] bg-[#0c1a2d] text-center shadow-xs">
-                        <div className="bg-[#381a3d] py-1 text-[10px] font-bold uppercase tracking-wider text-[#d685ef]">
+                      <div className="w-[74px] shrink-0 overflow-hidden rounded-md border border-border bg-card text-center shadow-xs">
+                        <div className="bg-primary/10 py-1 text-[10px] font-bold uppercase tracking-wider text-fuchsia-600 dark:text-[#d685ef]">
                           {calBadge.month}
                         </div>
-                        <div className="py-1 text-2xl font-bold text-white">
+                        <div className="py-1 text-2xl font-bold text-foreground">
                           {calBadge.day}
                         </div>
-                        <div className="pb-1.5 text-[10px] font-semibold uppercase text-slate-400">
+                        <div className="pb-1.5 text-[10px] font-semibold uppercase text-muted-foreground">
                           {calBadge.weekday}
                         </div>
                       </div>
                       <div>
-                        <h4 className="text-sm font-semibold text-white sm:text-base">
+                        <h4 className="text-sm font-semibold text-foreground sm:text-base">
                           {daysText}
                         </h4>
                         {relativeStatus && (
-                          <p className="mt-1 text-xs text-slate-400">
+                          <p className="mt-1 text-xs text-muted-foreground">
                             {relativeStatus}
                           </p>
                         )}
@@ -1845,7 +1856,7 @@ export default function LeavePage() {
 
                     {/* Teammates Notice */}
                     <div className="pt-1">
-                      <p className="text-xs font-medium text-slate-200 sm:text-sm">
+                      <p className="text-xs font-medium text-foreground sm:text-sm">
                         No teammates are on leave on this day
                       </p>
                     </div>
@@ -1854,19 +1865,19 @@ export default function LeavePage() {
                     <div className="space-y-4 pt-1">
                       {/* Item 1: Requester Submission */}
                       <div className="flex items-start gap-3">
-                        <div className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full border border-slate-500/40 bg-slate-700 text-[10px] font-semibold text-white sm:size-7">
+                        <div className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full border border-slate-500/40 bg-muted text-[10px] font-semibold text-foreground sm:size-7">
                           {initials}
                         </div>
                         <div>
                           <div className="flex flex-wrap items-baseline gap-2">
-                            <span className="text-xs font-semibold text-white">
+                            <span className="text-xs font-semibold text-foreground">
                               {requesterName}
                             </span>
-                            <span className="text-[11px] text-slate-400">
+                            <span className="text-[11px] text-muted-foreground">
                               {requestedDateStr}
                             </span>
                           </div>
-                          <p className="mt-1 text-xs text-slate-300">
+                          <p className="mt-1 text-xs text-foreground/80">
                             {req.reason || "Leave requested"}
                           </p>
                         </div>
@@ -1880,15 +1891,15 @@ export default function LeavePage() {
                           </div>
                           <div>
                             <div className="flex flex-wrap items-baseline gap-2">
-                              <span className="text-xs font-semibold text-white">
+                              <span className="text-xs font-semibold text-foreground">
                                 Cancelled by {reviewerName}
                               </span>
-                              <span className="text-[11px] text-slate-400">
+                              <span className="text-[11px] text-muted-foreground">
                                 {actionDateStr}
                               </span>
                             </div>
                             {req.cancelReason && (
-                              <p className="mt-1 text-xs text-slate-400">
+                              <p className="mt-1 text-xs text-muted-foreground">
                                 {req.cancelReason}
                               </p>
                             )}
@@ -1903,15 +1914,15 @@ export default function LeavePage() {
                           </div>
                           <div>
                             <div className="flex flex-wrap items-baseline gap-2">
-                              <span className="text-xs font-semibold text-white">
+                              <span className="text-xs font-semibold text-foreground">
                                 Approved by {reviewerName}
                               </span>
-                              <span className="text-[11px] text-slate-400">
+                              <span className="text-[11px] text-muted-foreground">
                                 {actionDateStr}
                               </span>
                             </div>
                             {req.reviewNote && (
-                              <p className="mt-1 text-xs text-slate-400">
+                              <p className="mt-1 text-xs text-muted-foreground">
                                 {req.reviewNote}
                               </p>
                             )}
@@ -1926,15 +1937,15 @@ export default function LeavePage() {
                           </div>
                           <div>
                             <div className="flex flex-wrap items-baseline gap-2">
-                              <span className="text-xs font-semibold text-white">
+                              <span className="text-xs font-semibold text-foreground">
                                 Rejected by {reviewerName}
                               </span>
-                              <span className="text-[11px] text-slate-400">
+                              <span className="text-[11px] text-muted-foreground">
                                 {actionDateStr}
                               </span>
                             </div>
                             {req.reviewNote && (
-                              <p className="mt-1 text-xs text-slate-400">
+                              <p className="mt-1 text-xs text-muted-foreground">
                                 {req.reviewNote}
                               </p>
                             )}
@@ -1949,10 +1960,10 @@ export default function LeavePage() {
                           </div>
                           <div>
                             <div className="flex flex-wrap items-baseline gap-2">
-                              <span className="text-xs font-semibold text-white">
+                              <span className="text-xs font-semibold text-foreground">
                                 Pending approval from Manager
                               </span>
-                              <span className="text-[11px] text-slate-400">
+                              <span className="text-[11px] text-muted-foreground">
                                 Awaiting review
                               </span>
                             </div>
@@ -1963,19 +1974,19 @@ export default function LeavePage() {
                       {/* Item 3+: Added comments */}
                       {commentsForThis.map((c) => (
                         <div key={c.id} className="flex items-start gap-3">
-                          <div className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full border border-slate-500/40 bg-slate-700 text-[10px] font-semibold text-white sm:size-7">
+                          <div className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full border border-slate-500/40 bg-muted text-[10px] font-semibold text-foreground sm:size-7">
                             {c.author.slice(0, 2).toUpperCase()}
                           </div>
                           <div>
                             <div className="flex flex-wrap items-baseline gap-2">
-                              <span className="text-xs font-semibold text-white">
+                              <span className="text-xs font-semibold text-foreground">
                                 {c.author}
                               </span>
-                              <span className="text-[11px] text-slate-400">
+                              <span className="text-[11px] text-muted-foreground">
                                 {c.timestamp}
                               </span>
                             </div>
-                            <p className="mt-1 text-xs text-slate-300">{c.text}</p>
+                            <p className="mt-1 text-xs text-foreground/80">{c.text}</p>
                           </div>
                         </div>
                       ))}
@@ -1983,7 +1994,7 @@ export default function LeavePage() {
                   </div>
 
                   {/* Add comment input bar */}
-                  <div className="mt-auto flex items-center border-t border-[#15273d] bg-[#071321]/50">
+                  <div className="mt-auto flex items-center border-t border-border bg-background/50">
                     <input
                       type="text"
                       placeholder="Add comment"
@@ -1995,14 +2006,14 @@ export default function LeavePage() {
                           handleAddRequestComment();
                         }
                       }}
-                      className="flex-1 bg-transparent px-5 py-3.5 text-xs text-slate-100 placeholder:text-slate-500 outline-none"
+                      className="flex-1 bg-transparent px-5 py-3.5 text-xs text-foreground placeholder:text-muted-foreground/70 outline-none"
                     />
-                    <div className="flex items-center justify-center border-l border-[#15273d] px-4 py-2.5">
+                    <div className="flex items-center justify-center border-l border-border px-4 py-2.5">
                       <button
                         type="button"
                         aria-label="Send comment"
                         onClick={handleAddRequestComment}
-                        className="rounded-md border border-[#1e3450] bg-[#0c1a2c] p-2 text-slate-400 transition-colors hover:border-[#2d4d73] hover:text-white"
+                        className="rounded-md border border-border bg-card p-2 text-muted-foreground transition-colors hover:border-border hover:text-foreground"
                       >
                         <MessageSquare className="size-4" />
                       </button>

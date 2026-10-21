@@ -9,7 +9,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import RoleGate from "@/components/auth/RoleGate";
 import Pagination from "@/components/common/Pagination";
 import PageHeader from "@/components/common/PageHeader";
-import { useCreateDepartment, useDepartments } from "@/hooks/useDepartments";
+import { useCreateDepartment, useDepartments } from "@/hooks/organization/useDepartments";
 
 // Keep department management consistent with the shared organization workspace layout.
 export default function DepartmentsPage() {

@@ -4,11 +4,11 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useUpdateEmployee, useEmployees, type Employee, type UpdateEmployeeInput } from "@/hooks/useEmployees";
-import { useDepartments } from "@/hooks/useDepartments";
-import { useDesignations } from "@/hooks/useDesignations";
-import { useLocations } from "@/hooks/useLocations";
-import { useTeams } from "@/hooks/useTeams";
+import { useUpdateEmployee, useEmployees, type Employee, type UpdateEmployeeInput } from "@/hooks/employees/useEmployees";
+import { useDepartments } from "@/hooks/organization/useDepartments";
+import { useDesignations } from "@/hooks/organization/useDesignations";
+import { useLocations } from "@/hooks/organization/useLocations";
+import { useTeams } from "@/hooks/organization/useTeams";
 
 function fromEmployee(e: Employee) {
   return {

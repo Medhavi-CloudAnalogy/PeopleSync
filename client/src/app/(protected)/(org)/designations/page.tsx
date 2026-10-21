@@ -9,7 +9,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import RoleGate from "@/components/auth/RoleGate";
 import Pagination from "@/components/common/Pagination";
 import PageHeader from "@/components/common/PageHeader";
-import { useCreateDesignation, useDesignations } from "@/hooks/useDesignations";
+import { useCreateDesignation, useDesignations } from "@/hooks/organization/useDesignations";
 
 // Keep designation management consistent with the shared organization workspace layout.
 export default function DesignationsPage() {

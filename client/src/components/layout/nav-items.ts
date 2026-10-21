@@ -1,5 +1,5 @@
 import { LayoutDashboard, Building2, Briefcase, MapPin, type LucideIcon } from "lucide-react";
-import type { Role } from "@/hooks/useMe";
+import type { Role } from "@/hooks/auth/useMe";
 
 export type NavItem = { label: string; href: string; icon: LucideIcon; roles?: Role[] };
 

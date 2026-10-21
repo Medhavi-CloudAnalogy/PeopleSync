@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import AppHeader, { type ThemeColor } from "@/components/layout/AppHeader";
 import AppSidebar from "@/components/layout/AppSidebar";
-import { useMe } from "@/hooks/useMe";
+import { useMe } from "@/hooks/auth/useMe";
 import { useAuth } from "@/providers/AuthProvider";
 
 const THEME_COLOR_EVENT = "peoplesync-theme-color";

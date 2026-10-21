@@ -22,11 +22,11 @@ import {
   useClockOut,
   useMyAttendanceToday,
   useWorkedTime,
-} from "@/hooks/useAttendance";
+} from "@/hooks/attendance/useAttendance";
 import {
   useAttendanceStats,
   useMyAttendanceLog,
-} from "@/hooks/useAttendanceLog";
+} from "@/hooks/attendance/useAttendanceLog";
 import { companyToday, formatMinutes, formatTime } from "@/lib/attendance";
 
 type Period = "LAST_WEEK" | "LAST_MONTH" | "LAST_30_DAYS" | "THIS_MONTH" | "CUSTOM_RANGE";
@@ -98,7 +98,7 @@ function DigitalClock() {
 
   return (
     <>
-      <div className="inline-flex items-baseline gap-2 rounded-md border border-primary/20 bg-background px-3 py-3 text-xl font-medium tabular-nums sm:px-5 sm:text-2xl">
+      <div className="inline-flex whitespace-nowrap items-baseline gap-2 rounded-md border border-primary/20 bg-background px-3 py-3 text-xl font-medium tabular-nums sm:px-5 sm:text-xl">
         {now
           ? new Intl.DateTimeFormat(undefined, {
               hour: "2-digit",
@@ -222,11 +222,6 @@ export default function AttendanceLogsPage() {
     setLogPeriod(next);
   }
 
-  function updateCustomRange(key: "from" | "to", value: string) {
-    const next = { ...(customRange ?? periodRange(logPeriod, today)), [key]: value };
-    setCustomRange(next);
-  }
-
   function handleClockToggle() {
     if (isClockedIn) clockOut.mutate();
     else clockIn.mutate();
@@ -244,9 +239,9 @@ export default function AttendanceLogsPage() {
       )}
 
       <div className="grid gap-5 xl:grid-cols-3">
-        <section className="min-w-0 space-y-3">
+        <section className="flex min-w-0 flex-col gap-3">
           <h1 className="text-xl font-medium tracking-tight">Attendance Stats</h1>
-          <Card className="min-h-[250px] gap-3 rounded-md border p-4 sm:p-5">
+          <Card className="min-h-[250px] flex-1 gap-3 rounded-md border p-4 sm:p-5">
             <div className="flex items-center justify-between gap-3">
               <label className="relative inline-flex items-center">
                 <span className="sr-only">Stats period</span>
@@ -313,9 +308,9 @@ export default function AttendanceLogsPage() {
           </Card>
         </section>
 
-        <section className="min-w-0 space-y-3">
+        <section className="flex min-w-0 flex-col gap-3">
           <h2 className="text-xl font-medium tracking-tight">Timings</h2>
-          <Card className="min-h-[250px] gap-4 rounded-md border p-4 sm:p-5">
+          <Card className="min-h-[250px] flex-1 gap-4 rounded-md border p-4 sm:p-5">
             <div className="flex items-center gap-3" aria-label="Weekday">
               {["M", "T", "W", "T", "F", "S", "S"].map((day, index) => (
                 <span
@@ -349,13 +344,14 @@ export default function AttendanceLogsPage() {
           </Card>
         </section>
 
-        <section className="min-w-0 space-y-3">
+        <section className="flex min-w-0 flex-col gap-3">
           <h2 className="text-xl font-medium tracking-tight">Actions</h2>
-          <Card className="min-h-[250px] gap-3 rounded-md border p-4 sm:p-5">
+          <Card className="min-h-[250px] flex-1 gap-3 rounded-md border p-4 sm:p-5">
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
                 <DigitalClock />
               </div>
+              <div className="flex shrink-0 flex-col items-end gap-3">
               <details className="group relative mt-1 shrink-0">
                 <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-medium text-sky-500 hover:text-sky-400">
                   <FileText className="size-4" />
@@ -370,16 +366,17 @@ export default function AttendanceLogsPage() {
                   ) : <p>Attendance policy is configured by your HR team.</p>}
                 </div>
               </details>
+              <Button
+                onClick={handleClockToggle}
+                disabled={todayQuery.isLoading || clockIn.isPending || clockOut.isPending}
+                className="w-fit"
+                variant={isClockedIn ? "destructive" : "default"}
+              >
+                <Clock3 />
+                {clockIn.isPending || clockOut.isPending ? "Saving..." : isClockedIn ? "Clock out" : "Clock in"}
+              </Button>
+              </div>
             </div>
-            <Button
-              onClick={handleClockToggle}
-              disabled={todayQuery.isLoading || clockIn.isPending || clockOut.isPending}
-              className="mt-auto w-fit"
-              variant={isClockedIn ? "destructive" : "default"}
-            >
-              <Clock3 />
-              {clockIn.isPending || clockOut.isPending ? "Saving..." : isClockedIn ? "Clock out" : "Clock in"}
-            </Button>
           </Card>
         </section>
       </div>
@@ -389,29 +386,6 @@ export default function AttendanceLogsPage() {
           <div>
             <h2 className="text-xl font-semibold">Logs &amp; Requests</h2>
             <p className="mt-1 text-sm text-muted-foreground">Attendance Log</p>
-          </div>
-          <div className="flex flex-wrap items-end gap-3">
-            <label className="space-y-1 text-xs text-muted-foreground">
-              From
-              <Input
-                type="date"
-                value={range.from}
-                max={range.to}
-                onChange={(event) => updateCustomRange("from", event.target.value)}
-                className="block w-auto text-foreground"
-              />
-            </label>
-            <label className="space-y-1 text-xs text-muted-foreground">
-              To
-              <Input
-                type="date"
-                value={range.to}
-                min={range.from}
-                max={today}
-                onChange={(event) => updateCustomRange("to", event.target.value)}
-                className="block w-auto text-foreground"
-              />
-            </label>
           </div>
         </div>
 

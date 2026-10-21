@@ -3,6 +3,7 @@ import { createApp } from "./app";
 import config from "./config";
 import logger from "./config/logger";
 import prisma from "./config/prisma"; // <-- adjust path
+import { startAutoClockOut } from "./utils/autoClockOut";
 
 const PORT = config.server.port;
 
@@ -25,6 +26,7 @@ async function bootstrap() {
     logger.info(`Environment: ${config.env}`);
     logger.info(`Health: http://localhost:${PORT}/health`);
     logger.info(`GraphQL: http://localhost:${PORT}/graphql`);
+    startAutoClockOut();
   });
 
   server.on("error", (err: NodeJS.ErrnoException) => {

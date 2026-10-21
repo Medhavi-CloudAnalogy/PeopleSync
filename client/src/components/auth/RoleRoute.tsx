@@ -1,7 +1,7 @@
 "use client";
 
 import { notFound } from "next/navigation";
-import { useMe, type Role } from "@/hooks/useMe";
+import { useMe, type Role } from "@/hooks/auth/useMe";
 
 export default function RoleRoute({
   allow,

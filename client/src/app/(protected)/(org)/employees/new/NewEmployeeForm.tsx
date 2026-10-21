@@ -7,11 +7,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import PageHeader from "@/components/common/PageHeader";
-import { useCreateEmployee, useEmployees, type CreateEmployeeInput } from "@/hooks/useEmployees";
-import { useDepartments } from "@/hooks/useDepartments";
-import { useDesignations } from "@/hooks/useDesignations";
-import { useLocations } from "@/hooks/useLocations";
-import { useTeams } from "@/hooks/useTeams";
+import { useCreateEmployee, useEmployees, type CreateEmployeeInput } from "@/hooks/employees/useEmployees";
+import { useDepartments } from "@/hooks/organization/useDepartments";
+import { useDesignations } from "@/hooks/organization/useDesignations";
+import { useLocations } from "@/hooks/organization/useLocations";
+import { useTeams } from "@/hooks/organization/useTeams";
 
 const empty: CreateEmployeeInput = {
   email: "",

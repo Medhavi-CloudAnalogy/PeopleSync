@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { gqlRequest } from "@/lib/graphql-client";
-import type { Attendance, AttendanceSession, AttendanceStatus } from "@/hooks/useAttendance";
+import type { Attendance, AttendanceSession, AttendanceStatus } from "@/hooks/attendance/useAttendance";
 
 type LogDay = {
   date: string;

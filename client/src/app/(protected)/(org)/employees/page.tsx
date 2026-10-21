@@ -11,8 +11,8 @@ import { Search, Users, UserPlus } from "lucide-react";
 import RoleGate from "@/components/auth/RoleGate";
 import Pagination from "@/components/common/Pagination";
 import PageHeader from "@/components/common/PageHeader";
-import { useEmployees, type EmploymentStatus } from "@/hooks/useEmployees";
-import { useDepartments } from "@/hooks/useDepartments";
+import { useEmployees, type EmploymentStatus } from "@/hooks/employees/useEmployees";
+import { useDepartments } from "@/hooks/organization/useDepartments";
 import { HR_ROLES } from "@/lib/roles";
 
 const STATUS_LABEL: Record<EmploymentStatus, string> = {

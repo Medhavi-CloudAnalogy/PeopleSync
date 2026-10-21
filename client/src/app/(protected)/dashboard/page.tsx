@@ -20,9 +20,9 @@ import {
   Users,
   Vote,
 } from "lucide-react";
-import { useMe } from "@/hooks/useMe";
-import { useDashboardStats } from "@/hooks/useDashboardStats";
-import { useOnLeaveToday } from "@/hooks/useLeave";
+import { useMe } from "@/hooks/auth/useMe";
+import { useDashboardStats } from "@/hooks/dashboard/useDashboardStats";
+import { useMyLeaveBalances, useOnLeaveToday } from "@/hooks/leave/useLeave";
 import InfinitePostFeed from "@/components/dashboard/InfinitePostFeed";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
@@ -100,6 +100,15 @@ export default function DashboardPage() {
     isLoading: isOnLeaveLoading,
     isError: isOnLeaveError,
   } = useOnLeaveToday();
+  const {
+    data: balances,
+    isLoading: isBalancesLoading,
+    isError: isBalancesError,
+  } = useMyLeaveBalances();
+  const topBalances = ["marriage", "earned", "sick"].flatMap((keyword) => {
+    const match = balances?.find((b) => b.leaveType.name.toLowerCase().includes(keyword));
+    return match ? [match] : [];
+  });
   const displayName = me?.email?.split("@")[0]?.replace(/[._-]/g, " ") ?? "there";
   const greetingName = displayName.replace(/\b\w/g, (letter) => letter.toUpperCase());
 
@@ -182,24 +191,33 @@ export default function DashboardPage() {
           <QuickCard title="Leave Balances" icon={CalendarDays}>
             <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
               <div className="flex flex-1 justify-between gap-2">
-                {[
-                  { label: "Self marriage", days: "3" },
-                  { label: "Earned leave", days: "2.66" },
-                  { label: "Sick leave", days: "1.66" },
-                ].map(({ label, days }) => (
-                  <div key={label} className="min-w-0 text-center">
-                    <div className="dashboard-balance-ring mx-auto grid size-[68px] place-items-center rounded-full p-[6px]">
-                      <span className="dashboard-card grid size-full place-items-center rounded-full text-center text-xs font-medium leading-tight">
-                        {days}<br />Days
-                      </span>
+                {isBalancesLoading && <p role="status" className="dashboard-muted text-sm">Loading leave balances...</p>}
+                {isBalancesError && <p role="alert" className="text-sm text-red-500">Could not load leave balances.</p>}
+                {!isBalancesLoading && !isBalancesError && topBalances.length === 0 && (
+                  <p className="dashboard-muted text-sm">No leave balances available.</p>
+                )}
+                {topBalances.map((balance) => {
+                  const { isUnlimited } = balance.leaveType;
+                  const ratio = balance.annualQuota > 0 ? Math.min(1, Math.max(0, balance.available / balance.annualQuota)) : balance.available > 0 ? 1 : 0;
+                  const days = isUnlimited ? "∞" : String(Number(balance.available.toFixed(2)));
+                  return (
+                    <div key={balance.id} className="min-w-0 text-center">
+                      <div
+                        className="dashboard-balance-ring mx-auto grid size-[68px] place-items-center rounded-full p-[6px]"
+                        style={{ "--balance-deg": `${isUnlimited ? 360 : ratio * 360}deg` } as React.CSSProperties}
+                      >
+                        <span className="dashboard-card grid size-full place-items-center rounded-full text-center text-xs font-medium leading-tight">
+                          {days}<br />{!isUnlimited && balance.available === 1 ? "Day" : "Days"}
+                        </span>
+                      </div>
+                      <p className="dashboard-muted mt-1 max-w-[92px] truncate text-[10px] uppercase tracking-wide">{balance.leaveType.name}</p>
                     </div>
-                    <p className="dashboard-muted mt-1 max-w-[92px] truncate text-[10px] uppercase tracking-wide">{label}</p>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
               <div className="flex shrink-0 flex-col gap-2 text-sm">
-                <button type="button" className="dashboard-action-link text-left">Request Leave</button>
-                <button type="button" className="dashboard-action-link text-left">View All Balances</button>
+                <Link href="/me/leave?apply=1" className="dashboard-action-link text-left">Request Leave</Link>
+                <Link href="/me/leave" className="dashboard-action-link text-left">View All Balances</Link>
               </div>
             </div>
           </QuickCard>
