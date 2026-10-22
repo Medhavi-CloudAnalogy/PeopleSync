@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 // Tabs only up to Performance tab as requested
 const ME_NAV_TABS = [
   { label: "ATTENDANCE", href: "/me/attendance/logs" },
-  { label: "TIMESHEET", href: "#/me/timesheet" },
+  { label: "TIMESHEET", href: "/me/timesheet/all-timesheets?fromTimesheet=false" },
   { label: "LEAVE", href: "/me/leave" },
   { label: "PERFORMANCE", href: "#/me/performance" },
 ];
@@ -16,6 +16,7 @@ export default function MeLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const isLeave = pathname.startsWith("/me/leave");
   const isAttendance = pathname.startsWith("/me/attendance");
+  const isTimesheet = pathname.startsWith("/me/timesheet");
 
   return (
     <div className="flex min-h-[calc(100vh-60px)] flex-col bg-background text-foreground">
@@ -26,7 +27,8 @@ export default function MeLayout({ children }: { children: React.ReactNode }) {
             {ME_NAV_TABS.map((tab) => {
               const active =
                 (tab.label === "LEAVE" && isLeave) ||
-                (tab.label === "ATTENDANCE" && isAttendance);
+                (tab.label === "ATTENDANCE" && isAttendance) ||
+                (tab.label === "TIMESHEET" && isTimesheet);
 
               return (
                 <Link

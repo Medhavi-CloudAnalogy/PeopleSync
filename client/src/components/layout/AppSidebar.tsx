@@ -38,7 +38,7 @@ type NavItem = {
 // Submenu only up to Performance tab as requested
 const ME_SUBMENU = [
   { label: "Attendance", href: "/me/attendance/logs" },
-  { label: "Timesheet", href: "#/me/timesheet", hasChevron: true },
+  { label: "Timesheet", href: "/me/timesheet/all-timesheets?fromTimesheet=false", hasChevron: true },
   { label: "Leave", href: "/me/leave" },
   { label: "Performance", href: "#/me/performance", hasChevron: true },
 ];
@@ -175,6 +175,7 @@ export default function AppSidebar({
                     >
                       {ME_SUBMENU.map((subItem) => {
                         const isSubActive =
+                          (subItem.label === "Timesheet" && pathname.startsWith("/me/timesheet")) ||
                           (subItem.href === "/me/leave" && pathname.startsWith("/me/leave")) ||
                           (subItem.href === "/me/attendance/logs" && pathname.startsWith("/me/attendance"));
 
@@ -187,10 +188,10 @@ export default function AppSidebar({
                               onClose();
                             }}
                             className={cn(
-                              "flex items-center justify-between px-4 py-2.5 text-xs font-medium transition-colors hover:bg-[#152744] hover:text-white",
+                              "flex items-center justify-between px-4 py-2.5 text-xs font-medium transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
                               isSubActive
-                                ? "bg-[#182d4d] font-semibold text-white"
-                                : "text-slate-300"
+                                ? "bg-sidebar-accent font-semibold text-sidebar-accent-foreground"
+                                : "text-sidebar-foreground"
                             )}
                           >
                             <span>{subItem.label}</span>
