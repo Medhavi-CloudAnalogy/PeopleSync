@@ -11,6 +11,11 @@ const createDepartmentInput = z.object({
   parentId: z.string().min(1).max(50).nullish(),
 });
 
+const updateDepartmentInput = z.object({
+  id: z.string().min(1).max(50),
+  name: z.string().trim().min(2).max(100),
+});
+
 export const departmentResolvers = {
   Query: {
     departments: async (_: unknown, args: unknown, ctx: GraphQLContext) => {
@@ -36,6 +41,38 @@ export const departmentResolvers = {
     },
   },
   Mutation: {
+    updateDepartment: async (_: unknown, args: unknown, ctx: GraphQLContext) => {
+      const actor = requireRole(ctx, "SUPER_ADMIN", "ADMIN", "HR");
+      const input = parseInput(updateDepartmentInput, args);
+
+      const existing = await ctx.prisma.department.findFirst({ where: { id: input.id, isActive: true } });
+      if (!existing) {
+        throw new GraphQLError("Department not found", { extensions: { code: "BAD_USER_INPUT" } });
+      }
+
+      try {
+        return await ctx.prisma.$transaction(async (tx) => {
+          const department = await tx.department.update({
+            where: { id: input.id },
+            data: { name: input.name },
+          });
+          await writeAudit(tx, actor.id, {
+            action: "department.update",
+            entity: "Department",
+            entityId: department.id,
+            changes: { name: { from: existing.name, to: department.name } },
+          });
+          return department;
+        });
+      } catch (e) {
+        if ((e as { code?: string }).code === "P2002") {
+          throw new GraphQLError("A department with that name already exists", {
+            extensions: { code: "BAD_USER_INPUT" },
+          });
+        }
+        throw e;
+      }
+    },
     createDepartment: async (_: unknown, args: unknown, ctx: GraphQLContext) => {
       const actor = requireRole(ctx, "SUPER_ADMIN", "ADMIN", "HR");
       const input = parseInput(createDepartmentInput, args);

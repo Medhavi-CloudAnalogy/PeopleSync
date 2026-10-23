@@ -15,6 +15,8 @@ const createTeamInput = z.object({
   departmentId: z.string().min(1).max(50),
 });
 
+const updateTeamInput = createTeamInput.extend({ id: z.string().min(1).max(50) });
+
 export const teamResolvers = {
   Query: {
     teams: async (_: unknown, args: unknown, ctx: GraphQLContext) => {
@@ -42,6 +44,48 @@ export const teamResolvers = {
     },
   },
   Mutation: {
+    updateTeam: async (_: unknown, args: unknown, ctx: GraphQLContext) => {
+      const actor = requireRole(ctx, "SUPER_ADMIN", "ADMIN", "HR");
+      const input = parseInput(updateTeamInput, args);
+
+      const [existing, department] = await Promise.all([
+        ctx.prisma.team.findFirst({ where: { id: input.id, isActive: true } }),
+        ctx.prisma.department.findFirst({ where: { id: input.departmentId, isActive: true } }),
+      ]);
+      if (!existing) {
+        throw new GraphQLError("Team not found", { extensions: { code: "BAD_USER_INPUT" } });
+      }
+      if (!department) {
+        throw new GraphQLError("Department not found", { extensions: { code: "BAD_USER_INPUT" } });
+      }
+
+      try {
+        return await ctx.prisma.$transaction(async (tx) => {
+          const team = await tx.team.update({
+            where: { id: input.id },
+            data: { name: input.name, departmentId: input.departmentId },
+            include: { department: true },
+          });
+          await writeAudit(tx, actor.id, {
+            action: "team.update",
+            entity: "Team",
+            entityId: team.id,
+            changes: {
+              name: { from: existing.name, to: team.name },
+              departmentId: { from: existing.departmentId, to: team.departmentId },
+            },
+          });
+          return team;
+        });
+      } catch (e) {
+        if ((e as { code?: string }).code === "P2002") {
+          throw new GraphQLError("That department already has a team with this name", {
+            extensions: { code: "BAD_USER_INPUT" },
+          });
+        }
+        throw e;
+      }
+    },
     createTeam: async (_: unknown, args: unknown, ctx: GraphQLContext) => {
       const actor = requireRole(ctx, "SUPER_ADMIN", "ADMIN", "HR");
       const input = parseInput(createTeamInput, args);

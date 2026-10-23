@@ -39,3 +39,22 @@ export function useCreateTeam() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["teams"] }),
   });
 }
+
+export function useUpdateTeam() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (vars: { id: string; name: string; departmentId: string }) =>
+      gqlRequest<{ updateTeam: Team }>(
+        `mutation ($id: ID!, $name: String!, $departmentId: ID!) {
+          updateTeam(id: $id, name: $name, departmentId: $departmentId) {
+            id name isActive department { id name }
+          }
+        }`,
+        vars
+      ),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["teams"] });
+      void qc.invalidateQueries({ queryKey: ["employees"] });
+    },
+  });
+}

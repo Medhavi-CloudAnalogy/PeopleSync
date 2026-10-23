@@ -37,3 +37,17 @@ export function useCreateDepartment() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["departments"] }),
   });
 }
+
+export function useUpdateDepartment() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (vars: { id: string; name: string }) =>
+      gqlRequest<{ updateDepartment: Department }>(
+        `mutation ($id: ID!, $name: String!) {
+          updateDepartment(id: $id, name: $name) { id name parentId isActive }
+        }`,
+        vars
+      ),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["departments"] }),
+  });
+}

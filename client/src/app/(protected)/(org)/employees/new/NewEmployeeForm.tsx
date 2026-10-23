@@ -61,7 +61,7 @@ export default function NewEmployeeForm() {
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     create.mutate(toInput(form), {
-      onSuccess: (data) => router.push(`/employees/${data.createEmployee.id}`),
+      onSuccess: () => router.push("/employees"),
     });
   }
 
@@ -146,7 +146,15 @@ export default function NewEmployeeForm() {
               <div className="space-y-2">
                 <Label htmlFor="teamId">Team (optional)</Label>
                 <select id="teamId" value={form.teamId} onChange={set("teamId")} disabled={!form.departmentId} className="h-9 w-full rounded-md border bg-transparent px-3 text-sm">
-                  <option value="">None</option>
+                  <option value="">
+                    {!form.departmentId
+                      ? "Select a department first"
+                      : teams.isLoading
+                        ? "Loading teams..."
+                        : teams.data?.items.length
+                          ? "None"
+                          : "No teams in this department"}
+                  </option>
                   {teams.data?.items.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
                 </select>
               </div>

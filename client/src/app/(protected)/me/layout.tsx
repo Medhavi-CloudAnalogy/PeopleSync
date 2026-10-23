@@ -3,12 +3,10 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
+import { ME_TABS } from "@/components/layout/nav-config";
 
-// Tabs only up to Performance tab as requested
 const ME_NAV_TABS = [
-  { label: "ATTENDANCE", href: "/me/attendance/logs" },
-  { label: "TIMESHEET", href: "/me/timesheet/all-timesheets?fromTimesheet=false" },
-  { label: "LEAVE", href: "/me/leave" },
+  ...ME_TABS.map((t) => ({ label: t.label.toUpperCase(), href: t.href })),
   { label: "PERFORMANCE", href: "#/me/performance" },
 ];
 

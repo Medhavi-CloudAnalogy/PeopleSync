@@ -126,7 +126,9 @@ export function useCreateEmployee() {
         }`,
                 { input }
             ),
-        onSuccess: () => qc.invalidateQueries({ queryKey: ["employees"] }),
+        onSuccess: () => {
+            void qc.invalidateQueries({ queryKey: ["employees"] });
+        },
     });
 }
 

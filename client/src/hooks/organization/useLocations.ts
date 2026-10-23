@@ -46,3 +46,19 @@ export function useCreateLocation() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["locations"] }),
   });
 }
+
+export function useUpdateLocation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (vars: { id: string; name: string; address?: string; city?: string; country?: string }) =>
+      gqlRequest<{ updateLocation: Location }>(
+        `mutation ($id: ID!, $name: String!, $address: String, $city: String, $country: String) {
+          updateLocation(id: $id, name: $name, address: $address, city: $city, country: $country) {
+            id name address city country isActive
+          }
+        }`,
+        vars
+      ),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["locations"] }),
+  });
+}

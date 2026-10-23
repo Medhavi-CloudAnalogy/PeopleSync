@@ -16,6 +16,8 @@ const createLocationInput = z.object({
   country: optionalText(100),
 });
 
+const updateLocationInput = createLocationInput.extend({ id: z.string().min(1).max(50) });
+
 export const locationResolvers = {
   Query: {
     locations: async (_: unknown, args: unknown, ctx: GraphQLContext) => {
@@ -46,6 +48,40 @@ export const locationResolvers = {
     },
   },
   Mutation: {
+    updateLocation: async (_: unknown, args: unknown, ctx: GraphQLContext) => {
+      const actor = requireRole(ctx, "SUPER_ADMIN", "ADMIN", "HR");
+      const { id, ...data } = parseInput(updateLocationInput, args);
+
+      const existing = await ctx.prisma.location.findFirst({ where: { id, isActive: true } });
+      if (!existing) {
+        throw new GraphQLError("Location not found", { extensions: { code: "BAD_USER_INPUT" } });
+      }
+
+      try {
+        return await ctx.prisma.$transaction(async (tx) => {
+          const location = await tx.location.update({ where: { id }, data });
+          await writeAudit(tx, actor.id, {
+            action: "location.update",
+            entity: "Location",
+            entityId: location.id,
+            changes: {
+              name: { from: existing.name, to: location.name },
+              address: { from: existing.address, to: location.address },
+              city: { from: existing.city, to: location.city },
+              country: { from: existing.country, to: location.country },
+            },
+          });
+          return location;
+        });
+      } catch (e) {
+        if ((e as { code?: string }).code === "P2002") {
+          throw new GraphQLError("A location with that name already exists", {
+            extensions: { code: "BAD_USER_INPUT" },
+          });
+        }
+        throw e;
+      }
+    },
     createLocation: async (_: unknown, args: unknown, ctx: GraphQLContext) => {
       const actor = requireRole(ctx, "SUPER_ADMIN", "ADMIN", "HR");
       const input = parseInput(createLocationInput, args);

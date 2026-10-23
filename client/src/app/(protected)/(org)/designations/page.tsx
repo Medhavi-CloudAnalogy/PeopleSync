@@ -9,7 +9,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import RoleGate from "@/components/auth/RoleGate";
 import Pagination from "@/components/common/Pagination";
 import PageHeader from "@/components/common/PageHeader";
-import { useCreateDesignation, useDesignations } from "@/hooks/organization/useDesignations";
+import { useCreateDesignation, useDesignations, useUpdateDesignation } from "@/hooks/organization/useDesignations";
 
 // Keep designation management consistent with the shared organization workspace layout.
 export default function DesignationsPage() {
@@ -17,18 +17,37 @@ export default function DesignationsPage() {
   const [pageSize, setPageSize] = useState(10);
   const [search, setSearch] = useState("");
   const { data, isLoading, isError } = useDesignations({ page, pageSize, search: search || undefined });
-  const create = useCreateDesignation();
+  const createMutation = useCreateDesignation();
+  const updateMutation = useUpdateDesignation();
 
   const [open, setOpen] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [title, setTitle] = useState("");
   const [level, setLevel] = useState("");
+  const create = editingId ? updateMutation : createMutation;
+
+  function reset() {
+    setTitle("");
+    setLevel("");
+    setEditingId(null);
+    createMutation.reset();
+    updateMutation.reset();
+  }
+
+  function openEdit(d: { id: string; title: string; level: number | null }) {
+    reset();
+    setEditingId(d.id);
+    setTitle(d.title);
+    setLevel(d.level != null ? String(d.level) : "");
+    setOpen(true);
+  }
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    create.mutate(
-      { title: title.trim(), level: level ? Number(level) : undefined },
-      { onSuccess: () => { setOpen(false); setTitle(""); setLevel(""); } }
-    );
+    const vars = { title: title.trim(), level: level ? Number(level) : undefined };
+    const onSuccess = () => { setOpen(false); reset(); };
+    if (editingId) updateMutation.mutate({ id: editingId, ...vars }, { onSuccess });
+    else createMutation.mutate(vars, { onSuccess });
   }
 
   return (
@@ -43,13 +62,13 @@ export default function DesignationsPage() {
             onChange={(e) => { setSearch(e.target.value); setPage(1); }}
           />
           <RoleGate allow={["SUPER_ADMIN", "ADMIN", "HR"]}>
-            <Dialog open={open} onOpenChange={(v) => { setOpen(v); create.reset(); }}>
+            <Dialog open={open} onOpenChange={(v) => { setOpen(v); reset(); }}>
               <DialogTrigger asChild>
                 <Button>Add designation</Button>
               </DialogTrigger>
               <DialogContent>
                 <DialogHeader>
-                  <DialogTitle>New designation</DialogTitle>
+                  <DialogTitle>{editingId ? "Edit designation" : "New designation"}</DialogTitle>
                 </DialogHeader>
                 <form onSubmit={handleSubmit} className="space-y-4">
                   <div className="space-y-2">
@@ -62,7 +81,7 @@ export default function DesignationsPage() {
                   </div>
                   {create.isError && <p className="text-sm text-red-600">{(create.error as Error).message}</p>}
                   <Button type="submit" className="w-full" disabled={create.isPending}>
-                    {create.isPending ? "Saving..." : "Create"}
+                    {create.isPending ? "Saving..." : editingId ? "Save changes" : "Create"}
                   </Button>
                 </form>
               </DialogContent>
@@ -80,18 +99,24 @@ export default function DesignationsPage() {
               <TableRow>
                 <TableHead>Title</TableHead>
                 <TableHead>Level</TableHead>
+                <RoleGate allow={["SUPER_ADMIN", "ADMIN", "HR"]}><TableHead className="w-24 text-right">Actions</TableHead></RoleGate>
               </TableRow>
             </TableHeader>
             <TableBody>
               {data.items.length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={2} className="text-center text-muted-foreground">No designations found.</TableCell>
+                  <TableCell colSpan={3} className="text-center text-muted-foreground">No designations found.</TableCell>
                 </TableRow>
               )}
               {data.items.map((d) => (
                 <TableRow key={d.id}>
                   <TableCell>{d.title}</TableCell>
                   <TableCell>{d.level ?? "-"}</TableCell>
+                  <RoleGate allow={["SUPER_ADMIN", "ADMIN", "HR"]}>
+                    <TableCell className="text-right">
+                      <Button variant="outline" size="sm" onClick={() => openEdit(d)}>Edit</Button>
+                    </TableCell>
+                  </RoleGate>
                 </TableRow>
               ))}
             </TableBody>
