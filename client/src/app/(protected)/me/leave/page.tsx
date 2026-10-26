@@ -430,8 +430,8 @@ export default function LeavePage() {
         liveMap.get(norm) ||
         (norm.includes("compoff")
           ? Array.from(liveMap.values()).find((b) =>
-              normalizeName(b.leaveType.name).includes("compoff")
-            )
+            normalizeName(b.leaveType.name).includes("compoff")
+          )
           : undefined);
 
       const liveType = liveTypes?.find((t) => normalizeName(t.name) === norm);
@@ -457,8 +457,8 @@ export default function LeavePage() {
         const ratio = isUnlimited
           ? hasData ? 0.8 : 0
           : live.annualQuota > 0
-          ? live.available / live.annualQuota
-          : live.available > 0 ? 1 : 0;
+            ? live.available / live.annualQuota
+            : live.available > 0 ? 1 : 0;
 
         return {
           id: live.id,
@@ -524,8 +524,8 @@ export default function LeavePage() {
             ratio: isUnlimited
               ? hasData ? 0.8 : 0
               : b.annualQuota > 0
-              ? b.available / b.annualQuota
-              : b.available > 0 ? 1 : 0,
+                ? b.available / b.annualQuota
+                : b.available > 0 ? 1 : 0,
             isEmpty: !hasData,
             isUnlimited,
             showAnnualQuotaOnBottomLeft: false,
@@ -1231,15 +1231,14 @@ export default function LeavePage() {
                     {/* Status */}
                     <td className="px-4 py-3.5">
                       <span
-                        className={`font-semibold ${
-                          row.status === "APPROVED"
+                        className={`font-semibold ${row.status === "APPROVED"
                             ? "text-emerald-400"
                             : row.status === "CANCELLED"
                               ? "text-foreground/80"
                               : row.status === "REJECTED"
                                 ? "text-rose-400"
                                 : "text-amber-400"
-                        }`}
+                          }`}
                       >
                         {row.status.charAt(0) + row.status.slice(1).toLowerCase()}
                       </span>
@@ -1252,7 +1251,8 @@ export default function LeavePage() {
 
                     {/* Requested By */}
                     <td className="px-4 py-3.5 text-foreground">
-                      {row.employee ? `${row.employee.firstName} ${row.employee.lastName}` : "-"}
+                      {row.employee
+                        ? `${row.employee.firstName} ${row.employee.lastName ? row.employee.lastName : ""}`: "-"}
                     </td>
 
                     {/* Action Taken On */}
@@ -1400,139 +1400,139 @@ export default function LeavePage() {
           </>
         }
       >
-                {applyError && (
-                  <div role="alert" className="rounded-md border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-300">
-                    {applyError}
+        {applyError && (
+          <div role="alert" className="rounded-md border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-300">
+            {applyError}
+          </div>
+        )}
+
+        {applySuccess ? (
+          <div className="my-12 flex flex-col items-center justify-center text-center">
+            <div className="flex size-12 items-center justify-center rounded-full bg-emerald-500/20 text-emerald-400">
+              <Check className="size-6" />
+            </div>
+            <h4 className="mt-3 text-base font-semibold text-foreground">Leave Requested Successfully</h4>
+            <p className="mt-1 text-xs text-muted-foreground">Your leave application has been submitted for review.</p>
+          </div>
+        ) : (
+          <>
+            {/* Date Range Selection Box */}
+            <div className="relative rounded-lg border border-border bg-card p-4">
+              <div className="flex items-center justify-between">
+                {/* From */}
+                <div className="flex flex-col">
+                  <span className="text-xs font-normal text-muted-foreground">From</span>
+                  <div className="relative mt-1">
+                    <span className="text-xs sm:text-sm font-semibold text-foreground">
+                      {formatDatePickerDisplay(applyFromDate)}
+                    </span>
+                    <input
+                      type="date"
+                      aria-label="From Date"
+                      value={applyFromDate}
+                      onChange={(e) => setApplyFromDate(e.target.value)}
+                      className="absolute inset-0 cursor-pointer opacity-0"
+                    />
                   </div>
-                )}
+                </div>
 
-                {applySuccess ? (
-                  <div className="my-12 flex flex-col items-center justify-center text-center">
-                    <div className="flex size-12 items-center justify-center rounded-full bg-emerald-500/20 text-emerald-400">
-                      <Check className="size-6" />
-                    </div>
-                    <h4 className="mt-3 text-base font-semibold text-foreground">Leave Requested Successfully</h4>
-                    <p className="mt-1 text-xs text-muted-foreground">Your leave application has been submitted for review.</p>
+                {/* Center Days Pill */}
+                <div className="rounded-full border border-border bg-card px-3.5 py-1 text-xs font-medium text-foreground/80">
+                  {calculateDaysText()}
+                </div>
+
+                {/* To */}
+                <div className="flex flex-col items-end">
+                  <span className="text-xs font-normal text-muted-foreground">To</span>
+                  <div className="relative mt-1">
+                    <span className="text-xs sm:text-sm font-semibold text-foreground text-right">
+                      {formatDatePickerDisplay(applyToDate)}
+                    </span>
+                    <input
+                      type="date"
+                      aria-label="To Date"
+                      value={applyToDate}
+                      onChange={(e) => setApplyToDate(e.target.value)}
+                      className="absolute inset-0 cursor-pointer opacity-0"
+                    />
                   </div>
-                ) : (
-                  <>
-                    {/* Date Range Selection Box */}
-                    <div className="relative rounded-lg border border-border bg-card p-4">
-                      <div className="flex items-center justify-between">
-                        {/* From */}
-                        <div className="flex flex-col">
-                          <span className="text-xs font-normal text-muted-foreground">From</span>
-                          <div className="relative mt-1">
-                            <span className="text-xs sm:text-sm font-semibold text-foreground">
-                              {formatDatePickerDisplay(applyFromDate)}
-                            </span>
-                            <input
-                              type="date"
-                              aria-label="From Date"
-                              value={applyFromDate}
-                              onChange={(e) => setApplyFromDate(e.target.value)}
-                              className="absolute inset-0 cursor-pointer opacity-0"
-                            />
-                          </div>
-                        </div>
+                </div>
+              </div>
+            </div>
 
-                        {/* Center Days Pill */}
-                        <div className="rounded-full border border-border bg-card px-3.5 py-1 text-xs font-medium text-foreground/80">
-                          {calculateDaysText()}
-                        </div>
+            {/* Select type of leave you want to apply */}
+            <div>
+              <label className="mb-2 block text-xs sm:text-sm font-medium text-foreground">
+                Select type of leave you want to apply
+              </label>
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setApplyTypeDropdownOpen(!applyTypeDropdownOpen)}
+                  className="flex w-full items-center justify-between rounded-md border border-border bg-background px-3.5 py-2.5 text-xs sm:text-sm text-foreground/80 transition-colors hover:border-border"
+                >
+                  <span className={selectedTypeName ? "text-foreground" : "text-muted-foreground"}>
+                    {selectedTypeName || "Select"}
+                  </span>
+                  <ChevronDown className="size-4 text-muted-foreground" />
+                </button>
 
-                        {/* To */}
-                        <div className="flex flex-col items-end">
-                          <span className="text-xs font-normal text-muted-foreground">To</span>
-                          <div className="relative mt-1">
-                            <span className="text-xs sm:text-sm font-semibold text-foreground text-right">
-                              {formatDatePickerDisplay(applyToDate)}
-                            </span>
-                            <input
-                              type="date"
-                              aria-label="To Date"
-                              value={applyToDate}
-                              onChange={(e) => setApplyToDate(e.target.value)}
-                              className="absolute inset-0 cursor-pointer opacity-0"
-                            />
-                          </div>
-                        </div>
+                {applyTypeDropdownOpen && (
+                  <div className="absolute left-0 right-0 top-full z-30 mt-1 max-h-56 overflow-y-auto rounded-md border border-border bg-card py-1 shadow-2xl">
+                    {availableLeaveTypes.length === 0 ? (
+                      <div className="px-3.5 py-2 text-xs text-muted-foreground">
+                        No leave types available
                       </div>
-                    </div>
-
-                    {/* Select type of leave you want to apply */}
-                    <div>
-                      <label className="mb-2 block text-xs sm:text-sm font-medium text-foreground">
-                        Select type of leave you want to apply
-                      </label>
-                      <div className="relative">
+                    ) : (
+                      availableLeaveTypes.map((type) => (
                         <button
+                          key={type.id}
                           type="button"
-                          onClick={() => setApplyTypeDropdownOpen(!applyTypeDropdownOpen)}
-                          className="flex w-full items-center justify-between rounded-md border border-border bg-background px-3.5 py-2.5 text-xs sm:text-sm text-foreground/80 transition-colors hover:border-border"
+                          onClick={() => {
+                            setApplyTypeId(type.id);
+                            setApplyTypeDropdownOpen(false);
+                          }}
+                          className="flex w-full items-center justify-between px-3.5 py-2.5 text-left text-xs text-foreground transition-colors hover:bg-muted hover:text-foreground"
                         >
-                          <span className={selectedTypeName ? "text-foreground" : "text-muted-foreground"}>
-                            {selectedTypeName || "Select"}
-                          </span>
-                          <ChevronDown className="size-4 text-muted-foreground" />
+                          <span className="font-medium">{type.name}</span>
+                          <span className="text-[11px] text-muted-foreground">{type.available}</span>
                         </button>
-
-                        {applyTypeDropdownOpen && (
-                          <div className="absolute left-0 right-0 top-full z-30 mt-1 max-h-56 overflow-y-auto rounded-md border border-border bg-card py-1 shadow-2xl">
-                            {availableLeaveTypes.length === 0 ? (
-                              <div className="px-3.5 py-2 text-xs text-muted-foreground">
-                                No leave types available
-                              </div>
-                            ) : (
-                              availableLeaveTypes.map((type) => (
-                                <button
-                                  key={type.id}
-                                  type="button"
-                                  onClick={() => {
-                                    setApplyTypeId(type.id);
-                                    setApplyTypeDropdownOpen(false);
-                                  }}
-                                  className="flex w-full items-center justify-between px-3.5 py-2.5 text-left text-xs text-foreground transition-colors hover:bg-muted hover:text-foreground"
-                                >
-                                  <span className="font-medium">{type.name}</span>
-                                  <span className="text-[11px] text-muted-foreground">{type.available}</span>
-                                </button>
-                              ))
-                            )}
-                          </div>
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Note */}
-                    <div>
-                      <label className="mb-2 block text-xs sm:text-sm font-medium text-foreground">
-                        Note
-                      </label>
-                      <textarea
-                        rows={4}
-                        placeholder="Type here"
-                        value={applyReason}
-                        onChange={(e) => setApplyReason(e.target.value)}
-                        className="w-full resize-none rounded-md border border-border bg-background p-3 text-xs sm:text-sm text-foreground placeholder:text-muted-foreground/70 outline-none transition-colors focus:border-[#8b5cf6]"
-                      />
-                    </div>
-
-                    {/* Notify */}
-                    <div>
-                      <label className="mb-2 block text-xs sm:text-sm font-medium text-foreground">
-                        Notify
-                      </label>
-                      <input
-                        type="text"
-                        placeholder="Search employee"
-                        value={applyNotify}
-                        onChange={(e) => setApplyNotify(e.target.value)}
-                        className="w-full rounded-md border border-border bg-background px-3.5 py-2.5 text-xs sm:text-sm text-foreground placeholder:text-muted-foreground/70 outline-none transition-colors focus:border-[#8b5cf6]"
-                      />
-                    </div>
-                  </>
+                      ))
+                    )}
+                  </div>
                 )}
+              </div>
+            </div>
+
+            {/* Note */}
+            <div>
+              <label className="mb-2 block text-xs sm:text-sm font-medium text-foreground">
+                Note
+              </label>
+              <textarea
+                rows={4}
+                placeholder="Type here"
+                value={applyReason}
+                onChange={(e) => setApplyReason(e.target.value)}
+                className="w-full resize-none rounded-md border border-border bg-background p-3 text-xs sm:text-sm text-foreground placeholder:text-muted-foreground/70 outline-none transition-colors focus:border-[#8b5cf6]"
+              />
+            </div>
+
+            {/* Notify */}
+            <div>
+              <label className="mb-2 block text-xs sm:text-sm font-medium text-foreground">
+                Notify
+              </label>
+              <input
+                type="text"
+                placeholder="Search employee"
+                value={applyNotify}
+                onChange={(e) => setApplyNotify(e.target.value)}
+                className="w-full rounded-md border border-border bg-background px-3.5 py-2.5 text-xs sm:text-sm text-foreground placeholder:text-muted-foreground/70 outline-none transition-colors focus:border-[#8b5cf6]"
+              />
+            </div>
+          </>
+        )}
       </SideDrawer>
 
       {/* MODAL 2: View Details Modal */}
@@ -1743,9 +1743,7 @@ export default function LeavePage() {
         const daysText = `${req.days} ${req.days === 1 ? "day" : "days"} of ${req.leaveType?.name || "Earned Leave"}`;
         const reviewerName = req.reviewedBy
           ? `${req.reviewedBy.firstName} ${req.reviewedBy.lastName}`.trim()
-          : req.status === "CANCELLED"
-            ? "Kedar Verma"
-            : "Manager";
+          : "Unknown reviewer";
         const actionDateStr = formatDateTimeDisplay(req.cancelledAt || req.reviewedAt || req.createdAt);
         const commentsForThis = requestComments[req.id] || [];
 
@@ -1862,7 +1860,7 @@ export default function LeavePage() {
                           <div>
                             <div className="flex flex-wrap items-baseline gap-2">
                               <span className="text-xs font-semibold text-foreground">
-                                Cancelled by {reviewerName}
+                                Cancelled by {requesterName}
                               </span>
                               <span className="text-[11px] text-muted-foreground">
                                 {actionDateStr}
@@ -1931,7 +1929,7 @@ export default function LeavePage() {
                           <div>
                             <div className="flex flex-wrap items-baseline gap-2">
                               <span className="text-xs font-semibold text-foreground">
-                                Pending approval from Manager
+                                Awaiting manager or HR review
                               </span>
                               <span className="text-[11px] text-muted-foreground">
                                 Awaiting review

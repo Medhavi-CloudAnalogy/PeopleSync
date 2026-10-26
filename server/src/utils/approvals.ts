@@ -15,8 +15,20 @@ export async function countPendingApprovals(ctx: GraphQLContext, role: Role) {
     employeeId: { not: viewerId },
     ...(!privileged && { employee: { managerId: viewerId } }),
   };
+  const leaveWhere = privileged
+    ? {
+      employeeId: { not: viewerId },
+      OR: [
+        { status: "PENDING" as const },
+        {
+          status: "REJECTED" as const,
+          reviewedBy: { is: { user: { is: { role: "MANAGER" as const } } } },
+        },
+      ],
+    }
+    : where;
   const [leave, regularization] = await Promise.all([
-    ctx.prisma.leaveRequest.count({ where }),
+    ctx.prisma.leaveRequest.count({ where: leaveWhere }),
     ctx.prisma.regularizationRequest.count({ where }),
   ]);
   return leave + regularization;
