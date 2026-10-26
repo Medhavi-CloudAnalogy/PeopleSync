@@ -1,12 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { gqlRequest } from '@/lib/graphql-client'; 
+import { gqlRequest } from '@/lib/graphql-client';
+import type { TeamTimesheetPage } from '@/lib/timesheet';
 
 const ENTRY = `id date minutes comment status reviewNote reviewedAt reviewedBy { id firstName lastName }`;
 const TASK = `id code name kind project { id code name clientName }`;
 const SHEET = `weekStart weekEnd status
   days { date isWeeklyOff minutes timeOffMinutes }
   totals { expectedMinutes loggedMinutes billableMinutes nonBillableMinutes timeOffMinutes }
-  rows { task { ${TASK} } entries { ${ENTRY} } }`;
+  rows { canReview task { ${TASK} } entries { ${ENTRY} } }`;
 
 type PersonRef = { id: string; employeeCode?: string; firstName: string; lastName: string };
 export type ProjectRef = { id: string; code: string; name: string; clientName: string | null };
@@ -24,7 +25,7 @@ export type Timesheet = {
   weekStart: string; weekEnd: string;
   status: 'EMPTY' | 'DRAFT' | 'SUBMITTED' | 'PARTIALLY_APPROVED' | 'APPROVED' | 'REJECTED';
   days: { date: string; isWeeklyOff: boolean; minutes: number; timeOffMinutes: number }[];
-  rows: { task: TaskRef; entries: TimesheetEntry[] }[];
+  rows: { task: TaskRef; entries: TimesheetEntry[]; canReview: boolean }[];
   totals: TimesheetTotals;
 };
 export type TimesheetApproval = {
@@ -55,6 +56,41 @@ export const useMyTimesheet = (weekStart: string) =>
     queryFn: () => gqlRequest<{ myTimesheet: Timesheet }>(
       `query($weekStart: String!) { myTimesheet(weekStart: $weekStart) { ${SHEET} } }`, { weekStart }),
     select: (d) => d.myTimesheet,
+  });
+
+export const useTeamTimesheets = (v: {
+  weekStart: string;
+  page?: number;
+  pageSize?: number;
+  search?: string;
+}) =>
+  useQuery({
+    queryKey: ['timesheet', 'team', v],
+    queryFn: () => gqlRequest<{ teamTimesheets: TeamTimesheetPage }>(
+      `query($weekStart: String!, $page: Int, $pageSize: Int, $search: String) {
+        teamTimesheets(weekStart: $weekStart, page: $page, pageSize: $pageSize, search: $search) {
+          total page pageSize items {
+            status loggedMinutes expectedMinutes pendingCount
+            employee { id employeeCode firstName lastName }
+          }
+        }
+      }`,
+      v,
+    ),
+    select: (d) => d.teamTimesheets,
+  });
+
+export const useEmployeeTimesheet = (employeeId: string | undefined, weekStart: string) =>
+  useQuery({
+    queryKey: ['timesheet', 'employee', employeeId, weekStart],
+    enabled: !!employeeId,
+    queryFn: () => gqlRequest<{ employeeTimesheet: Timesheet }>(
+      `query($employeeId: ID!, $weekStart: String!) {
+        employeeTimesheet(employeeId: $employeeId, weekStart: $weekStart) { ${SHEET} }
+      }`,
+      { employeeId, weekStart },
+    ),
+    select: (d) => d.employeeTimesheet,
   });
 
 export const useTimesheetQueue = (v: { page?: number; pageSize?: number } = {}) =>

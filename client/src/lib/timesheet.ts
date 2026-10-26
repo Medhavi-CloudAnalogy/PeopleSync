@@ -11,7 +11,7 @@ export interface TimesheetEntry {
   id: string; date: string; minutes: number; comment: string | null; status: EntryStatus;
   reviewNote: string | null; reviewedAt: string | null; reviewedBy: EmployeeRef | null;
 }
-export interface TimesheetRow { task: TaskRef; entries: TimesheetEntry[] }
+export interface TimesheetRow { task: TaskRef; entries: TimesheetEntry[]; canReview: boolean }
 export interface TimesheetDay { date: string; isWeeklyOff: boolean; minutes: number; timeOffMinutes: number }
 export interface TimesheetTotals {
   expectedMinutes: number; loggedMinutes: number; billableMinutes: number;
@@ -23,6 +23,19 @@ export interface Timesheet {
 }
 export interface TimesheetApproval {
   weekStart: string; totalMinutes: number; employee: EmployeeRef; task: TaskRef; entries: TimesheetEntry[];
+}
+export interface TeamTimesheetRow {
+  employee: EmployeeRef;
+  status: TimesheetStatus;
+  loggedMinutes: number;
+  expectedMinutes: number;
+  pendingCount: number;
+}
+export interface TeamTimesheetPage {
+  items: TeamTimesheetRow[];
+  total: number;
+  page: number;
+  pageSize: number;
 }
 
 // dates are plain YYYY-MM-DD strings handled in UTC, so the browser's timezone never shifts a day
