@@ -333,6 +333,7 @@ model RegularizationRequest {
   date         DateTime             @db.Date
   clockIn      DateTime
   clockOut     DateTime
+  entries      Json?
   reason       String
   status       RegularizationStatus @default(PENDING)
   reviewedById String?

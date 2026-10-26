@@ -16,6 +16,7 @@ import {
   Search,
   X,
 } from "lucide-react";
+import SideDrawer from "@/components/common/SideDrawer";
 import {
   type ApplyLeaveInput,
   type LeaveBalance,
@@ -1375,38 +1376,30 @@ export default function LeavePage() {
       </section>
 
       {/* DRAWER: Request Leave Slide-over */}
-      {applyModalOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="request-leave-drawer-title"
-          className="fixed inset-0 z-50 overflow-hidden"
-        >
-          {/* Backdrop */}
-          <div
-            className="fixed inset-0 bg-black/60 backdrop-blur-xs transition-opacity"
-            onClick={() => setApplyModalOpen(false)}
-          />
-
-          <div className="fixed inset-y-0 right-0 flex max-w-full pl-10">
-            <div className="relative flex w-screen max-w-[450px] flex-col border-l border-border bg-background text-foreground shadow-2xl">
-              {/* Drawer Header */}
-              <div className="flex h-14 items-center justify-between border-b border-border px-6">
-                <h3 id="request-leave-drawer-title" className="text-base font-semibold text-foreground">
-                  Request Leave
-                </h3>
-                <button
-                  type="button"
-                  aria-label="Close drawer"
-                  onClick={() => setApplyModalOpen(false)}
-                  className="rounded p-1 text-muted-foreground transition-colors hover:text-foreground"
-                >
-                  <X className="size-5" />
-                </button>
-              </div>
-
-              {/* Drawer Body (Scrollable) */}
-              <div className="flex-1 overflow-y-auto px-6 py-5 space-y-5">
+      <SideDrawer
+        open={applyModalOpen}
+        title="Request Leave"
+        onClose={() => setApplyModalOpen(false)}
+        footer={
+          <>
+            <button
+              type="button"
+              onClick={() => setApplyModalOpen(false)}
+              className="rounded-md px-4 py-2 text-xs font-semibold text-foreground/80 transition-colors hover:text-foreground"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={() => handleApplyLeaveSubmit()}
+              disabled={applyLeaveMutation.isPending || applySuccess}
+              className="rounded-md bg-[#b89eff] px-5 py-2 text-xs font-semibold text-[#1e143b] shadow transition-all hover:bg-[#c9b3ff] active:scale-[0.98] disabled:opacity-50"
+            >
+              {applyLeaveMutation.isPending ? "Requesting..." : "Request"}
+            </button>
+          </>
+        }
+      >
                 {applyError && (
                   <div role="alert" className="rounded-md border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-300">
                     {applyError}
@@ -1540,30 +1533,7 @@ export default function LeavePage() {
                     </div>
                   </>
                 )}
-              </div>
-
-              {/* Drawer Footer */}
-              <div className="flex h-16 shrink-0 items-center justify-end gap-3 border-t border-border bg-background px-6">
-                <button
-                  type="button"
-                  onClick={() => setApplyModalOpen(false)}
-                  className="rounded-md px-4 py-2 text-xs font-semibold text-foreground/80 transition-colors hover:text-foreground"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleApplyLeaveSubmit()}
-                  disabled={applyLeaveMutation.isPending || applySuccess}
-                  className="rounded-md bg-[#b89eff] px-5 py-2 text-xs font-semibold text-[#1e143b] shadow transition-all hover:bg-[#c9b3ff] active:scale-[0.98] disabled:opacity-50"
-                >
-                  {applyLeaveMutation.isPending ? "Requesting..." : "Request"}
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      </SideDrawer>
 
       {/* MODAL 2: View Details Modal */}
       {viewDetailsItem && (
