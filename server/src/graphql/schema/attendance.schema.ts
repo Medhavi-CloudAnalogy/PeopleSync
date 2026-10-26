@@ -55,6 +55,7 @@ export const attendanceTypeDefs = `#graphql
     date: String!
     clockIn: String!
     clockOut: String!
+    entries: [RegularizationEntry!]!
     reason: String!
     status: RegularizationStatus!
     reviewNote: String
@@ -64,6 +65,17 @@ export const attendanceTypeDefs = `#graphql
     reviewedBy: EmployeeRef
   }
 
+  type RegularizationEntry {
+    clockIn: String!
+    clockOut: String!
+  }
+
+  type RegularizationBalance {
+    limit: Int!
+    used: Int!
+    remaining: Int!
+  }
+
   type RegularizationPage {
     items: [RegularizationRequest!]!
     total: Int!
@@ -71,10 +83,14 @@ export const attendanceTypeDefs = `#graphql
     pageSize: Int!
   }
 
-  input RegularizationInput {
-    date: String! # YYYY-MM-DD
+  input RegularizationEntryInput {
     clockIn: String! # ISO datetime with offset, e.g. 2026-10-05T09:30:00+05:30
     clockOut: String!
+  }
+
+  input RegularizationInput {
+    date: String! # YYYY-MM-DD
+    entries: [RegularizationEntryInput!]!
     reason: String!
   }
 
@@ -121,6 +137,7 @@ export const attendanceTypeDefs = `#graphql
     attendanceStats(period: StatsPeriod!, from: String, to: String): AttendanceStats!
     shifts: [Shift!]!
     myRegularizations(page: Int, pageSize: Int, status: RegularizationStatus): RegularizationPage!
+    myRegularizationBalance: RegularizationBalance!
     regularizationQueue(page: Int, pageSize: Int, status: RegularizationStatus): RegularizationPage!
   }
 

@@ -104,11 +104,21 @@ const applyArgs = z.object({
 const empRef = { select: { id: true, employeeCode: true, firstName: true, lastName: true } } as const;
 const requestInclude = {
   leaveType: true,
-  employee: empRef,
+  employee: {
+    select: {
+      ...empRef.select,
+      manager: { select: empRef.select },
+    },
+  },
   reviewedBy: empRef,
 } satisfies Prisma.LeaveRequestInclude;
+const rejectedByManager: Prisma.LeaveRequestWhereInput = {
+  status: "REJECTED",
+  reviewedBy: { is: { user: { is: { role: "MANAGER" } } } },
+};
 
 type RequestRow = Prisma.LeaveRequestGetPayload<{ include: typeof requestInclude }>;
+type EmployeeRef = Prisma.EmployeeGetPayload<{ select: typeof empRef.select }>;
 type Db = Prisma.TransactionClient;
 
 const toTypeDTO = (t: Prisma.LeaveTypeGetPayload<object>) => ({
@@ -117,7 +127,11 @@ const toTypeDTO = (t: Prisma.LeaveTypeGetPayload<object>) => ({
   maxCarryForward: t.maxCarryForward == null ? null : Number(t.maxCarryForward),
 });
 
-const toRequestDTO = (r: RequestRow, hideReason = false) => ({
+const toRequestDTO = (
+  r: RequestRow,
+  hideReason = false,
+  reviewerFromAudit: EmployeeRef | null = null,
+) => ({
   id: r.id,
   leaveType: toTypeDTO(r.leaveType),
   fromDate: r.fromDate.toISOString().slice(0, 10),
@@ -129,8 +143,14 @@ const toRequestDTO = (r: RequestRow, hideReason = false) => ({
   reviewNote: r.reviewNote,
   reviewedAt: r.reviewedAt ? r.reviewedAt.toISOString() : null,
   createdAt: r.createdAt.toISOString(),
-  employee: r.employee,
-  reviewedBy: r.reviewedBy,
+  employee: {
+    id: r.employee.id,
+    employeeCode: r.employee.employeeCode,
+    firstName: r.employee.firstName,
+    lastName: r.employee.lastName,
+  },
+  reviewedBy: r.reviewedBy ?? reviewerFromAudit ??
+    (r.status === "APPROVED" || r.status === "REJECTED" ? r.employee.manager : null),
   cancelledAt: r.cancelledAt ? r.cancelledAt.toISOString() : null,
   cancelReason: r.cancelReason,
 });
@@ -225,7 +245,35 @@ async function requestPage(
     }),
     ctx.prisma.leaveRequest.count({ where: filteredWhere }),
   ]);
-  return { items: rows.map((r) => toRequestDTO(r)), total, page, pageSize };
+  const rowsMissingReviewer = rows.filter(
+    (row) => !row.reviewedBy && (row.status === "APPROVED" || row.status === "REJECTED"),
+  );
+  const audits = rowsMissingReviewer.length
+    ? await ctx.prisma.auditLog.findMany({
+      where: {
+        entity: "LeaveRequest",
+        entityId: { in: rowsMissingReviewer.map((row) => row.id) },
+        action: { in: ["leave.approve", "leave.reject"] },
+      },
+      select: {
+        entityId: true,
+        actor: { select: { employee: { select: empRef.select } } },
+      },
+      orderBy: { createdAt: "desc" },
+    })
+    : [];
+  const reviewerByRequest = new Map<string, EmployeeRef>();
+  for (const audit of audits) {
+    if (audit.entityId && audit.actor?.employee && !reviewerByRequest.has(audit.entityId)) {
+      reviewerByRequest.set(audit.entityId, audit.actor.employee);
+    }
+  }
+  return {
+    items: rows.map((row) => toRequestDTO(row, false, reviewerByRequest.get(row.id) ?? null)),
+    total,
+    page,
+    pageSize,
+  };
 }
 
 export const leaveResolvers = {
@@ -238,6 +286,16 @@ export const leaveResolvers = {
         orderBy: { name: "asc" },
       });
       return rows.map(toTypeDTO);
+    },
+
+    myLeaveGender: async (_: unknown, __: unknown, ctx: GraphQLContext) => {
+      requireAuth(ctx);
+      const employeeId = await requireViewerEmployeeId(ctx);
+      const employee = await ctx.prisma.employee.findUnique({
+        where: { id: employeeId },
+        select: { gender: true },
+      });
+      return employee?.gender ?? null;
     },
 
     myLeaveBalances: async (_: unknown, args: unknown, ctx: GraphQLContext) => {
@@ -277,18 +335,28 @@ export const leaveResolvers = {
 
     pendingLeaveApprovals: async (_: unknown, args: unknown, ctx: GraphQLContext) => {
       const user = requireAuth(ctx);
-      const where: Prisma.LeaveRequestWhereInput = { status: "PENDING" };
-      if (!PRIVILEGED.includes(user.role)) {
-        where.employee = { managerId: await requireViewerEmployeeId(ctx) };
-      }
+      const where: Prisma.LeaveRequestWhereInput = PRIVILEGED.includes(user.role)
+        ? { OR: [{ status: "PENDING" }, rejectedByManager] }
+        : {
+          status: "PENDING",
+          employee: { managerId: await requireViewerEmployeeId(ctx) },
+        };
       return requestPage(ctx, where, args);
     },
 
     leaveQueue: async (_: unknown, args: unknown, ctx: GraphQLContext) => {
       const user = requireAuth(ctx);
       const { status } = parseInput(statusFilter, args);
-      const where: Prisma.LeaveRequestWhereInput = { status: status ?? "PENDING" };
-      if (!PRIVILEGED.includes(user.role)) {
+      const privileged = PRIVILEGED.includes(user.role);
+      const where: Prisma.LeaveRequestWhereInput = status
+        ? { status }
+        : privileged
+          ? { OR: [{ status: "PENDING" }, rejectedByManager] }
+          : {
+            status: "PENDING",
+            employee: { managerId: await requireViewerEmployeeId(ctx) },
+          };
+      if (status && !privileged) {
         where.employee = { managerId: await requireViewerEmployeeId(ctx) }; // direct reports only
       }
       return requestPage(ctx, where, args);
@@ -633,15 +701,22 @@ export const leaveResolvers = {
       const row = await ctx.prisma.$transaction(async (tx) => {
         const req = await tx.leaveRequest.findUnique({
           where: { id },
-          include: { employee: { select: { managerId: true } } },
+          include: {
+            employee: { select: { managerId: true } },
+            reviewedBy: { select: { user: { select: { role: true } } } },
+          },
         });
         if (!req) throw fail("Leave request not found", "NOT_FOUND");
         if (req.employeeId === reviewerId) throw fail("You cannot review your own request", "FORBIDDEN");
         if (!privileged && req.employee.managerId !== reviewerId) throw fail("Forbidden", "FORBIDDEN");
+        const isManagerRejection = req.status === "REJECTED" && req.reviewedBy?.user.role === "MANAGER";
+        if (req.status !== "PENDING" && !(privileged && isManagerRejection)) {
+          throw fail("Request is not available for review", "BAD_USER_INPUT");
+        }
 
-        // guarded flip: only one reviewer can move it out of PENDING
+        // Guard against concurrent reviews while allowing HR to override a manager rejection.
         const flipped = await tx.leaveRequest.updateMany({
-          where: { id, status: "PENDING" },
+          where: { id, status: req.status, reviewedById: req.reviewedById },
           data: {
             status: shouldApprove ? "APPROVED" : "REJECTED",
             reviewedById: reviewerId,
@@ -649,7 +724,7 @@ export const leaveResolvers = {
             reviewedAt: new Date(),
           },
         });
-        if (flipped.count !== 1) throw fail("Request is not pending", "BAD_USER_INPUT");
+        if (flipped.count !== 1) throw fail("Request is no longer available for review", "BAD_USER_INPUT");
 
         if (shouldApprove) {
           await tx.leaveBalance.update({
@@ -677,7 +752,7 @@ export const leaveResolvers = {
           action: shouldApprove ? "leave.approve" : "leave.reject",
           entity: "LeaveRequest",
           entityId: id,
-          changes: { note: note ?? null },
+          changes: { previousStatus: req.status, note: note ?? null },
         });
         return tx.leaveRequest.findUniqueOrThrow({ where: { id }, include: requestInclude });
       });

@@ -136,6 +136,7 @@ export const leaveTypeDefs = `#graphql
 
   extend type Query {
     leaveTypes(includeInactive: Boolean): [LeaveType!]!
+    myLeaveGender: Gender
     myLeaveBalances(year: Int): [LeaveBalance!]!
     employeeLeaveBalances(employeeId: ID!, year: Int): [LeaveBalance!]!
     myLeaveRequests(page: Int, pageSize: Int, search: String, status: LeaveStatus, year: Int): LeaveRequestList!

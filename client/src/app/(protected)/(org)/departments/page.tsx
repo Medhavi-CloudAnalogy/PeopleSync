@@ -9,7 +9,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import RoleGate from "@/components/auth/RoleGate";
 import Pagination from "@/components/common/Pagination";
 import PageHeader from "@/components/common/PageHeader";
-import { useCreateDepartment, useDepartments } from "@/hooks/organization/useDepartments";
+import { useCreateDepartment, useDepartments, useUpdateDepartment } from "@/hooks/organization/useDepartments";
 
 // Keep department management consistent with the shared organization workspace layout.
 export default function DepartmentsPage() {
@@ -18,20 +18,38 @@ export default function DepartmentsPage() {
   const [search, setSearch] = useState("");
   const list = useDepartments({ page, pageSize, search: search || undefined });
   const options = useDepartments({ pageSize: 100 }); // parent dropdown and parent-name lookup
-  const create = useCreateDepartment();
+  const createMutation = useCreateDepartment();
+  const updateMutation = useUpdateDepartment();
 
   const [open, setOpen] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [parentId, setParentId] = useState("");
+  const create = editingId ? updateMutation : createMutation;
 
   const nameById = new Map(options.data?.items.map((d) => [d.id, d.name]));
 
+  function reset() {
+    setName("");
+    setParentId("");
+    setEditingId(null);
+    createMutation.reset();
+    updateMutation.reset();
+  }
+
+  function openEdit(d: { id: string; name: string; parentId: string | null }) {
+    reset();
+    setEditingId(d.id);
+    setName(d.name);
+    setParentId(d.parentId ?? "");
+    setOpen(true);
+  }
+
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    create.mutate(
-      { name: name.trim(), parentId: parentId || undefined },
-      { onSuccess: () => { setOpen(false); setName(""); setParentId(""); } }
-    );
+    const onSuccess = () => { setOpen(false); reset(); };
+    if (editingId) updateMutation.mutate({ id: editingId, name: name.trim() }, { onSuccess });
+    else createMutation.mutate({ name: name.trim(), parentId: parentId || undefined }, { onSuccess });
   }
 
   return (
@@ -46,13 +64,13 @@ export default function DepartmentsPage() {
             onChange={(e) => { setSearch(e.target.value); setPage(1); }}
           />
           <RoleGate allow={["SUPER_ADMIN", "ADMIN", "HR"]}>
-            <Dialog open={open} onOpenChange={(v) => { setOpen(v); create.reset(); }}>
+            <Dialog open={open} onOpenChange={(v) => { setOpen(v); reset(); }}>
               <DialogTrigger asChild>
                 <Button>Add department</Button>
               </DialogTrigger>
               <DialogContent>
                 <DialogHeader>
-                  <DialogTitle>New department</DialogTitle>
+                  <DialogTitle>{editingId ? "Edit department" : "New department"}</DialogTitle>
                 </DialogHeader>
                 <form onSubmit={handleSubmit} className="space-y-4">
                   <div className="space-y-2">
@@ -64,6 +82,7 @@ export default function DepartmentsPage() {
                     <select
                       id="parent"
                       value={parentId}
+                      disabled={!!editingId}
                       onChange={(e) => setParentId(e.target.value)}
                       className="h-9 w-full rounded-md border bg-transparent px-3 text-sm"
                     >
@@ -75,7 +94,7 @@ export default function DepartmentsPage() {
                   </div>
                   {create.isError && <p className="text-sm text-red-600">{(create.error as Error).message}</p>}
                   <Button type="submit" className="w-full" disabled={create.isPending}>
-                    {create.isPending ? "Saving..." : "Create"}
+                    {create.isPending ? "Saving..." : editingId ? "Save changes" : "Create"}
                   </Button>
                 </form>
               </DialogContent>
@@ -93,18 +112,24 @@ export default function DepartmentsPage() {
               <TableRow>
                 <TableHead>Name</TableHead>
                 <TableHead>Parent</TableHead>
+                <RoleGate allow={["SUPER_ADMIN", "ADMIN", "HR"]}><TableHead className="w-24 text-right">Actions</TableHead></RoleGate>
               </TableRow>
             </TableHeader>
             <TableBody>
               {list.data.items.length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={2} className="text-center text-muted-foreground">No departments found.</TableCell>
+                  <TableCell colSpan={3} className="text-center text-muted-foreground">No departments found.</TableCell>
                 </TableRow>
               )}
               {list.data.items.map((d) => (
                 <TableRow key={d.id}>
                   <TableCell>{d.name}</TableCell>
                   <TableCell>{d.parentId ? nameById.get(d.parentId) ?? "-" : "-"}</TableCell>
+                  <RoleGate allow={["SUPER_ADMIN", "ADMIN", "HR"]}>
+                    <TableCell className="text-right">
+                      <Button variant="outline" size="sm" onClick={() => openEdit(d)}>Edit</Button>
+                    </TableCell>
+                  </RoleGate>
                 </TableRow>
               ))}
             </TableBody>

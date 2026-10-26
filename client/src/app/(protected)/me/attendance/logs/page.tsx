@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import {
+  ArrowDownLeft,
+  ArrowUpRight,
   CalendarDays,
   Check,
   ChevronDown,
@@ -12,7 +14,9 @@ import {
   FileText,
   Info,
   MapPin,
+  Pencil,
 } from "lucide-react";
+import RegularizeDialog, { type RegularizeTarget } from "@/components/attendance/RegularizeDialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -30,6 +34,12 @@ import {
 import { companyToday, formatMinutes, formatTime } from "@/lib/attendance";
 
 type Period = "LAST_WEEK" | "LAST_MONTH" | "LAST_30_DAYS" | "THIS_MONTH" | "CUSTOM_RANGE";
+
+function clockLabel(hhmm: string) {
+  const [h, m] = hhmm.split(":").map(Number);
+  if (Number.isNaN(h) || Number.isNaN(m)) return hhmm;
+  return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
+}
 
 function shiftDate(date: string, days: number) {
   const value = new Date(`${date}T00:00:00.000Z`);
@@ -186,6 +196,18 @@ export default function AttendanceLogsPage() {
   const [statsPeriod, setStatsPeriod] = useState<Period>("LAST_WEEK");
   const [statsCustomRange, setStatsCustomRange] = useState(() => periodRange("LAST_30_DAYS", today));
   const [logPeriod, setLogPeriod] = useState<Period>("LAST_30_DAYS");
+  const [openDate, setOpenDate] = useState<string | null>(null);
+  const [regularizeTarget, setRegularizeTarget] = useState<RegularizeTarget | null>(null);
+
+  // Close the open details popup when clicking anywhere outside it.
+  useEffect(() => {
+    if (!openDate) return;
+    const close = (e: PointerEvent) => {
+      if (!(e.target as Element).closest("[data-log-details]")) setOpenDate(null);
+    };
+    document.addEventListener("pointerdown", close);
+    return () => document.removeEventListener("pointerdown", close);
+  }, [openDate]);
   const [customRange, setCustomRange] = useState<{ from: string; to: string } | null>(null);
   const range = customRange ?? periodRange(logPeriod, today);
   const { data: log, isLoading, isError, error } = useMyAttendanceLog(range.from, range.to);
@@ -440,7 +462,7 @@ export default function AttendanceLogsPage() {
                 {!isLoading && !isError && log?.map((day, index) => {
                   const attendance = day.attendance;
                   const weeklyOff = day.kind === "WEEKLY_OFF";
-                  const hasData = attendance || day.leave || day.regularizationStatus;
+                  const hasData = attendance || day.leave || day.regularizationStatus || day.date <= today;
                   return (
                     <tr
                       key={day.date}
@@ -471,28 +493,63 @@ export default function AttendanceLogsPage() {
                       <td className="whitespace-nowrap px-4 py-3"><ArrivalLabel attendance={attendance} /></td>
                       <td className="px-4 py-3">
                         {hasData ? (
-                          <details className="group">
-                            <summary className="flex cursor-pointer list-none items-center gap-1 text-muted-foreground hover:text-foreground">
+                          <div className="group relative inline-block" data-log-details data-open={openDate === day.date}>
+                            <button
+                              type="button"
+                              aria-expanded={openDate === day.date}
+                              onClick={() => setOpenDate((d) => (d === day.date ? null : day.date))}
+                              className="flex cursor-pointer items-center gap-1 text-muted-foreground hover:text-foreground"
+                            >
                               <CircleCheck className="size-4 text-emerald-600" />
                               <span className="sr-only">Show log details</span>
-                              <ChevronDown className="size-4 transition-transform group-open:rotate-180" />
-                            </summary>
-                            <div className="absolute z-10 mt-2 max-w-sm rounded-md border bg-popover p-3 text-popover-foreground shadow-lg">
-                              {attendance?.sessions.length ? (
-                                <ul className="space-y-1">
-                                  {attendance.sessions.map((session) => (
-                                    <li key={session.id} className="flex items-center justify-between gap-4 text-xs">
-                                      <span>{formatTime(session.clockIn)} – {session.clockOut ? formatTime(session.clockOut) : "In progress"}</span>
-                                      <span className="text-muted-foreground">{session.source.replaceAll("_", " ")}</span>
-                                    </li>
-                                  ))}
-                                </ul>
-                              ) : null}
-                              {day.regularizationStatus && (
-                                <p className="mt-2 text-xs">Regularization: {day.regularizationStatus.toLowerCase()}</p>
-                              )}
+                              <ChevronDown className={`size-4 transition-transform ${openDate === day.date ? "rotate-180" : ""}`} />
+                            </button>
+                            {openDate === day.date && (
+                            <div className="absolute right-0 top-full z-20 mt-2 w-60 max-w-[calc(100vw-2rem)] overflow-hidden rounded-md border bg-popover text-popover-foreground shadow-lg">
+                              <div className="bg-muted px-4 py-3">
+                                <p className="text-sm font-semibold">
+                                  {attendance?.shift ? "Shift" : "Attendance"}{" "}
+                                  <span className="ml-2 font-normal">({dateLabel(day.date, { day: "numeric", month: "short" })})</span>
+                                </p>
+                                {attendance?.shift && (
+                                  <p className="mt-1 text-sm">{clockLabel(attendance.shift.startTime)} - {clockLabel(attendance.shift.endTime)}</p>
+                                )}
+                              </div>
+                              <div className="space-y-4 px-4 py-3">
+                                <button
+                                  type="button"
+                                  onClick={() => { setRegularizeTarget({ date: day.date, shift: attendance?.shift }); setOpenDate(null); }}
+                                  className="flex items-center gap-2 text-sm font-medium text-sky-600 hover:underline dark:text-[#38bdf8]"
+                                >
+                                  <Pencil className="size-4" />
+                                  Regularize
+                                </button>
+                                {attendance?.sessions.length ? (
+                                  <div>
+                                    <p className="mb-2 text-sm font-semibold">Logs</p>
+                                    <ul className="space-y-2">
+                                      {attendance.sessions.map((session) => (
+                                        <li key={session.id} className="flex items-center justify-between gap-3 text-sm">
+                                          <span className="inline-flex items-center gap-2">
+                                            <ArrowDownLeft className="size-4 text-green-600" />
+                                            {formatTime(session.clockIn)}
+                                          </span>
+                                          <span className="inline-flex items-center gap-2">
+                                            <ArrowUpRight className="size-4 text-red-500" />
+                                            {session.clockOut ? formatTime(session.clockOut) : "In progress"}
+                                          </span>
+                                        </li>
+                                      ))}
+                                    </ul>
+                                  </div>
+                                ) : null}
+                                {day.regularizationStatus && (
+                                  <p className="text-xs text-muted-foreground">Regularization: {day.regularizationStatus.toLowerCase()}</p>
+                                )}
+                              </div>
                             </div>
-                          </details>
+                            )}
+                          </div>
                         ) : <span className="text-muted-foreground">—</span>}
                       </td>
                     </tr>
@@ -503,6 +560,7 @@ export default function AttendanceLogsPage() {
           </div>
         </Card>
       </section>
+      <RegularizeDialog target={regularizeTarget} onClose={() => setRegularizeTarget(null)} />
     </div>
   );
 }

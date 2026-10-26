@@ -9,7 +9,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import RoleGate from "@/components/auth/RoleGate";
 import Pagination from "@/components/common/Pagination";
 import PageHeader from "@/components/common/PageHeader";
-import { useCreateLocation, useLocations } from "@/hooks/organization/useLocations";
+import { useCreateLocation, useLocations, useUpdateLocation } from "@/hooks/organization/useLocations";
 
 const empty = { name: "", address: "", city: "", country: "" };
 
@@ -19,25 +19,42 @@ export default function LocationsPage() {
   const [pageSize, setPageSize] = useState(10);
   const [search, setSearch] = useState("");
   const { data, isLoading, isError } = useLocations({ page, pageSize, search: search || undefined });
-  const create = useCreateLocation();
+  const createMutation = useCreateLocation();
+  const updateMutation = useUpdateLocation();
 
   const [open, setOpen] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState(empty);
+  const create = editingId ? updateMutation : createMutation;
 
   const set = (key: keyof typeof empty) => (e: React.ChangeEvent<HTMLInputElement>) =>
     setForm((f) => ({ ...f, [key]: e.target.value }));
 
+  function reset() {
+    setForm(empty);
+    setEditingId(null);
+    createMutation.reset();
+    updateMutation.reset();
+  }
+
+  function openEdit(l: { id: string; name: string; address: string | null; city: string | null; country: string | null }) {
+    reset();
+    setEditingId(l.id);
+    setForm({ name: l.name, address: l.address ?? "", city: l.city ?? "", country: l.country ?? "" });
+    setOpen(true);
+  }
+
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    create.mutate(
-      {
-        name: form.name.trim(),
-        address: form.address.trim() || undefined,
-        city: form.city.trim() || undefined,
-        country: form.country.trim() || undefined,
-      },
-      { onSuccess: () => { setOpen(false); setForm(empty); } }
-    );
+    const vars = {
+      name: form.name.trim(),
+      address: form.address.trim() || undefined,
+      city: form.city.trim() || undefined,
+      country: form.country.trim() || undefined,
+    };
+    const onSuccess = () => { setOpen(false); reset(); };
+    if (editingId) updateMutation.mutate({ id: editingId, ...vars }, { onSuccess });
+    else createMutation.mutate(vars, { onSuccess });
   }
 
   return (
@@ -52,13 +69,13 @@ export default function LocationsPage() {
             onChange={(e) => { setSearch(e.target.value); setPage(1); }}
           />
           <RoleGate allow={["SUPER_ADMIN", "ADMIN", "HR"]}>
-            <Dialog open={open} onOpenChange={(v) => { setOpen(v); create.reset(); }}>
+            <Dialog open={open} onOpenChange={(v) => { setOpen(v); reset(); }}>
               <DialogTrigger asChild>
                 <Button>Add location</Button>
               </DialogTrigger>
               <DialogContent>
                 <DialogHeader>
-                  <DialogTitle>New location</DialogTitle>
+                  <DialogTitle>{editingId ? "Edit location" : "New location"}</DialogTitle>
                 </DialogHeader>
                 <form onSubmit={handleSubmit} className="space-y-4">
                   <div className="space-y-2">
@@ -81,7 +98,7 @@ export default function LocationsPage() {
                   </div>
                   {create.isError && <p className="text-sm text-red-600">{(create.error as Error).message}</p>}
                   <Button type="submit" className="w-full" disabled={create.isPending}>
-                    {create.isPending ? "Saving..." : "Create"}
+                    {create.isPending ? "Saving..." : editingId ? "Save changes" : "Create"}
                   </Button>
                 </form>
               </DialogContent>
@@ -100,12 +117,13 @@ export default function LocationsPage() {
                 <TableHead>Name</TableHead>
                 <TableHead>City</TableHead>
                 <TableHead>Country</TableHead>
+                <RoleGate allow={["SUPER_ADMIN", "ADMIN", "HR"]}><TableHead className="w-24 text-right">Actions</TableHead></RoleGate>
               </TableRow>
             </TableHeader>
             <TableBody>
               {data.items.length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={3} className="text-center text-muted-foreground">No locations found.</TableCell>
+                  <TableCell colSpan={4} className="text-center text-muted-foreground">No locations found.</TableCell>
                 </TableRow>
               )}
               {data.items.map((l) => (
@@ -113,6 +131,11 @@ export default function LocationsPage() {
                   <TableCell>{l.name}</TableCell>
                   <TableCell>{l.city ?? "-"}</TableCell>
                   <TableCell>{l.country ?? "-"}</TableCell>
+                  <RoleGate allow={["SUPER_ADMIN", "ADMIN", "HR"]}>
+                    <TableCell className="text-right">
+                      <Button variant="outline" size="sm" onClick={() => openEdit(l)}>Edit</Button>
+                    </TableCell>
+                  </RoleGate>
                 </TableRow>
               ))}
             </TableBody>

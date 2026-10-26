@@ -178,6 +178,15 @@
   }
 }
 
+@keyframes fetchbar {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(300%);
+  }
+}
+
 @keyframes home-rise {
   from {
     opacity: 0;

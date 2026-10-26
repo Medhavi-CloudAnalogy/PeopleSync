@@ -87,5 +87,9 @@ export const organizationTypeDefs = `#graphql
     createDesignation(title: String!, level: Int): Designation!
     createLocation(name: String!, address: String, city: String, country: String): Location!
     createTeam(name: String!, departmentId: ID!): Team!
+    updateDepartment(id: ID!, name: String!): Department!
+    updateDesignation(id: ID!, title: String!, level: Int): Designation!
+    updateLocation(id: ID!, name: String!, address: String, city: String, country: String): Location!
+    updateTeam(id: ID!, name: String!, departmentId: ID!): Team!
   }
 `;

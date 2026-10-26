@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Bell, Check, ChevronRight, LogOut, Menu, Moon, Palette, Search, Settings, Sun, UserRound } from "lucide-react";
+import Link from "next/link";
+import { ADMIN_ROLES } from "@/lib/roles";
+import { Bell, Check, ChevronRight, LogOut, Menu, Moon, Palette, Search, Settings, ShieldCheck, Sun, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { Role } from "@/hooks/auth/useMe";
 
@@ -147,6 +149,17 @@ export default function AppHeader({
                 <p className="truncate text-sm font-medium">{email ?? "PeopleSync account"}</p>
                 <p className="mt-0.5 text-xs capitalize">{role?.toLowerCase() ?? "Workspace"}</p>
               </div>
+              {role && ADMIN_ROLES.includes(role) && (
+                <Link
+                  href="/admin"
+                  role="menuitem"
+                  onClick={() => setProfileMenuOpen(false)}
+                  className="app-profile-item flex w-full items-center gap-3 rounded px-3 py-2.5 text-left text-sm"
+                >
+                  <ShieldCheck className="size-5" />
+                  <span className="flex-1">Admin</span>
+                </Link>
+              )}
               <button type="button" role="menuitem" disabled className="app-profile-item flex w-full items-center gap-3 rounded px-3 py-2.5 text-left text-sm opacity-60">
                 <UserRound className="size-5" />
                 <span className="flex-1">My profile</span>

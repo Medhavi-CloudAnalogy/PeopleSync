@@ -13,6 +13,18 @@ export type Project = {
 };
 export type ProjectPage = { items: Project[]; total: number; page: number; pageSize: number };
 
+export interface AllocatedProject {
+  id: string;
+  code: string;
+  name: string;
+  clientName: string | null;
+  role: "MANAGER" | "MEMBER";
+  startsOn: string | null;
+  endsOn: string | null;
+  tasks: { id: string; code: string; name: string; kind: "BILLABLE" | "NON_BILLABLE" | "LEARNING" }[];
+}
+
+
 const PROJECT = `id code name clientName status startsOn endsOn
   members { id role employee { id employeeCode firstName lastName } }
   tasks { id code name kind isActive }`;
@@ -66,3 +78,17 @@ export const useUpdateProjectTask = () =>
     `mutation($id: ID!, $input: ProjectTaskInput!) { updateProjectTask(id: $id, input: $input) { id } }`);
 export const useSetProjectTaskActive = () =>
   useProjectMutation<{ id: string; isActive: boolean }>(`mutation($id: ID!, $isActive: Boolean!) { setProjectTaskActive(id: $id, isActive: $isActive) { id } }`);
+
+
+// feeds the Add Time Entry picker and the Projects Allocated tab; `search` matches name, code and client
+export const useAllocatedProjects = (search?: string) =>
+  useQuery({
+    queryKey: ["projects", "allocated", search ?? ""],
+    queryFn: () =>
+      gqlRequest<{ myAllocatedProjects: AllocatedProject[] }>(
+        `query($search: String) { myAllocatedProjects(search: $search) {
+          id code name clientName role startsOn endsOn tasks { id code name kind } } }`,
+        { search },
+      ),
+    select: (d) => d.myAllocatedProjects,
+  });

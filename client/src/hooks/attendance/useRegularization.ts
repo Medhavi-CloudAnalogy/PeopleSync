@@ -4,11 +4,14 @@ import type { EmployeeRef } from "@/hooks/attendance/useAttendance";
 
 export type RegularizationStatus = "PENDING" | "APPROVED" | "REJECTED" | "CANCELLED";
 
+export type RegularizationEntry = { clockIn: string; clockOut: string };
+
 export type RegularizationRequest = {
   id: string;
   date: string;
   clockIn: string;
   clockOut: string;
+  entries: RegularizationEntry[];
   reason: string;
   status: RegularizationStatus;
   reviewNote: string | null;
@@ -20,16 +23,32 @@ export type RegularizationRequest = {
 
 export type RegularizationPage = { items: RegularizationRequest[]; total: number; page: number; pageSize: number };
 
-/** clockIn/clockOut are ISO datetimes with an offset: use companyDateTime() from "@/lib/attendance". */
-export type RegularizationInput = { date: string; clockIn: string; clockOut: string; reason: string };
+/** each entry's clockIn/clockOut are ISO datetimes with an offset: use companyDateTime() from "@/lib/attendance". */
+export type RegularizationInput = { date: string; entries: RegularizationEntry[]; reason: string };
+
+export type RegularizationBalance = { limit: number; used: number; remaining: number };
 
 type ListParams = { page?: number; pageSize?: number; status?: RegularizationStatus };
 
 const FIELDS = `
   id date clockIn clockOut reason status reviewNote reviewedAt createdAt
+  entries { clockIn clockOut }
   employee { id employeeCode firstName lastName }
   reviewedBy { id employeeCode firstName lastName }
 `;
+
+export function useMyRegularizationBalance(enabled = true) {
+  return useQuery({
+    queryKey: ["regularizations", "balance"],
+    enabled,
+    queryFn: async () => {
+      const data = await gqlRequest<{ myRegularizationBalance: RegularizationBalance }>(
+        `query { myRegularizationBalance { limit used remaining } }`
+      );
+      return data.myRegularizationBalance;
+    },
+  });
+}
 
 export function useMyRegularizations(params: ListParams = {}) {
   return useQuery({
@@ -82,7 +101,10 @@ export function useRequestRegularization() {
         }`,
         { input }
       ),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["regularizations"] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["regularizations"] });
+      qc.invalidateQueries({ queryKey: ["attendance", "log"] }); // shows the pending status on that day
+    },
   });
 }
 

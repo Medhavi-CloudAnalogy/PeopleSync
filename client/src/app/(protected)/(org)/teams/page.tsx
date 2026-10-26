@@ -9,7 +9,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import RoleGate from "@/components/auth/RoleGate";
 import Pagination from "@/components/common/Pagination";
 import PageHeader from "@/components/common/PageHeader";
-import { useCreateTeam, useTeams } from "@/hooks/organization/useTeams";
+import { useCreateTeam, useTeams, useUpdateTeam } from "@/hooks/organization/useTeams";
 import { useDepartments } from "@/hooks/organization/useDepartments";
 
 // Keep team management consistent with the shared organization workspace layout.
@@ -25,18 +25,37 @@ export default function TeamsPage() {
     departmentId: departmentFilter || undefined,
   });
   const departments = useDepartments({ pageSize: 100 });
-  const create = useCreateTeam();
+  const createMutation = useCreateTeam();
+  const updateMutation = useUpdateTeam();
 
   const [open, setOpen] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [departmentId, setDepartmentId] = useState("");
+  const create = editingId ? updateMutation : createMutation;
+
+  function reset() {
+    setName("");
+    setDepartmentId("");
+    setEditingId(null);
+    createMutation.reset();
+    updateMutation.reset();
+  }
+
+  function openEdit(t: { id: string; name: string; department: { id: string } }) {
+    reset();
+    setEditingId(t.id);
+    setName(t.name);
+    setDepartmentId(t.department.id);
+    setOpen(true);
+  }
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    create.mutate(
-      { name: name.trim(), departmentId },
-      { onSuccess: () => { setOpen(false); setName(""); setDepartmentId(""); } }
-    );
+    const vars = { name: name.trim(), departmentId };
+    const onSuccess = () => { setOpen(false); reset(); };
+    if (editingId) updateMutation.mutate({ id: editingId, ...vars }, { onSuccess });
+    else createMutation.mutate(vars, { onSuccess });
   }
 
   return (
@@ -62,13 +81,13 @@ export default function TeamsPage() {
             onChange={(e) => { setSearch(e.target.value); setPage(1); }}
           />
           <RoleGate allow={["SUPER_ADMIN", "ADMIN", "HR"]}>
-            <Dialog open={open} onOpenChange={(v) => { setOpen(v); create.reset(); }}>
+            <Dialog open={open} onOpenChange={(v) => { setOpen(v); reset(); }}>
               <DialogTrigger asChild>
                 <Button>Add team</Button>
               </DialogTrigger>
               <DialogContent>
                 <DialogHeader>
-                  <DialogTitle>New team</DialogTitle>
+                  <DialogTitle>{editingId ? "Edit team" : "New team"}</DialogTitle>
                 </DialogHeader>
                 <form onSubmit={handleSubmit} className="space-y-4">
                   <div className="space-y-2">
@@ -92,7 +111,7 @@ export default function TeamsPage() {
                   </div>
                   {create.isError && <p className="text-sm text-red-600">{(create.error as Error).message}</p>}
                   <Button type="submit" className="w-full" disabled={create.isPending}>
-                    {create.isPending ? "Saving..." : "Create"}
+                    {create.isPending ? "Saving..." : editingId ? "Save changes" : "Create"}
                   </Button>
                 </form>
               </DialogContent>
@@ -110,18 +129,24 @@ export default function TeamsPage() {
               <TableRow>
                 <TableHead>Team</TableHead>
                 <TableHead>Department</TableHead>
+                <RoleGate allow={["SUPER_ADMIN", "ADMIN", "HR"]}><TableHead className="w-24 text-right">Actions</TableHead></RoleGate>
               </TableRow>
             </TableHeader>
             <TableBody>
               {data.items.length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={2} className="text-center text-muted-foreground">No teams found.</TableCell>
+                  <TableCell colSpan={3} className="text-center text-muted-foreground">No teams found.</TableCell>
                 </TableRow>
               )}
               {data.items.map((t) => (
                 <TableRow key={t.id}>
                   <TableCell>{t.name}</TableCell>
                   <TableCell>{t.department.name}</TableCell>
+                  <RoleGate allow={["SUPER_ADMIN", "ADMIN", "HR"]}>
+                    <TableCell className="text-right">
+                      <Button variant="outline" size="sm" onClick={() => openEdit(t)}>Edit</Button>
+                    </TableCell>
+                  </RoleGate>
                 </TableRow>
               ))}
             </TableBody>

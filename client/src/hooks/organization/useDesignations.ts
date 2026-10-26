@@ -49,3 +49,17 @@ export function useCreateDesignation() {
         onSuccess: () => qc.invalidateQueries({ queryKey: ["designations"] }),
     });
 }
+
+export function useUpdateDesignation() {
+    const qc = useQueryClient();
+    return useMutation({
+        mutationFn: (vars: { id: string; title: string; level?: number }) =>
+            gqlRequest<{ updateDesignation: Designation }>(
+                `mutation ($id: ID!, $title: String!, $level: Int) {
+          updateDesignation(id: $id, title: $title, level: $level) { id title level isActive }
+        }`,
+                vars
+            ),
+        onSuccess: () => qc.invalidateQueries({ queryKey: ["designations"] }),
+    });
+}

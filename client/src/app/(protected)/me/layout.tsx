@@ -3,12 +3,10 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
+import { ME_TABS } from "@/components/layout/nav-config";
 
-// Tabs only up to Performance tab as requested
 const ME_NAV_TABS = [
-  { label: "ATTENDANCE", href: "/me/attendance/logs" },
-  { label: "TIMESHEET", href: "#/me/timesheet" },
-  { label: "LEAVE", href: "/me/leave" },
+  ...ME_TABS.map((t) => ({ label: t.label.toUpperCase(), href: t.href })),
   { label: "PERFORMANCE", href: "#/me/performance" },
 ];
 
@@ -16,6 +14,7 @@ export default function MeLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const isLeave = pathname.startsWith("/me/leave");
   const isAttendance = pathname.startsWith("/me/attendance");
+  const isTimesheet = pathname.startsWith("/me/timesheet");
 
   return (
     <div className="flex min-h-[calc(100vh-60px)] flex-col bg-background text-foreground">
@@ -26,7 +25,8 @@ export default function MeLayout({ children }: { children: React.ReactNode }) {
             {ME_NAV_TABS.map((tab) => {
               const active =
                 (tab.label === "LEAVE" && isLeave) ||
-                (tab.label === "ATTENDANCE" && isAttendance);
+                (tab.label === "ATTENDANCE" && isAttendance) ||
+                (tab.label === "TIMESHEET" && isTimesheet);
 
               return (
                 <Link

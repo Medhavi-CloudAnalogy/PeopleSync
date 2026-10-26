@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Check,
   ChevronDown,
@@ -16,14 +16,17 @@ import {
   Search,
   X,
 } from "lucide-react";
+import SideDrawer from "@/components/common/SideDrawer";
 import {
   type ApplyLeaveInput,
+  type Gender,
   type LeaveBalance,
   type LeaveRequest,
   type LeaveStatus,
   useApplyLeave,
   useCancelLeave,
   useLeaveTypes,
+  useMyLeaveGender,
   useMyLeaveBalances,
   useMyLeaveRequests,
 } from "@/hooks/leave/useLeave";
@@ -103,7 +106,7 @@ const DEFAULT_LEAVE_CARDS: DefaultCardDef[] = [
     trackColor: "rgba(128,128,128,0.22)",
     isCompOff: false,
     isUnlimited: true,
-    defaultAnnualQuota: "0 day",
+    defaultAnnualQuota: "∞",
     defaultAccrual: "Unlimited",
     showAnnualQuotaOnBottomLeft: true,
   },
@@ -111,6 +114,25 @@ const DEFAULT_LEAVE_CARDS: DefaultCardDef[] = [
 
 function normalizeName(name: string) {
   return name.toLowerCase().replace(/[^a-z0-9]/g, "");
+}
+
+function isOtherLeaveType(name: string) {
+  const normalized = normalizeName(name);
+  return ["bereavement", "birthday", "floater", "maternity", "paternity"].some((keyword) =>
+    normalized.includes(keyword),
+  );
+}
+
+function isGenderEligible(
+  type: { name: string; applicableGender: Gender | null },
+  gender?: Gender | null,
+) {
+  if (!gender) return true;
+  if (type.applicableGender && type.applicableGender !== gender) return false;
+  const normalizedName = normalizeName(type.name);
+  if (gender === "MALE" && normalizedName.includes("maternity")) return false;
+  if (gender === "FEMALE" && normalizedName.includes("paternity")) return false;
+  return true;
 }
 
 // Colors for consumed leave types donut segments
@@ -213,28 +235,28 @@ function getRelativeLeaveStatus(fromDateStr?: string, toDateStr?: string): strin
 // Circular progress donut gauge for balance cards
 function BalanceDonut({
   value,
+  available,
+  consumed,
   label = "Available",
   ringColor = "#a3e635",
   trackColor = "rgba(128,128,128,0.22)",
   isEmpty = false,
-  isUnlimited = false,
   ratio = 0,
 }: {
   value: string;
+  available: string;
+  consumed: string;
   label?: string;
   ringColor?: string;
   trackColor?: string;
   isEmpty?: boolean;
-  isUnlimited?: boolean;
   ratio?: number;
 }) {
   const size = 130;
   const strokeWidth = 14;
   const radius = (size - strokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;
-  const strokeDashoffset = isUnlimited
-    ? circumference * 0.15
-    : circumference * (1 - Math.min(1, Math.max(0, ratio)));
+  const availableRatio = Math.min(1, Math.max(0, ratio));
 
   if (isEmpty) {
     return (
@@ -246,8 +268,13 @@ function BalanceDonut({
 
   return (
     <div className="relative flex h-[140px] items-center justify-center">
-      <svg width={size} height={size} className="-rotate-90">
-        {/* Background track circle */}
+      <svg
+        width={size}
+        height={size}
+        className="-rotate-90"
+        role="img"
+        aria-label={`Available: ${available}; Consumed: ${consumed}`}
+      >
         <circle
           cx={size / 2}
           cy={size / 2}
@@ -255,9 +282,13 @@ function BalanceDonut({
           fill="none"
           stroke={trackColor || "rgba(128,128,128,0.22)"}
           strokeWidth={strokeWidth}
-        />
-        {/* Progress ring */}
-        {(ratio > 0 || isUnlimited) && (
+          strokeDasharray={`${circumference * (1 - availableRatio)} ${circumference}`}
+          strokeDashoffset={-circumference * availableRatio}
+          strokeLinecap="butt"
+        >
+          <title>Consumed: {consumed}</title>
+        </circle>
+        {availableRatio > 0 && (
           <circle
             cx={size / 2}
             cy={size / 2}
@@ -265,10 +296,12 @@ function BalanceDonut({
             fill="none"
             stroke={ringColor}
             strokeWidth={strokeWidth}
-            strokeDasharray={circumference}
-            strokeDashoffset={strokeDashoffset}
-            strokeLinecap="round"
-          />
+            strokeDasharray={`${circumference * availableRatio} ${circumference}`}
+            strokeDashoffset={0}
+            strokeLinecap="butt"
+          >
+            <title>Available: {available}</title>
+          </circle>
         )}
       </svg>
       {/* Center text */}
@@ -322,6 +355,7 @@ export default function LeavePage() {
   // Dynamic GraphQL live queries
   const { data: liveBalances, isLoading: balancesLoading } = useMyLeaveBalances(selectedYear);
   const { data: liveTypes } = useLeaveTypes();
+  const { data: employeeGender } = useMyLeaveGender();
 
   // Fetch paginated history requests
   const { data: liveRequests, isLoading: requestsLoading } = useMyLeaveRequests({
@@ -345,6 +379,8 @@ export default function LeavePage() {
   const [applyTypeId, setApplyTypeId] = useState<string>("");
   const [applyFromDate, setApplyFromDate] = useState<string>("");
   const [applyToDate, setApplyToDate] = useState<string>("");
+  const applyFromDateInputRef = useRef<HTMLInputElement>(null);
+  const applyToDateInputRef = useRef<HTMLInputElement>(null);
   const [applyHalfDay] = useState<"NONE" | "FIRST_HALF" | "SECOND_HALF">("NONE");
   const [applyReason, setApplyReason] = useState<string>("");
   const [applyNotify, setApplyNotify] = useState<string>("");
@@ -354,16 +390,24 @@ export default function LeavePage() {
 
   // Available leave types from live backend
   // Available leave types from live backend (with standard fallback)
+  const eligibleLeaveTypes = useMemo(
+    () => (liveTypes ?? []).filter((type) => isGenderEligible(type, employeeGender)),
+    [liveTypes, employeeGender],
+  );
+  const eligibleBalances = useMemo(
+    () => (liveBalances ?? []).filter((balance) => isGenderEligible(balance.leaveType, employeeGender)),
+    [liveBalances, employeeGender],
+  );
   const availableLeaveTypes = useMemo(() => {
-    if (liveBalances && liveBalances.length > 0) {
-      return liveBalances.map((b) => ({
+    if (eligibleBalances.length > 0) {
+      return eligibleBalances.map((b) => ({
         id: b.leaveType.id,
         name: b.leaveType.name,
         available: b.leaveType.isUnlimited ? "∞ available" : `${b.available} days available`,
       }));
     }
-    if (liveTypes && liveTypes.length > 0) {
-      return liveTypes.map((t) => ({
+    if (eligibleLeaveTypes.length > 0) {
+      return eligibleLeaveTypes.map((t) => ({
         id: t.id,
         name: t.name,
         available: t.isUnlimited ? "∞ available" : `${t.annualQuota} days quota`,
@@ -376,7 +420,7 @@ export default function LeavePage() {
       { id: "marriage", name: "Self Marriage Leave", available: "0 days available" },
       { id: "unpaid", name: "Unpaid Leave", available: "∞ available" },
     ];
-  }, [liveBalances, liveTypes]);
+  }, [eligibleBalances, eligibleLeaveTypes]);
 
   const selectedTypeName = useMemo(() => {
     return availableLeaveTypes.find((t) => t.id === applyTypeId)?.name || "";
@@ -385,6 +429,16 @@ export default function LeavePage() {
   const formatDatePickerDisplay = (dateStr: string) => {
     if (!dateStr) return "Select date";
     return formatDateDisplay(dateStr);
+  };
+
+  const openDatePicker = (input: HTMLInputElement | null) => {
+    if (!input) return;
+    if (typeof input.showPicker === "function") {
+      input.showPicker();
+    } else {
+      input.focus();
+      input.click();
+    }
   };
 
   const calculateDaysCount = () => {
@@ -415,8 +469,8 @@ export default function LeavePage() {
   // When data exists, renders the circular gauge graph
   const displayCards = useMemo(() => {
     const liveMap = new Map<string, LeaveBalance>();
-    if (liveBalances && liveBalances.length > 0) {
-      for (const b of liveBalances) {
+    if (eligibleBalances.length > 0) {
+      for (const b of eligibleBalances) {
         liveMap.set(normalizeName(b.leaveType.name), b);
       }
     }
@@ -429,18 +483,18 @@ export default function LeavePage() {
         liveMap.get(norm) ||
         (norm.includes("compoff")
           ? Array.from(liveMap.values()).find((b) =>
-              normalizeName(b.leaveType.name).includes("compoff")
-            )
+            normalizeName(b.leaveType.name).includes("compoff")
+          )
           : undefined);
 
-      const liveType = liveTypes?.find((t) => normalizeName(t.name) === norm);
+      const liveType = eligibleLeaveTypes.find((t) => normalizeName(t.name) === norm);
 
       if (live) {
         matchedLiveIds.add(live.id);
         const isUnlimited = live.leaveType.isUnlimited || def.isUnlimited;
-        const hasData = live.available > 0 || live.used > 0;
+        const hasData = def.isUnlimited || live.available > 0 || live.used > 0;
         const availableStr = isUnlimited
-          ? hasData ? "∞" : "0 day"
+          ? "∞"
           : `${live.available} day${live.available === 1 ? "" : "s"}`;
         const availableValue = isUnlimited
           ? "∞ Days"
@@ -451,13 +505,12 @@ export default function LeavePage() {
             ? undefined
             : `${live.accruedSoFar} day${live.accruedSoFar === 1 ? "" : "s"}`;
         const quotaStr = isUnlimited
-          ? "0 day"
+          ? "∞"
           : `${live.annualQuota} day${live.annualQuota === 1 ? "" : "s"}`;
+        const totalBalanceDays = live.available + live.used;
         const ratio = isUnlimited
-          ? hasData ? 0.8 : 0
-          : live.annualQuota > 0
-          ? live.available / live.annualQuota
-          : live.available > 0 ? 1 : 0;
+          ? live.used > 0 ? 0.8 : 1
+          : totalBalanceDays > 0 ? live.available / totalBalanceDays : 1;
 
         return {
           id: live.id,
@@ -480,7 +533,7 @@ export default function LeavePage() {
       // No live balance allocated in DB -> Empty state with "No data to display."
       const quotaStr = liveType
         ? liveType.isUnlimited
-          ? "0 day"
+          ? "∞"
           : `${liveType.annualQuota} day${liveType.annualQuota === 1 ? "" : "s"}`
         : def.defaultAnnualQuota || "0 day";
 
@@ -489,13 +542,13 @@ export default function LeavePage() {
         name: def.name,
         ringColor: def.ringColor,
         trackColor: def.trackColor || "rgba(128,128,128,0.22)",
-        available: "0 day",
-        availableValue: "0 Days",
+        available: def.isUnlimited ? "∞" : "0 day",
+        availableValue: def.isUnlimited ? "∞ Days" : "0 Days",
         consumed: "0 day",
         accruedSoFar: def.isCompOff || def.name === "Unpaid Leave" ? undefined : "0 day",
         annualQuota: quotaStr,
-        ratio: 0,
-        isEmpty: true, // Always show "No data to display." when no data
+        ratio: def.isUnlimited ? 1 : 0,
+        isEmpty: !def.isUnlimited, // Unlimited leave remains available even before first use.
         isUnlimited: !!def.isUnlimited,
         showAnnualQuotaOnBottomLeft: def.showAnnualQuotaOnBottomLeft,
         accrualPolicy: def.defaultAccrual,
@@ -503,9 +556,10 @@ export default function LeavePage() {
     });
 
     // Append any extra live balances not in the default 6
-    if (liveBalances && liveBalances.length > 0) {
-      for (const b of liveBalances) {
+    if (eligibleBalances.length > 0) {
+      for (const b of eligibleBalances) {
         if (!matchedLiveIds.has(b.id)) {
+          if (isOtherLeaveType(b.leaveType.name)) continue;
           const isUnlimited = b.leaveType.isUnlimited;
           const hasData = b.available > 0 || b.used > 0;
           cards.push({
@@ -521,10 +575,10 @@ export default function LeavePage() {
             accruedSoFar: `${b.accruedSoFar} day${b.accruedSoFar === 1 ? "" : "s"}`,
             annualQuota: isUnlimited ? "0 day" : `${b.annualQuota} day${b.annualQuota === 1 ? "" : "s"}`,
             ratio: isUnlimited
-              ? hasData ? 0.8 : 0
-              : b.annualQuota > 0
-              ? b.available / b.annualQuota
-              : b.available > 0 ? 1 : 0,
+              ? b.used > 0 ? 0.8 : 1
+              : b.available + b.used > 0
+                ? b.available / (b.available + b.used)
+                : 1,
             isEmpty: !hasData,
             isUnlimited,
             showAnnualQuotaOnBottomLeft: false,
@@ -535,19 +589,22 @@ export default function LeavePage() {
     }
 
     return cards;
-  }, [liveBalances, liveTypes]);
+  }, [eligibleBalances, eligibleLeaveTypes]);
 
   // Compute other leave types available banner text
   const otherLeaveTypesNames = useMemo(() => {
-    if (liveTypes && liveTypes.length > 0) {
+    if (eligibleLeaveTypes.length > 0) {
       const displayedSet = new Set(displayCards.map((c) => normalizeName(c.name)));
-      const remaining = liveTypes
+      const remaining = eligibleLeaveTypes
         .filter((t) => !displayedSet.has(normalizeName(t.name)))
         .map((t) => t.name);
       if (remaining.length > 0) return remaining.join(", ");
     }
-    return "Bereavement Leave, Birthday Leave, Floater Leave, Paternity Leave";
-  }, [liveTypes, displayCards]);
+    const defaultNames = ["Bereavement Leave", "Birthday Leave", "Floater Leave"];
+    if (employeeGender === "MALE") defaultNames.push("Paternity Leave");
+    if (employeeGender === "FEMALE") defaultNames.push("Maternity Leave");
+    return defaultNames.join(", ");
+  }, [eligibleLeaveTypes, displayCards, employeeGender]);
 
   // 1. Dynamic Weekly Pattern calculation from user's actual requests
   const weeklyStats = useMemo(() => {
@@ -925,11 +982,14 @@ export default function LeavePage() {
                               strokeWidth={17}
                               strokeDasharray={circumference}
                               strokeDashoffset={circumference - dashLength}
+                              className="transition-opacity hover:opacity-75"
                               style={{
                                 transformOrigin: "center",
                                 transform: `rotate(${currentAngle}deg)`,
                               }}
-                            />
+                            >
+                              <title>{`${t.name}: ${t.used} ${t.used === 1 ? "day" : "days"} consumed`}</title>
+                            </circle>
                           );
                         })}
                       </svg>
@@ -1051,11 +1111,12 @@ export default function LeavePage() {
                 <div className="my-2">
                   <BalanceDonut
                     value={card.availableValue}
+                    available={card.available}
+                    consumed={card.consumed}
                     label="Available"
                     ringColor={card.ringColor}
                     trackColor={card.trackColor}
                     isEmpty={card.isEmpty}
-                    isUnlimited={card.isUnlimited}
                     ratio={card.ratio}
                   />
                 </div>
@@ -1230,28 +1291,32 @@ export default function LeavePage() {
                     {/* Status */}
                     <td className="px-4 py-3.5">
                       <span
-                        className={`font-semibold ${
-                          row.status === "APPROVED"
+                        className={`font-semibold ${row.status === "APPROVED"
                             ? "text-emerald-400"
                             : row.status === "CANCELLED"
                               ? "text-foreground/80"
                               : row.status === "REJECTED"
                                 ? "text-rose-400"
                                 : "text-amber-400"
-                        }`}
+                          }`}
                       >
                         {row.status.charAt(0) + row.status.slice(1).toLowerCase()}
                       </span>
                       <p className="text-[11px] text-muted-foreground">
-                        {row.reviewedBy
+                        {(row.status === "APPROVED" || row.status === "REJECTED") && row.reviewedBy
                           ? `by ${row.reviewedBy.firstName} ${row.reviewedBy.lastName}`
-                          : "Pending Review"}
+                          : row.status === "CANCELLED"
+                            ? `by ${row.employee.firstName} ${row.employee.lastName}`
+                            : row.status === "PENDING"
+                              ? "Pending Review"
+                              : ""}
                       </p>
                     </td>
 
                     {/* Requested By */}
                     <td className="px-4 py-3.5 text-foreground">
-                      {row.employee ? `${row.employee.firstName} ${row.employee.lastName}` : "-"}
+                      {row.employee
+                        ? `${row.employee.firstName} ${row.employee.lastName ? row.employee.lastName : ""}`: "-"}
                     </td>
 
                     {/* Action Taken On */}
@@ -1266,7 +1331,11 @@ export default function LeavePage() {
 
                     {/* Rejection / Cancellation Reason */}
                     <td className="px-4 py-3.5 text-muted-foreground">
-                      {row.cancelReason || row.reviewNote || "-"}
+                      {row.status === "REJECTED"
+                        ? row.reviewNote || ""
+                        : row.status === "CANCELLED"
+                          ? row.cancelReason || ""
+                          : ""}
                     </td>
 
                     {/* Actions */}
@@ -1375,195 +1444,188 @@ export default function LeavePage() {
       </section>
 
       {/* DRAWER: Request Leave Slide-over */}
-      {applyModalOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="request-leave-drawer-title"
-          className="fixed inset-0 z-50 overflow-hidden"
-        >
-          {/* Backdrop */}
-          <div
-            className="fixed inset-0 bg-black/60 backdrop-blur-xs transition-opacity"
-            onClick={() => setApplyModalOpen(false)}
-          />
+      <SideDrawer
+        open={applyModalOpen}
+        title="Request Leave"
+        onClose={() => setApplyModalOpen(false)}
+        footer={
+          <>
+            <button
+              type="button"
+              onClick={() => setApplyModalOpen(false)}
+              className="rounded-md px-4 py-2 text-xs font-semibold text-foreground/80 transition-colors hover:text-foreground"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={() => handleApplyLeaveSubmit()}
+              disabled={applyLeaveMutation.isPending || applySuccess}
+              className="rounded-md bg-[#b89eff] px-5 py-2 text-xs font-semibold text-[#1e143b] shadow transition-all hover:bg-[#c9b3ff] active:scale-[0.98] disabled:opacity-50"
+            >
+              {applyLeaveMutation.isPending ? "Requesting..." : "Request"}
+            </button>
+          </>
+        }
+      >
+        {applyError && (
+          <div role="alert" className="rounded-md border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-300">
+            {applyError}
+          </div>
+        )}
 
-          <div className="fixed inset-y-0 right-0 flex max-w-full pl-10">
-            <div className="relative flex w-screen max-w-[450px] flex-col border-l border-border bg-background text-foreground shadow-2xl">
-              {/* Drawer Header */}
-              <div className="flex h-14 items-center justify-between border-b border-border px-6">
-                <h3 id="request-leave-drawer-title" className="text-base font-semibold text-foreground">
-                  Request Leave
-                </h3>
-                <button
-                  type="button"
-                  aria-label="Close drawer"
-                  onClick={() => setApplyModalOpen(false)}
-                  className="rounded p-1 text-muted-foreground transition-colors hover:text-foreground"
-                >
-                  <X className="size-5" />
-                </button>
-              </div>
-
-              {/* Drawer Body (Scrollable) */}
-              <div className="flex-1 overflow-y-auto px-6 py-5 space-y-5">
-                {applyError && (
-                  <div role="alert" className="rounded-md border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-300">
-                    {applyError}
+        {applySuccess ? (
+          <div className="my-12 flex flex-col items-center justify-center text-center">
+            <div className="flex size-12 items-center justify-center rounded-full bg-emerald-500/20 text-emerald-400">
+              <Check className="size-6" />
+            </div>
+            <h4 className="mt-3 text-base font-semibold text-foreground">Leave Requested Successfully</h4>
+            <p className="mt-1 text-xs text-muted-foreground">Your leave application has been submitted for review.</p>
+          </div>
+        ) : (
+          <>
+            {/* Date Range Selection Box */}
+            <div className="relative rounded-lg border border-border bg-card p-4">
+              <div className="flex items-center justify-between">
+                {/* From */}
+                <div className="flex flex-col">
+                  <span className="text-xs font-normal text-muted-foreground">From</span>
+                  <div
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => openDatePicker(applyFromDateInputRef.current)}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault();
+                        openDatePicker(applyFromDateInputRef.current);
+                      }
+                    }}
+                    className="relative mt-1 cursor-pointer"
+                  >
+                    <span className="text-xs sm:text-sm font-semibold text-foreground">
+                      {formatDatePickerDisplay(applyFromDate)}
+                    </span>
+                    <input
+                      ref={applyFromDateInputRef}
+                      type="date"
+                      aria-label="From Date"
+                      value={applyFromDate}
+                      onChange={(e) => setApplyFromDate(e.target.value)}
+                      className="pointer-events-none absolute inset-0 opacity-0"
+                    />
                   </div>
-                )}
+                </div>
 
-                {applySuccess ? (
-                  <div className="my-12 flex flex-col items-center justify-center text-center">
-                    <div className="flex size-12 items-center justify-center rounded-full bg-emerald-500/20 text-emerald-400">
-                      <Check className="size-6" />
-                    </div>
-                    <h4 className="mt-3 text-base font-semibold text-foreground">Leave Requested Successfully</h4>
-                    <p className="mt-1 text-xs text-muted-foreground">Your leave application has been submitted for review.</p>
+                {/* Center Days Pill */}
+                <div className="rounded-full border border-border bg-card px-3.5 py-1 text-xs font-medium text-foreground/80">
+                  {calculateDaysText()}
+                </div>
+
+                {/* To */}
+                <div className="flex flex-col items-end">
+                  <span className="text-xs font-normal text-muted-foreground">To</span>
+                  <div
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => openDatePicker(applyToDateInputRef.current)}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault();
+                        openDatePicker(applyToDateInputRef.current);
+                      }
+                    }}
+                    className="relative mt-1 cursor-pointer"
+                  >
+                    <span className="text-xs sm:text-sm font-semibold text-foreground text-right">
+                      {formatDatePickerDisplay(applyToDate)}
+                    </span>
+                    <input
+                      ref={applyToDateInputRef}
+                      type="date"
+                      aria-label="To Date"
+                      value={applyToDate}
+                      onChange={(e) => setApplyToDate(e.target.value)}
+                      className="pointer-events-none absolute inset-0 opacity-0"
+                    />
                   </div>
-                ) : (
-                  <>
-                    {/* Date Range Selection Box */}
-                    <div className="relative rounded-lg border border-border bg-card p-4">
-                      <div className="flex items-center justify-between">
-                        {/* From */}
-                        <div className="flex flex-col">
-                          <span className="text-xs font-normal text-muted-foreground">From</span>
-                          <div className="relative mt-1">
-                            <span className="text-xs sm:text-sm font-semibold text-foreground">
-                              {formatDatePickerDisplay(applyFromDate)}
-                            </span>
-                            <input
-                              type="date"
-                              aria-label="From Date"
-                              value={applyFromDate}
-                              onChange={(e) => setApplyFromDate(e.target.value)}
-                              className="absolute inset-0 cursor-pointer opacity-0"
-                            />
-                          </div>
-                        </div>
-
-                        {/* Center Days Pill */}
-                        <div className="rounded-full border border-border bg-card px-3.5 py-1 text-xs font-medium text-foreground/80">
-                          {calculateDaysText()}
-                        </div>
-
-                        {/* To */}
-                        <div className="flex flex-col items-end">
-                          <span className="text-xs font-normal text-muted-foreground">To</span>
-                          <div className="relative mt-1">
-                            <span className="text-xs sm:text-sm font-semibold text-foreground text-right">
-                              {formatDatePickerDisplay(applyToDate)}
-                            </span>
-                            <input
-                              type="date"
-                              aria-label="To Date"
-                              value={applyToDate}
-                              onChange={(e) => setApplyToDate(e.target.value)}
-                              className="absolute inset-0 cursor-pointer opacity-0"
-                            />
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Select type of leave you want to apply */}
-                    <div>
-                      <label className="mb-2 block text-xs sm:text-sm font-medium text-foreground">
-                        Select type of leave you want to apply
-                      </label>
-                      <div className="relative">
-                        <button
-                          type="button"
-                          onClick={() => setApplyTypeDropdownOpen(!applyTypeDropdownOpen)}
-                          className="flex w-full items-center justify-between rounded-md border border-border bg-background px-3.5 py-2.5 text-xs sm:text-sm text-foreground/80 transition-colors hover:border-border"
-                        >
-                          <span className={selectedTypeName ? "text-foreground" : "text-muted-foreground"}>
-                            {selectedTypeName || "Select"}
-                          </span>
-                          <ChevronDown className="size-4 text-muted-foreground" />
-                        </button>
-
-                        {applyTypeDropdownOpen && (
-                          <div className="absolute left-0 right-0 top-full z-30 mt-1 max-h-56 overflow-y-auto rounded-md border border-border bg-card py-1 shadow-2xl">
-                            {availableLeaveTypes.length === 0 ? (
-                              <div className="px-3.5 py-2 text-xs text-muted-foreground">
-                                No leave types available
-                              </div>
-                            ) : (
-                              availableLeaveTypes.map((type) => (
-                                <button
-                                  key={type.id}
-                                  type="button"
-                                  onClick={() => {
-                                    setApplyTypeId(type.id);
-                                    setApplyTypeDropdownOpen(false);
-                                  }}
-                                  className="flex w-full items-center justify-between px-3.5 py-2.5 text-left text-xs text-foreground transition-colors hover:bg-muted hover:text-foreground"
-                                >
-                                  <span className="font-medium">{type.name}</span>
-                                  <span className="text-[11px] text-muted-foreground">{type.available}</span>
-                                </button>
-                              ))
-                            )}
-                          </div>
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Note */}
-                    <div>
-                      <label className="mb-2 block text-xs sm:text-sm font-medium text-foreground">
-                        Note
-                      </label>
-                      <textarea
-                        rows={4}
-                        placeholder="Type here"
-                        value={applyReason}
-                        onChange={(e) => setApplyReason(e.target.value)}
-                        className="w-full resize-none rounded-md border border-border bg-background p-3 text-xs sm:text-sm text-foreground placeholder:text-muted-foreground/70 outline-none transition-colors focus:border-[#8b5cf6]"
-                      />
-                    </div>
-
-                    {/* Notify */}
-                    <div>
-                      <label className="mb-2 block text-xs sm:text-sm font-medium text-foreground">
-                        Notify
-                      </label>
-                      <input
-                        type="text"
-                        placeholder="Search employee"
-                        value={applyNotify}
-                        onChange={(e) => setApplyNotify(e.target.value)}
-                        className="w-full rounded-md border border-border bg-background px-3.5 py-2.5 text-xs sm:text-sm text-foreground placeholder:text-muted-foreground/70 outline-none transition-colors focus:border-[#8b5cf6]"
-                      />
-                    </div>
-                  </>
-                )}
-              </div>
-
-              {/* Drawer Footer */}
-              <div className="flex h-16 shrink-0 items-center justify-end gap-3 border-t border-border bg-background px-6">
-                <button
-                  type="button"
-                  onClick={() => setApplyModalOpen(false)}
-                  className="rounded-md px-4 py-2 text-xs font-semibold text-foreground/80 transition-colors hover:text-foreground"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleApplyLeaveSubmit()}
-                  disabled={applyLeaveMutation.isPending || applySuccess}
-                  className="rounded-md bg-[#b89eff] px-5 py-2 text-xs font-semibold text-[#1e143b] shadow transition-all hover:bg-[#c9b3ff] active:scale-[0.98] disabled:opacity-50"
-                >
-                  {applyLeaveMutation.isPending ? "Requesting..." : "Request"}
-                </button>
+                </div>
               </div>
             </div>
-          </div>
-        </div>
-      )}
+
+            {/* Select type of leave you want to apply */}
+            <div>
+              <label className="mb-2 block text-xs sm:text-sm font-medium text-foreground">
+                Select type of leave you want to apply
+              </label>
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setApplyTypeDropdownOpen(!applyTypeDropdownOpen)}
+                  className="flex w-full items-center justify-between rounded-md border border-border bg-background px-3.5 py-2.5 text-xs sm:text-sm text-foreground/80 transition-colors hover:border-border"
+                >
+                  <span className={selectedTypeName ? "text-foreground" : "text-muted-foreground"}>
+                    {selectedTypeName || "Select"}
+                  </span>
+                  <ChevronDown className="size-4 text-muted-foreground" />
+                </button>
+
+                {applyTypeDropdownOpen && (
+                  <div className="absolute left-0 right-0 top-full z-30 mt-1 max-h-56 overflow-y-auto rounded-md border border-border bg-card py-1 shadow-2xl">
+                    {availableLeaveTypes.length === 0 ? (
+                      <div className="px-3.5 py-2 text-xs text-muted-foreground">
+                        No leave types available
+                      </div>
+                    ) : (
+                      availableLeaveTypes.map((type) => (
+                        <button
+                          key={type.id}
+                          type="button"
+                          onClick={() => {
+                            setApplyTypeId(type.id);
+                            setApplyTypeDropdownOpen(false);
+                          }}
+                          className="flex w-full items-center justify-between px-3.5 py-2.5 text-left text-xs text-foreground transition-colors hover:bg-muted hover:text-foreground"
+                        >
+                          <span className="font-medium">{type.name}</span>
+                          <span className="text-[11px] text-muted-foreground">{type.available}</span>
+                        </button>
+                      ))
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Note */}
+            <div>
+              <label className="mb-2 block text-xs sm:text-sm font-medium text-foreground">
+                Note
+              </label>
+              <textarea
+                rows={4}
+                placeholder="Type here"
+                value={applyReason}
+                onChange={(e) => setApplyReason(e.target.value)}
+                className="w-full resize-none rounded-md border border-border bg-background p-3 text-xs sm:text-sm text-foreground placeholder:text-muted-foreground/70 outline-none transition-colors focus:border-[#8b5cf6]"
+              />
+            </div>
+
+            {/* Notify */}
+            <div>
+              <label className="mb-2 block text-xs sm:text-sm font-medium text-foreground">
+                Notify
+              </label>
+              <input
+                type="text"
+                placeholder="Search employee"
+                value={applyNotify}
+                onChange={(e) => setApplyNotify(e.target.value)}
+                className="w-full rounded-md border border-border bg-background px-3.5 py-2.5 text-xs sm:text-sm text-foreground placeholder:text-muted-foreground/70 outline-none transition-colors focus:border-[#8b5cf6]"
+              />
+            </div>
+          </>
+        )}
+      </SideDrawer>
 
       {/* MODAL 2: View Details Modal */}
       {viewDetailsItem && (
@@ -1773,9 +1835,7 @@ export default function LeavePage() {
         const daysText = `${req.days} ${req.days === 1 ? "day" : "days"} of ${req.leaveType?.name || "Earned Leave"}`;
         const reviewerName = req.reviewedBy
           ? `${req.reviewedBy.firstName} ${req.reviewedBy.lastName}`.trim()
-          : req.status === "CANCELLED"
-            ? "Kedar Verma"
-            : "Manager";
+          : "Unknown reviewer";
         const actionDateStr = formatDateTimeDisplay(req.cancelledAt || req.reviewedAt || req.createdAt);
         const commentsForThis = requestComments[req.id] || [];
 
@@ -1892,7 +1952,7 @@ export default function LeavePage() {
                           <div>
                             <div className="flex flex-wrap items-baseline gap-2">
                               <span className="text-xs font-semibold text-foreground">
-                                Cancelled by {reviewerName}
+                                Cancelled by {requesterName}
                               </span>
                               <span className="text-[11px] text-muted-foreground">
                                 {actionDateStr}
@@ -1961,7 +2021,7 @@ export default function LeavePage() {
                           <div>
                             <div className="flex flex-wrap items-baseline gap-2">
                               <span className="text-xs font-semibold text-foreground">
-                                Pending approval from Manager
+                                Awaiting manager or HR review
                               </span>
                               <span className="text-[11px] text-muted-foreground">
                                 Awaiting review

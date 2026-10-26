@@ -1,3 +1,6 @@
+"use client";
+
+import { useIsFetching } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 
 export const PAGE_SIZES = [10, 25, 50];
@@ -15,6 +18,7 @@ export default function Pagination({
   onPage: (page: number) => void;
   onPageSize?: (pageSize: number) => void;
 }) {
+  const fetching = useIsFetching() > 0;
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
   const from = total === 0 ? 0 : (page - 1) * pageSize + 1;
   const to = Math.min(total, page * pageSize);
@@ -45,6 +49,7 @@ export default function Pagination({
         <Button variant="outline" size="sm" disabled={page >= totalPages} onClick={() => onPage(page + 1)}>
           Next
         </Button>
+        {fetching && <span className="text-xs text-muted-foreground">Loading…</span>}
       </div>
     </div>
   );
