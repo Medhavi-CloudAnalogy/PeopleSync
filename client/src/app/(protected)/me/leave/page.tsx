@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Check,
   ChevronDown,
@@ -19,12 +19,14 @@ import {
 import SideDrawer from "@/components/common/SideDrawer";
 import {
   type ApplyLeaveInput,
+  type Gender,
   type LeaveBalance,
   type LeaveRequest,
   type LeaveStatus,
   useApplyLeave,
   useCancelLeave,
   useLeaveTypes,
+  useMyLeaveGender,
   useMyLeaveBalances,
   useMyLeaveRequests,
 } from "@/hooks/leave/useLeave";
@@ -104,7 +106,7 @@ const DEFAULT_LEAVE_CARDS: DefaultCardDef[] = [
     trackColor: "rgba(128,128,128,0.22)",
     isCompOff: false,
     isUnlimited: true,
-    defaultAnnualQuota: "0 day",
+    defaultAnnualQuota: "∞",
     defaultAccrual: "Unlimited",
     showAnnualQuotaOnBottomLeft: true,
   },
@@ -112,6 +114,25 @@ const DEFAULT_LEAVE_CARDS: DefaultCardDef[] = [
 
 function normalizeName(name: string) {
   return name.toLowerCase().replace(/[^a-z0-9]/g, "");
+}
+
+function isOtherLeaveType(name: string) {
+  const normalized = normalizeName(name);
+  return ["bereavement", "birthday", "floater", "maternity", "paternity"].some((keyword) =>
+    normalized.includes(keyword),
+  );
+}
+
+function isGenderEligible(
+  type: { name: string; applicableGender: Gender | null },
+  gender?: Gender | null,
+) {
+  if (!gender) return true;
+  if (type.applicableGender && type.applicableGender !== gender) return false;
+  const normalizedName = normalizeName(type.name);
+  if (gender === "MALE" && normalizedName.includes("maternity")) return false;
+  if (gender === "FEMALE" && normalizedName.includes("paternity")) return false;
+  return true;
 }
 
 // Colors for consumed leave types donut segments
@@ -214,28 +235,28 @@ function getRelativeLeaveStatus(fromDateStr?: string, toDateStr?: string): strin
 // Circular progress donut gauge for balance cards
 function BalanceDonut({
   value,
+  available,
+  consumed,
   label = "Available",
   ringColor = "#a3e635",
   trackColor = "rgba(128,128,128,0.22)",
   isEmpty = false,
-  isUnlimited = false,
   ratio = 0,
 }: {
   value: string;
+  available: string;
+  consumed: string;
   label?: string;
   ringColor?: string;
   trackColor?: string;
   isEmpty?: boolean;
-  isUnlimited?: boolean;
   ratio?: number;
 }) {
   const size = 130;
   const strokeWidth = 14;
   const radius = (size - strokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;
-  const strokeDashoffset = isUnlimited
-    ? circumference * 0.15
-    : circumference * (1 - Math.min(1, Math.max(0, ratio)));
+  const availableRatio = Math.min(1, Math.max(0, ratio));
 
   if (isEmpty) {
     return (
@@ -247,8 +268,13 @@ function BalanceDonut({
 
   return (
     <div className="relative flex h-[140px] items-center justify-center">
-      <svg width={size} height={size} className="-rotate-90">
-        {/* Background track circle */}
+      <svg
+        width={size}
+        height={size}
+        className="-rotate-90"
+        role="img"
+        aria-label={`Available: ${available}; Consumed: ${consumed}`}
+      >
         <circle
           cx={size / 2}
           cy={size / 2}
@@ -256,9 +282,13 @@ function BalanceDonut({
           fill="none"
           stroke={trackColor || "rgba(128,128,128,0.22)"}
           strokeWidth={strokeWidth}
-        />
-        {/* Progress ring */}
-        {(ratio > 0 || isUnlimited) && (
+          strokeDasharray={`${circumference * (1 - availableRatio)} ${circumference}`}
+          strokeDashoffset={-circumference * availableRatio}
+          strokeLinecap="butt"
+        >
+          <title>Consumed: {consumed}</title>
+        </circle>
+        {availableRatio > 0 && (
           <circle
             cx={size / 2}
             cy={size / 2}
@@ -266,10 +296,12 @@ function BalanceDonut({
             fill="none"
             stroke={ringColor}
             strokeWidth={strokeWidth}
-            strokeDasharray={circumference}
-            strokeDashoffset={strokeDashoffset}
-            strokeLinecap="round"
-          />
+            strokeDasharray={`${circumference * availableRatio} ${circumference}`}
+            strokeDashoffset={0}
+            strokeLinecap="butt"
+          >
+            <title>Available: {available}</title>
+          </circle>
         )}
       </svg>
       {/* Center text */}
@@ -323,6 +355,7 @@ export default function LeavePage() {
   // Dynamic GraphQL live queries
   const { data: liveBalances, isLoading: balancesLoading } = useMyLeaveBalances(selectedYear);
   const { data: liveTypes } = useLeaveTypes();
+  const { data: employeeGender } = useMyLeaveGender();
 
   // Fetch paginated history requests
   const { data: liveRequests, isLoading: requestsLoading } = useMyLeaveRequests({
@@ -346,6 +379,8 @@ export default function LeavePage() {
   const [applyTypeId, setApplyTypeId] = useState<string>("");
   const [applyFromDate, setApplyFromDate] = useState<string>("");
   const [applyToDate, setApplyToDate] = useState<string>("");
+  const applyFromDateInputRef = useRef<HTMLInputElement>(null);
+  const applyToDateInputRef = useRef<HTMLInputElement>(null);
   const [applyHalfDay] = useState<"NONE" | "FIRST_HALF" | "SECOND_HALF">("NONE");
   const [applyReason, setApplyReason] = useState<string>("");
   const [applyNotify, setApplyNotify] = useState<string>("");
@@ -355,16 +390,24 @@ export default function LeavePage() {
 
   // Available leave types from live backend
   // Available leave types from live backend (with standard fallback)
+  const eligibleLeaveTypes = useMemo(
+    () => (liveTypes ?? []).filter((type) => isGenderEligible(type, employeeGender)),
+    [liveTypes, employeeGender],
+  );
+  const eligibleBalances = useMemo(
+    () => (liveBalances ?? []).filter((balance) => isGenderEligible(balance.leaveType, employeeGender)),
+    [liveBalances, employeeGender],
+  );
   const availableLeaveTypes = useMemo(() => {
-    if (liveBalances && liveBalances.length > 0) {
-      return liveBalances.map((b) => ({
+    if (eligibleBalances.length > 0) {
+      return eligibleBalances.map((b) => ({
         id: b.leaveType.id,
         name: b.leaveType.name,
         available: b.leaveType.isUnlimited ? "∞ available" : `${b.available} days available`,
       }));
     }
-    if (liveTypes && liveTypes.length > 0) {
-      return liveTypes.map((t) => ({
+    if (eligibleLeaveTypes.length > 0) {
+      return eligibleLeaveTypes.map((t) => ({
         id: t.id,
         name: t.name,
         available: t.isUnlimited ? "∞ available" : `${t.annualQuota} days quota`,
@@ -377,7 +420,7 @@ export default function LeavePage() {
       { id: "marriage", name: "Self Marriage Leave", available: "0 days available" },
       { id: "unpaid", name: "Unpaid Leave", available: "∞ available" },
     ];
-  }, [liveBalances, liveTypes]);
+  }, [eligibleBalances, eligibleLeaveTypes]);
 
   const selectedTypeName = useMemo(() => {
     return availableLeaveTypes.find((t) => t.id === applyTypeId)?.name || "";
@@ -386,6 +429,16 @@ export default function LeavePage() {
   const formatDatePickerDisplay = (dateStr: string) => {
     if (!dateStr) return "Select date";
     return formatDateDisplay(dateStr);
+  };
+
+  const openDatePicker = (input: HTMLInputElement | null) => {
+    if (!input) return;
+    if (typeof input.showPicker === "function") {
+      input.showPicker();
+    } else {
+      input.focus();
+      input.click();
+    }
   };
 
   const calculateDaysCount = () => {
@@ -416,8 +469,8 @@ export default function LeavePage() {
   // When data exists, renders the circular gauge graph
   const displayCards = useMemo(() => {
     const liveMap = new Map<string, LeaveBalance>();
-    if (liveBalances && liveBalances.length > 0) {
-      for (const b of liveBalances) {
+    if (eligibleBalances.length > 0) {
+      for (const b of eligibleBalances) {
         liveMap.set(normalizeName(b.leaveType.name), b);
       }
     }
@@ -434,14 +487,14 @@ export default function LeavePage() {
           )
           : undefined);
 
-      const liveType = liveTypes?.find((t) => normalizeName(t.name) === norm);
+      const liveType = eligibleLeaveTypes.find((t) => normalizeName(t.name) === norm);
 
       if (live) {
         matchedLiveIds.add(live.id);
         const isUnlimited = live.leaveType.isUnlimited || def.isUnlimited;
-        const hasData = live.available > 0 || live.used > 0;
+        const hasData = def.isUnlimited || live.available > 0 || live.used > 0;
         const availableStr = isUnlimited
-          ? hasData ? "∞" : "0 day"
+          ? "∞"
           : `${live.available} day${live.available === 1 ? "" : "s"}`;
         const availableValue = isUnlimited
           ? "∞ Days"
@@ -452,13 +505,12 @@ export default function LeavePage() {
             ? undefined
             : `${live.accruedSoFar} day${live.accruedSoFar === 1 ? "" : "s"}`;
         const quotaStr = isUnlimited
-          ? "0 day"
+          ? "∞"
           : `${live.annualQuota} day${live.annualQuota === 1 ? "" : "s"}`;
+        const totalBalanceDays = live.available + live.used;
         const ratio = isUnlimited
-          ? hasData ? 0.8 : 0
-          : live.annualQuota > 0
-            ? live.available / live.annualQuota
-            : live.available > 0 ? 1 : 0;
+          ? live.used > 0 ? 0.8 : 1
+          : totalBalanceDays > 0 ? live.available / totalBalanceDays : 1;
 
         return {
           id: live.id,
@@ -481,7 +533,7 @@ export default function LeavePage() {
       // No live balance allocated in DB -> Empty state with "No data to display."
       const quotaStr = liveType
         ? liveType.isUnlimited
-          ? "0 day"
+          ? "∞"
           : `${liveType.annualQuota} day${liveType.annualQuota === 1 ? "" : "s"}`
         : def.defaultAnnualQuota || "0 day";
 
@@ -490,13 +542,13 @@ export default function LeavePage() {
         name: def.name,
         ringColor: def.ringColor,
         trackColor: def.trackColor || "rgba(128,128,128,0.22)",
-        available: "0 day",
-        availableValue: "0 Days",
+        available: def.isUnlimited ? "∞" : "0 day",
+        availableValue: def.isUnlimited ? "∞ Days" : "0 Days",
         consumed: "0 day",
         accruedSoFar: def.isCompOff || def.name === "Unpaid Leave" ? undefined : "0 day",
         annualQuota: quotaStr,
-        ratio: 0,
-        isEmpty: true, // Always show "No data to display." when no data
+        ratio: def.isUnlimited ? 1 : 0,
+        isEmpty: !def.isUnlimited, // Unlimited leave remains available even before first use.
         isUnlimited: !!def.isUnlimited,
         showAnnualQuotaOnBottomLeft: def.showAnnualQuotaOnBottomLeft,
         accrualPolicy: def.defaultAccrual,
@@ -504,9 +556,10 @@ export default function LeavePage() {
     });
 
     // Append any extra live balances not in the default 6
-    if (liveBalances && liveBalances.length > 0) {
-      for (const b of liveBalances) {
+    if (eligibleBalances.length > 0) {
+      for (const b of eligibleBalances) {
         if (!matchedLiveIds.has(b.id)) {
+          if (isOtherLeaveType(b.leaveType.name)) continue;
           const isUnlimited = b.leaveType.isUnlimited;
           const hasData = b.available > 0 || b.used > 0;
           cards.push({
@@ -522,10 +575,10 @@ export default function LeavePage() {
             accruedSoFar: `${b.accruedSoFar} day${b.accruedSoFar === 1 ? "" : "s"}`,
             annualQuota: isUnlimited ? "0 day" : `${b.annualQuota} day${b.annualQuota === 1 ? "" : "s"}`,
             ratio: isUnlimited
-              ? hasData ? 0.8 : 0
-              : b.annualQuota > 0
-                ? b.available / b.annualQuota
-                : b.available > 0 ? 1 : 0,
+              ? b.used > 0 ? 0.8 : 1
+              : b.available + b.used > 0
+                ? b.available / (b.available + b.used)
+                : 1,
             isEmpty: !hasData,
             isUnlimited,
             showAnnualQuotaOnBottomLeft: false,
@@ -536,19 +589,22 @@ export default function LeavePage() {
     }
 
     return cards;
-  }, [liveBalances, liveTypes]);
+  }, [eligibleBalances, eligibleLeaveTypes]);
 
   // Compute other leave types available banner text
   const otherLeaveTypesNames = useMemo(() => {
-    if (liveTypes && liveTypes.length > 0) {
+    if (eligibleLeaveTypes.length > 0) {
       const displayedSet = new Set(displayCards.map((c) => normalizeName(c.name)));
-      const remaining = liveTypes
+      const remaining = eligibleLeaveTypes
         .filter((t) => !displayedSet.has(normalizeName(t.name)))
         .map((t) => t.name);
       if (remaining.length > 0) return remaining.join(", ");
     }
-    return "Bereavement Leave, Birthday Leave, Floater Leave, Paternity Leave";
-  }, [liveTypes, displayCards]);
+    const defaultNames = ["Bereavement Leave", "Birthday Leave", "Floater Leave"];
+    if (employeeGender === "MALE") defaultNames.push("Paternity Leave");
+    if (employeeGender === "FEMALE") defaultNames.push("Maternity Leave");
+    return defaultNames.join(", ");
+  }, [eligibleLeaveTypes, displayCards, employeeGender]);
 
   // 1. Dynamic Weekly Pattern calculation from user's actual requests
   const weeklyStats = useMemo(() => {
@@ -926,11 +982,14 @@ export default function LeavePage() {
                               strokeWidth={17}
                               strokeDasharray={circumference}
                               strokeDashoffset={circumference - dashLength}
+                              className="transition-opacity hover:opacity-75"
                               style={{
                                 transformOrigin: "center",
                                 transform: `rotate(${currentAngle}deg)`,
                               }}
-                            />
+                            >
+                              <title>{`${t.name}: ${t.used} ${t.used === 1 ? "day" : "days"} consumed`}</title>
+                            </circle>
                           );
                         })}
                       </svg>
@@ -1052,11 +1111,12 @@ export default function LeavePage() {
                 <div className="my-2">
                   <BalanceDonut
                     value={card.availableValue}
+                    available={card.available}
+                    consumed={card.consumed}
                     label="Available"
                     ringColor={card.ringColor}
                     trackColor={card.trackColor}
                     isEmpty={card.isEmpty}
-                    isUnlimited={card.isUnlimited}
                     ratio={card.ratio}
                   />
                 </div>
@@ -1243,9 +1303,13 @@ export default function LeavePage() {
                         {row.status.charAt(0) + row.status.slice(1).toLowerCase()}
                       </span>
                       <p className="text-[11px] text-muted-foreground">
-                        {row.reviewedBy
+                        {(row.status === "APPROVED" || row.status === "REJECTED") && row.reviewedBy
                           ? `by ${row.reviewedBy.firstName} ${row.reviewedBy.lastName}`
-                          : "Pending Review"}
+                          : row.status === "CANCELLED"
+                            ? `by ${row.employee.firstName} ${row.employee.lastName}`
+                            : row.status === "PENDING"
+                              ? "Pending Review"
+                              : ""}
                       </p>
                     </td>
 
@@ -1267,7 +1331,11 @@ export default function LeavePage() {
 
                     {/* Rejection / Cancellation Reason */}
                     <td className="px-4 py-3.5 text-muted-foreground">
-                      {row.cancelReason || row.reviewNote || "-"}
+                      {row.status === "REJECTED"
+                        ? row.reviewNote || ""
+                        : row.status === "CANCELLED"
+                          ? row.cancelReason || ""
+                          : ""}
                     </td>
 
                     {/* Actions */}
@@ -1422,16 +1490,28 @@ export default function LeavePage() {
                 {/* From */}
                 <div className="flex flex-col">
                   <span className="text-xs font-normal text-muted-foreground">From</span>
-                  <div className="relative mt-1">
+                  <div
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => openDatePicker(applyFromDateInputRef.current)}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault();
+                        openDatePicker(applyFromDateInputRef.current);
+                      }
+                    }}
+                    className="relative mt-1 cursor-pointer"
+                  >
                     <span className="text-xs sm:text-sm font-semibold text-foreground">
                       {formatDatePickerDisplay(applyFromDate)}
                     </span>
                     <input
+                      ref={applyFromDateInputRef}
                       type="date"
                       aria-label="From Date"
                       value={applyFromDate}
                       onChange={(e) => setApplyFromDate(e.target.value)}
-                      className="absolute inset-0 cursor-pointer opacity-0"
+                      className="pointer-events-none absolute inset-0 opacity-0"
                     />
                   </div>
                 </div>
@@ -1444,16 +1524,28 @@ export default function LeavePage() {
                 {/* To */}
                 <div className="flex flex-col items-end">
                   <span className="text-xs font-normal text-muted-foreground">To</span>
-                  <div className="relative mt-1">
+                  <div
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => openDatePicker(applyToDateInputRef.current)}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault();
+                        openDatePicker(applyToDateInputRef.current);
+                      }
+                    }}
+                    className="relative mt-1 cursor-pointer"
+                  >
                     <span className="text-xs sm:text-sm font-semibold text-foreground text-right">
                       {formatDatePickerDisplay(applyToDate)}
                     </span>
                     <input
+                      ref={applyToDateInputRef}
                       type="date"
                       aria-label="To Date"
                       value={applyToDate}
                       onChange={(e) => setApplyToDate(e.target.value)}
-                      className="absolute inset-0 cursor-pointer opacity-0"
+                      className="pointer-events-none absolute inset-0 opacity-0"
                     />
                   </div>
                 </div>

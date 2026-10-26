@@ -2,6 +2,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tansta
 import { gqlRequest } from "@/lib/graphql-client";
 
 export type LeaveStatus = "PENDING" | "APPROVED" | "REJECTED" | "CANCELLED";
+export type Gender = "MALE" | "FEMALE" | "OTHER";
 export type HalfDayPart = "FIRST_HALF" | "SECOND_HALF";
 export type LeaveAccrual = "UPFRONT" | "MONTHLY";
 export type LeaveDecision = "APPROVE" | "REJECT";
@@ -12,6 +13,7 @@ export interface LeaveType {
   name: string;
   code: string;
   description: string | null;
+  applicableGender: Gender | null;
   annualQuota: number;
   isPaid: boolean;
   isUnlimited: boolean;
@@ -93,7 +95,7 @@ export interface MyLeaveRequestsParams extends LeaveListParams {
 }
 
 const LEAVE_TYPE_FIELDS = `
-  id name code description annualQuota isPaid isUnlimited accrual carryForward maxCarryForward
+  id name code description applicableGender annualQuota isPaid isUnlimited accrual carryForward maxCarryForward
   allowHalfDay maxConsecutiveDays minNoticeDays backdatedLimitDays isActive
 `;
 const EMPLOYEE_FIELDS = "id employeeCode firstName lastName";
@@ -119,6 +121,18 @@ export function useLeaveTypes(includeInactive = false) {
         { includeInactive },
       );
       return data.leaveTypes;
+    },
+  });
+}
+
+export function useMyLeaveGender() {
+  return useQuery({
+    queryKey: ["leave", "myGender"],
+    queryFn: async () => {
+      const data = await gqlRequest<{ myLeaveGender: Gender | null }>(
+        "query MyLeaveGender { myLeaveGender }",
+      );
+      return data.myLeaveGender;
     },
   });
 }

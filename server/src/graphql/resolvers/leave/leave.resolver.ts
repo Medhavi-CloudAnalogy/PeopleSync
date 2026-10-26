@@ -288,6 +288,16 @@ export const leaveResolvers = {
       return rows.map(toTypeDTO);
     },
 
+    myLeaveGender: async (_: unknown, __: unknown, ctx: GraphQLContext) => {
+      requireAuth(ctx);
+      const employeeId = await requireViewerEmployeeId(ctx);
+      const employee = await ctx.prisma.employee.findUnique({
+        where: { id: employeeId },
+        select: { gender: true },
+      });
+      return employee?.gender ?? null;
+    },
+
     myLeaveBalances: async (_: unknown, args: unknown, ctx: GraphQLContext) => {
       requireAuth(ctx);
       const employeeId = await requireViewerEmployeeId(ctx);
