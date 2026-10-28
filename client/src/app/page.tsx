@@ -9,6 +9,7 @@ import WhyUs from "@/components/landing/WhyUs";
 import CtaBand from "@/components/landing/CtaBand";
 import Footer from "@/components/landing/Footer";
 import { useAuth } from "@/providers/AuthProvider";
+import { FullPageSkeleton } from "@/components/common/LoadingSkeleton";
 
 export default function Home() {
   const router = useRouter();
@@ -19,7 +20,7 @@ export default function Home() {
   }, [loading, firebaseUser, router]);
 
   if (loading || firebaseUser) {
-    return <div className="flex min-h-dvh items-center justify-center text-sm text-muted-foreground">Loading...</div>;
+    return <FullPageSkeleton />;
   }
 
   return (

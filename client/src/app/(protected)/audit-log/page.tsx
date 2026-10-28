@@ -8,6 +8,8 @@ import PageHeader from "@/components/common/PageHeader";
 import { useAuditLogs } from "@/hooks/audit/useAuditLogs";
 import RoleRoute from "@/components/auth/RoleRoute";
 import { ADMIN_ROLES } from "@/lib/roles";
+import { NativeSelect } from "@/components/ui/native-select";
+import { ListSkeleton } from "@/components/common/LoadingSkeleton";
 
 // Add an entry here whenever a new module starts writing audit rows.
 const ENTITIES = ["Department", "Designation", "Location", "Team",];
@@ -154,17 +156,17 @@ function AuditLogTable() {
     <div className="mx-auto w-full max-w-7xl space-y-5 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
             <PageHeader title="Audit log" description="Review recent administrative changes and activity." />
             <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-                    <select
+                    <NativeSelect
                         aria-label="Filter by entity"
                         value={entity}
                         onChange={(e) => { setEntity(e.target.value); setPage(1); }}
-                        className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/30 sm:w-auto"
+                        className="w-full sm:w-auto"
                     >
                         <option value="">All entities</option>
                         {ENTITIES.map((e) => (
                             <option key={e} value={e}>{e}</option>
                         ))}
-                    </select>
+                    </NativeSelect>
                     <Input
                         placeholder="Search action..."
                         aria-label="Search audit activity"
@@ -174,7 +176,7 @@ function AuditLogTable() {
                     />
             </div>
 
-            {isLoading && <p role="status" className="border-l-2 border-primary py-3 pl-4 text-sm text-muted-foreground">Loading activity...</p>}
+            {isLoading && <ListSkeleton label="Loading activity" />}
             {isError && <p role="alert" className="border-l-2 border-destructive py-3 pl-4 text-sm text-destructive">Could not load the audit log.</p>}
 
             {data && (

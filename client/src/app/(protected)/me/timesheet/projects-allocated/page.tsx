@@ -1,5 +1,6 @@
-import { ProjectsAllocatedPage } from "../_components/TimesheetViews";
+import { ProjectsAllocatedTab } from "@/components/timesheet/ProjectsAllocatedTab";
 
 export default function Page() {
-  return <ProjectsAllocatedPage />;
+  return <ProjectsAllocatedTab />;
 }
+

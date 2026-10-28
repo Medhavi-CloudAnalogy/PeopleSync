@@ -2,6 +2,7 @@ import { z } from "zod";
 import { GraphQLError } from "graphql";
 import type { Prisma, Role } from "@prisma/client";
 import type { GraphQLContext } from "../../context";
+import type { Resolvers, TimesheetStatus } from "../../generated/types";
 import { requireAuth } from "../../../utils/guards";
 import { parseInput, pageInput } from "../../../utils/validation";
 import { writeAudit } from "../../../utils/audit";
@@ -29,12 +30,17 @@ const saveArgs = z.object({
   weekStart: dateStr,
   entries: z
     .array(
-      z.object({
-        taskId: idStr,
-        date: dateStr,
-        minutes: z.number().int().min(0).max(MAX_DAY_MINUTES),
-        comment: z.string().trim().max(2000).nullish(),
-      }),
+      z
+        .object({
+          taskId: idStr,
+          date: dateStr,
+          minutes: z.number().int().min(0).max(MAX_DAY_MINUTES),
+          comment: z.string().trim().max(2000).nullish(),
+        })
+        .refine((e) => e.minutes === 0 || !!e.comment, {
+          message: "A comment is required for every time entry",
+          path: ["comment"],
+        }),
     )
     .min(1)
     .max(100),
@@ -152,7 +158,7 @@ async function entryAccess(db: Db, role: Role, viewerId: string, employeeId: str
   };
 }
 
-function weekStatus(entries: { status: string }[]) {
+function weekStatus(entries: { status: string }[]): TimesheetStatus {
   if (!entries.length) return "EMPTY";
   const s = entries.map((e) => e.status);
   if (s.includes("REJECTED")) return "REJECTED";
@@ -547,7 +553,7 @@ export const timesheetResolvers = {
         .map((w) => ({
           weekStart: iso(w.start),
           weekEnd: iso(w.end),
-          reason: w.draftCount > 0 ? "UNSUBMITTED" : "MISSING",
+          reason: w.draftCount > 0 ? ("UNSUBMITTED" as const) : ("MISSING" as const),
           loggedMinutes: w.billable + w.nonBillable + w.timeOff,
           expectedMinutes: w.expected,
         }))
@@ -587,6 +593,55 @@ export const timesheetResolvers = {
             .sort((a, b) => a.task.code.localeCompare(b.task.code)),
         }))
         .sort((a, b) => a.project.name.localeCompare(b.project.name));
+    },
+
+    // one project's timesheets, grouped by week (the Project Time tab)
+    myProjectTimesheets: async (_: unknown, args: unknown, ctx: GraphQLContext) => {
+      requireAuth(ctx);
+      const employeeId = await requireEmployeeId(ctx);
+      const { projectId } = parseInput(z.object({ projectId: idStr }).passthrough(), args);
+      const { from, to } = parseRange(args, 366);
+      const entries = await ctx.prisma.timesheetEntry.findMany({
+        where: { employeeId, date: { gte: from, lte: to }, task: { projectId }, status: { not: "DRAFT" } },
+        include: entryInclude,
+      });
+      const byWeek = new Map<string, typeof entries>();
+      for (const e of entries) {
+        const key = iso(mondayOf(e.date));
+        byWeek.set(key, [...(byWeek.get(key) ?? []), e]);
+      }
+      const weeks = [...byWeek.entries()]
+        .sort(([a], [b]) => b.localeCompare(a))
+        .map(([weekStart, list]) => {
+          const billable = list.filter((e) => e.task.kind === "BILLABLE").reduce((t, e) => t + e.minutes, 0);
+          const total = list.reduce((t, e) => t + e.minutes, 0);
+          const tasks = new Map<string, { task: (typeof list)[number]["task"]; minutes: number }>();
+          for (const e of list) {
+            const t = tasks.get(e.taskId) ?? { task: e.task, minutes: 0 };
+            t.minutes += e.minutes;
+            tasks.set(e.taskId, t);
+          }
+          const submitted = list.map((e) => e.submittedAt).filter((d): d is Date => !!d);
+          return {
+            weekStart,
+            weekEnd: iso(addDays(toDate(weekStart), 6)),
+            submittedAt: submitted.length ? new Date(Math.max(...submitted.map((d) => d.getTime()))).toISOString() : null,
+            billableMinutes: billable,
+            nonBillableMinutes: total - billable,
+            totalMinutes: total,
+            status: weekStatus(list),
+            tasks: [...tasks.values()]
+              .map((t) => ({ task: toTaskRef(t.task), minutes: t.minutes }))
+              .sort((a, b) => a.task.code.localeCompare(b.task.code)),
+          };
+        });
+      const sum = (k: "billableMinutes" | "nonBillableMinutes" | "totalMinutes") => weeks.reduce((t, w) => t + w[k], 0);
+      return {
+        totalMinutes: sum("totalMinutes"),
+        billableMinutes: sum("billableMinutes"),
+        nonBillableMinutes: sum("nonBillableMinutes"),
+        weeks,
+      };
     },
 
     myTimeSummary: async (_: unknown, args: unknown, ctx: GraphQLContext) => {
@@ -661,7 +716,6 @@ export const timesheetResolvers = {
           }
           const task = taskById.get(e.taskId);
           if (!task) throw fail("You are not allocated to this task, or it is no longer active");
-          if (e.date > today) throw fail("Time can't be logged for a future date");
           const { startsOn, endsOn } = task.project;
           if ((startsOn && e.date < startsOn) || (endsOn && e.date > endsOn)) {
             throw fail(`${iso(e.date)} is outside the project's dates`);
@@ -710,8 +764,15 @@ export const timesheetResolvers = {
       if (only?.some((d) => d < start || d > end)) throw fail("Dates must be within the selected week");
 
       return ctx.prisma.$transaction(async (tx) => {
+        const today = companyDate(new Date(), await companyTz(tx));
+        if (only?.some((d) => d > today)) throw fail("Future days can be saved as draft but not submitted yet");
+        // future-dated drafts stay as drafts until their day arrives
         const pending = await tx.timesheetEntry.findMany({
-          where: { employeeId, status: "DRAFT", date: only ? { in: only } : { gte: start, lte: end } },
+          where: {
+            employeeId,
+            status: "DRAFT",
+            date: only ? { in: only } : { gte: start, lte: end < today ? end : today },
+          },
           select: { id: true, taskId: true },
         });
         if (!pending.length) throw fail("Nothing to submit");
@@ -790,4 +851,4 @@ export const timesheetResolvers = {
       });
     },
   },
-};
+} satisfies Pick<Resolvers, "Query" | "Mutation">;

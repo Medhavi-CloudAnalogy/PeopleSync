@@ -2,6 +2,7 @@
 
 import { useIsFetching } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
+import { NativeSelect } from "@/components/ui/native-select";
 
 export const PAGE_SIZES = [10, 25, 50];
 
@@ -32,14 +33,14 @@ export default function Pagination({
         {onPageSize && (
           <label className="flex items-center gap-2 text-muted-foreground">
             Rows
-            <select
+            <NativeSelect
               aria-label="Rows per page"
               value={pageSize}
               onChange={(e) => onPageSize(Number(e.target.value))}
-              className="h-8 px-2 text-sm"
+              size="sm"
             >
               {PAGE_SIZES.map((n) => <option key={n} value={n}>{n}</option>)}
-            </select>
+            </NativeSelect>
           </label>
         )}
         <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => onPage(page - 1)}>

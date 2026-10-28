@@ -1,4 +1,4 @@
-import { PastDuePage } from "../_components/TimesheetViews";
+import { PastDuePage } from "@/components/timesheet/PastDuePage";
 
 export default function Page() {
   return <PastDuePage />;

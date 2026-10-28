@@ -80,6 +80,23 @@ export const timesheetTypeDefs = `#graphql
   type TaskTime { task: TaskRef!, minutes: Int! }
   type ProjectTime { project: ProjectRef!, totalMinutes: Int!, approvedMinutes: Int!, tasks: [TaskTime!]! }
 
+  type ProjectTimesheetWeek {
+    weekStart: String!
+    weekEnd: String!
+    submittedAt: String
+    billableMinutes: Int!
+    nonBillableMinutes: Int!
+    totalMinutes: Int!
+    status: TimesheetStatus!
+    tasks: [TaskTime!]!
+  }
+  type ProjectTimesheets {
+    totalMinutes: Int!
+    billableMinutes: Int!
+    nonBillableMinutes: Int!
+    weeks: [ProjectTimesheetWeek!]!
+  }
+
   type TimeSummaryWeek {
     weekStart: String!
     expectedMinutes: Int!
@@ -106,6 +123,7 @@ export const timesheetTypeDefs = `#graphql
     myRejectedTimesheets(page: Int, pageSize: Int): RejectedTimesheetPage!
     myPastDueTimesheets: [PastDueWeek!]!
     myProjectTime(from: String!, to: String!): [ProjectTime!]!
+    myProjectTimesheets(projectId: ID!, from: String!, to: String!): ProjectTimesheets!
     myTimeSummary(from: String!, to: String!): TimeSummary!
   }
 

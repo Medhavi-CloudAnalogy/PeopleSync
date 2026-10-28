@@ -1,0 +1,719 @@
+/* eslint-disable */
+/** Internal type. DO NOT USE DIRECTLY. */
+type Exact<T extends { [key: string]: unknown }> = { [K in keyof T]: T[K] };
+/** Internal type. DO NOT USE DIRECTLY. */
+export type Incremental<T> = T | { [P in keyof T]?: P extends ' $fragmentName' | '__typename' ? T[P] : never };
+import type { DocumentTypeDecoration } from '@graphql-typed-document-node/core';
+export type EntryStatus =
+  | 'APPROVED'
+  | 'DRAFT'
+  | 'REJECTED'
+  | 'SUBMITTED';
+
+export type PastDueReason =
+  | 'MISSING'
+  | 'UNSUBMITTED';
+
+export type TaskKind =
+  | 'BILLABLE'
+  | 'LEARNING'
+  | 'NON_BILLABLE';
+
+export type TimesheetAction =
+  | 'APPROVED'
+  | 'REJECTED'
+  | 'SUBMITTED';
+
+export type TimesheetEntryInput = {
+  comment?: string | null | undefined;
+  date: string;
+  minutes: number;
+  taskId: string | number;
+};
+
+export type TimesheetStatus =
+  | 'APPROVED'
+  | 'DRAFT'
+  | 'EMPTY'
+  | 'PARTIALLY_APPROVED'
+  | 'REJECTED'
+  | 'SUBMITTED';
+
+export type TimesheetEntryFieldsFragment = { id: string, date: string, minutes: number, comment: string | null, status: EntryStatus, reviewNote: string | null, reviewedAt: string | null, reviewedBy: { id: string, firstName: string, lastName: string } | null };
+
+export type TaskFieldsFragment = { id: string, code: string, name: string, kind: TaskKind, project: { id: string, code: string, name: string, clientName: string | null } };
+
+export type TimesheetFieldsFragment = { weekStart: string, weekEnd: string, status: TimesheetStatus, days: Array<{ date: string, isWeeklyOff: boolean, minutes: number, timeOffMinutes: number }>, totals: { expectedMinutes: number, loggedMinutes: number, billableMinutes: number, nonBillableMinutes: number, timeOffMinutes: number }, rows: Array<{ canReview: boolean, task: { id: string, code: string, name: string, kind: TaskKind, project: { id: string, code: string, name: string, clientName: string | null } }, entries: Array<{ id: string, date: string, minutes: number, comment: string | null, status: EntryStatus, reviewNote: string | null, reviewedAt: string | null, reviewedBy: { id: string, firstName: string, lastName: string } | null }> }> };
+
+export type MyTimesheetQueryVariables = Exact<{
+  weekStart: string;
+}>;
+
+
+export type MyTimesheetQuery = { myTimesheet: { weekStart: string, weekEnd: string, status: TimesheetStatus, days: Array<{ date: string, isWeeklyOff: boolean, minutes: number, timeOffMinutes: number }>, totals: { expectedMinutes: number, loggedMinutes: number, billableMinutes: number, nonBillableMinutes: number, timeOffMinutes: number }, rows: Array<{ canReview: boolean, task: { id: string, code: string, name: string, kind: TaskKind, project: { id: string, code: string, name: string, clientName: string | null } }, entries: Array<{ id: string, date: string, minutes: number, comment: string | null, status: EntryStatus, reviewNote: string | null, reviewedAt: string | null, reviewedBy: { id: string, firstName: string, lastName: string } | null }> }> } };
+
+export type TeamTimesheetsQueryVariables = Exact<{
+  weekStart: string;
+  page?: number | null | undefined;
+  pageSize?: number | null | undefined;
+  search?: string | null | undefined;
+}>;
+
+
+export type TeamTimesheetsQuery = { teamTimesheets: { total: number, page: number, pageSize: number, items: Array<{ status: TimesheetStatus, loggedMinutes: number, expectedMinutes: number, pendingCount: number, employee: { id: string, employeeCode: string, firstName: string, lastName: string } }> } };
+
+export type EmployeeTimesheetQueryVariables = Exact<{
+  employeeId: string | number;
+  weekStart: string;
+}>;
+
+
+export type EmployeeTimesheetQuery = { employeeTimesheet: { weekStart: string, weekEnd: string, status: TimesheetStatus, days: Array<{ date: string, isWeeklyOff: boolean, minutes: number, timeOffMinutes: number }>, totals: { expectedMinutes: number, loggedMinutes: number, billableMinutes: number, nonBillableMinutes: number, timeOffMinutes: number }, rows: Array<{ canReview: boolean, task: { id: string, code: string, name: string, kind: TaskKind, project: { id: string, code: string, name: string, clientName: string | null } }, entries: Array<{ id: string, date: string, minutes: number, comment: string | null, status: EntryStatus, reviewNote: string | null, reviewedAt: string | null, reviewedBy: { id: string, firstName: string, lastName: string } | null }> }> } };
+
+export type TimesheetQueueQueryVariables = Exact<{
+  page?: number | null | undefined;
+  pageSize?: number | null | undefined;
+}>;
+
+
+export type TimesheetQueueQuery = { timesheetQueue: { total: number, page: number, pageSize: number, items: Array<{ weekStart: string, totalMinutes: number, employee: { id: string, employeeCode: string, firstName: string, lastName: string }, task: { id: string, code: string, name: string, kind: TaskKind, project: { id: string, code: string, name: string, clientName: string | null } }, entries: Array<{ id: string, date: string, minutes: number, comment: string | null, status: EntryStatus, reviewNote: string | null, reviewedAt: string | null, reviewedBy: { id: string, firstName: string, lastName: string } | null }> }> } };
+
+export type SaveTimesheetEntriesMutationVariables = Exact<{
+  weekStart: string;
+  entries: Array<TimesheetEntryInput> | TimesheetEntryInput;
+}>;
+
+
+export type SaveTimesheetEntriesMutation = { saveTimesheetEntries: { weekStart: string, weekEnd: string, status: TimesheetStatus, days: Array<{ date: string, isWeeklyOff: boolean, minutes: number, timeOffMinutes: number }>, totals: { expectedMinutes: number, loggedMinutes: number, billableMinutes: number, nonBillableMinutes: number, timeOffMinutes: number }, rows: Array<{ canReview: boolean, task: { id: string, code: string, name: string, kind: TaskKind, project: { id: string, code: string, name: string, clientName: string | null } }, entries: Array<{ id: string, date: string, minutes: number, comment: string | null, status: EntryStatus, reviewNote: string | null, reviewedAt: string | null, reviewedBy: { id: string, firstName: string, lastName: string } | null }> }> } };
+
+export type SubmitTimesheetMutationVariables = Exact<{
+  weekStart: string;
+  dates?: Array<string> | string | null | undefined;
+}>;
+
+
+export type SubmitTimesheetMutation = { submitTimesheet: { weekStart: string, weekEnd: string, status: TimesheetStatus, days: Array<{ date: string, isWeeklyOff: boolean, minutes: number, timeOffMinutes: number }>, totals: { expectedMinutes: number, loggedMinutes: number, billableMinutes: number, nonBillableMinutes: number, timeOffMinutes: number }, rows: Array<{ canReview: boolean, task: { id: string, code: string, name: string, kind: TaskKind, project: { id: string, code: string, name: string, clientName: string | null } }, entries: Array<{ id: string, date: string, minutes: number, comment: string | null, status: EntryStatus, reviewNote: string | null, reviewedAt: string | null, reviewedBy: { id: string, firstName: string, lastName: string } | null }> }> } };
+
+export type ReviewTimesheetMutationVariables = Exact<{
+  employeeId: string | number;
+  weekStart: string;
+  taskId: string | number;
+  approve: boolean;
+  note?: string | null | undefined;
+}>;
+
+
+export type ReviewTimesheetMutation = { reviewTimesheet: number };
+
+export type MyTimesheetActivityQueryVariables = Exact<{
+  weekStart: string;
+}>;
+
+
+export type MyTimesheetActivityQuery = { myTimesheetActivity: Array<{ action: TimesheetAction, taskCount: number, days: number, note: string | null, createdAt: string, actor: { id: string, firstName: string, lastName: string } }> };
+
+export type MyRejectedQueryVariables = Exact<{
+  page?: number | null | undefined;
+  pageSize?: number | null | undefined;
+}>;
+
+
+export type MyRejectedQuery = { myRejectedTimesheets: { total: number, page: number, pageSize: number, items: Array<{ weekStart: string, totalMinutes: number, task: { id: string, code: string, name: string, kind: TaskKind, project: { id: string, code: string, name: string, clientName: string | null } }, entries: Array<{ id: string, date: string, minutes: number, comment: string | null, status: EntryStatus, reviewNote: string | null, reviewedAt: string | null, reviewedBy: { id: string, firstName: string, lastName: string } | null }> }> } };
+
+export type MyPastDueQueryVariables = Exact<{ [key: string]: never; }>;
+
+
+export type MyPastDueQuery = { myPastDueTimesheets: Array<{ weekStart: string, weekEnd: string, reason: PastDueReason, loggedMinutes: number, expectedMinutes: number }> };
+
+export type MyProjectTimeQueryVariables = Exact<{
+  from: string;
+  to: string;
+}>;
+
+
+export type MyProjectTimeQuery = { myProjectTime: Array<{ totalMinutes: number, approvedMinutes: number, project: { id: string, code: string, name: string, clientName: string | null }, tasks: Array<{ minutes: number, task: { id: string, code: string, name: string, kind: TaskKind } }> }> };
+
+export type MyProjectTimesheetsQueryVariables = Exact<{
+  projectId: string | number;
+  from: string;
+  to: string;
+}>;
+
+
+export type MyProjectTimesheetsQuery = { myProjectTimesheets: { totalMinutes: number, billableMinutes: number, nonBillableMinutes: number, weeks: Array<{ weekStart: string, weekEnd: string, submittedAt: string | null, billableMinutes: number, nonBillableMinutes: number, totalMinutes: number, status: TimesheetStatus, tasks: Array<{ minutes: number, task: { id: string, code: string, name: string, kind: TaskKind } }> }> } };
+
+export type MyTimeSummaryQueryVariables = Exact<{
+  from: string;
+  to: string;
+}>;
+
+
+export type MyTimeSummaryQuery = { myTimeSummary: { weeks: Array<{ weekStart: string, expectedMinutes: number, billableMinutes: number, nonBillableMinutes: number, timeOffMinutes: number, loggedMinutes: number }>, totals: { expectedMinutes: number, loggedMinutes: number, billableMinutes: number, nonBillableMinutes: number, timeOffMinutes: number } } };
+
+export class TypedDocumentString<TResult, TVariables>
+  extends String
+  implements DocumentTypeDecoration<TResult, TVariables>
+{
+  __apiType?: NonNullable<DocumentTypeDecoration<TResult, TVariables>['__apiType']>;
+  private value: string;
+  public __meta__?: Record<string, any> | undefined;
+
+  constructor(value: string, __meta__?: Record<string, any> | undefined) {
+    super(value);
+    this.value = value;
+    this.__meta__ = __meta__;
+  }
+
+  override toString(): string & DocumentTypeDecoration<TResult, TVariables> {
+    return this.value;
+  }
+}
+export const TaskFieldsFragmentDoc = new TypedDocumentString(`
+    fragment TaskFields on TaskRef {
+  id
+  code
+  name
+  kind
+  project {
+    id
+    code
+    name
+    clientName
+  }
+}
+    `, {"fragmentName":"TaskFields"}) as unknown as TypedDocumentString<TaskFieldsFragment, unknown>;
+export const TimesheetEntryFieldsFragmentDoc = new TypedDocumentString(`
+    fragment TimesheetEntryFields on TimesheetEntry {
+  id
+  date
+  minutes
+  comment
+  status
+  reviewNote
+  reviewedAt
+  reviewedBy {
+    id
+    firstName
+    lastName
+  }
+}
+    `, {"fragmentName":"TimesheetEntryFields"}) as unknown as TypedDocumentString<TimesheetEntryFieldsFragment, unknown>;
+export const TimesheetFieldsFragmentDoc = new TypedDocumentString(`
+    fragment TimesheetFields on Timesheet {
+  weekStart
+  weekEnd
+  status
+  days {
+    date
+    isWeeklyOff
+    minutes
+    timeOffMinutes
+  }
+  totals {
+    expectedMinutes
+    loggedMinutes
+    billableMinutes
+    nonBillableMinutes
+    timeOffMinutes
+  }
+  rows {
+    canReview
+    task {
+      ...TaskFields
+    }
+    entries {
+      ...TimesheetEntryFields
+    }
+  }
+}
+    fragment TimesheetEntryFields on TimesheetEntry {
+  id
+  date
+  minutes
+  comment
+  status
+  reviewNote
+  reviewedAt
+  reviewedBy {
+    id
+    firstName
+    lastName
+  }
+}
+fragment TaskFields on TaskRef {
+  id
+  code
+  name
+  kind
+  project {
+    id
+    code
+    name
+    clientName
+  }
+}`, {"fragmentName":"TimesheetFields"}) as unknown as TypedDocumentString<TimesheetFieldsFragment, unknown>;
+export const MyTimesheetDocument = new TypedDocumentString(`
+    query MyTimesheet($weekStart: String!) {
+  myTimesheet(weekStart: $weekStart) {
+    ...TimesheetFields
+  }
+}
+    fragment TimesheetEntryFields on TimesheetEntry {
+  id
+  date
+  minutes
+  comment
+  status
+  reviewNote
+  reviewedAt
+  reviewedBy {
+    id
+    firstName
+    lastName
+  }
+}
+fragment TaskFields on TaskRef {
+  id
+  code
+  name
+  kind
+  project {
+    id
+    code
+    name
+    clientName
+  }
+}
+fragment TimesheetFields on Timesheet {
+  weekStart
+  weekEnd
+  status
+  days {
+    date
+    isWeeklyOff
+    minutes
+    timeOffMinutes
+  }
+  totals {
+    expectedMinutes
+    loggedMinutes
+    billableMinutes
+    nonBillableMinutes
+    timeOffMinutes
+  }
+  rows {
+    canReview
+    task {
+      ...TaskFields
+    }
+    entries {
+      ...TimesheetEntryFields
+    }
+  }
+}`) as unknown as TypedDocumentString<MyTimesheetQuery, MyTimesheetQueryVariables>;
+export const TeamTimesheetsDocument = new TypedDocumentString(`
+    query TeamTimesheets($weekStart: String!, $page: Int, $pageSize: Int, $search: String) {
+  teamTimesheets(
+    weekStart: $weekStart
+    page: $page
+    pageSize: $pageSize
+    search: $search
+  ) {
+    total
+    page
+    pageSize
+    items {
+      status
+      loggedMinutes
+      expectedMinutes
+      pendingCount
+      employee {
+        id
+        employeeCode
+        firstName
+        lastName
+      }
+    }
+  }
+}
+    `) as unknown as TypedDocumentString<TeamTimesheetsQuery, TeamTimesheetsQueryVariables>;
+export const EmployeeTimesheetDocument = new TypedDocumentString(`
+    query EmployeeTimesheet($employeeId: ID!, $weekStart: String!) {
+  employeeTimesheet(employeeId: $employeeId, weekStart: $weekStart) {
+    ...TimesheetFields
+  }
+}
+    fragment TimesheetEntryFields on TimesheetEntry {
+  id
+  date
+  minutes
+  comment
+  status
+  reviewNote
+  reviewedAt
+  reviewedBy {
+    id
+    firstName
+    lastName
+  }
+}
+fragment TaskFields on TaskRef {
+  id
+  code
+  name
+  kind
+  project {
+    id
+    code
+    name
+    clientName
+  }
+}
+fragment TimesheetFields on Timesheet {
+  weekStart
+  weekEnd
+  status
+  days {
+    date
+    isWeeklyOff
+    minutes
+    timeOffMinutes
+  }
+  totals {
+    expectedMinutes
+    loggedMinutes
+    billableMinutes
+    nonBillableMinutes
+    timeOffMinutes
+  }
+  rows {
+    canReview
+    task {
+      ...TaskFields
+    }
+    entries {
+      ...TimesheetEntryFields
+    }
+  }
+}`) as unknown as TypedDocumentString<EmployeeTimesheetQuery, EmployeeTimesheetQueryVariables>;
+export const TimesheetQueueDocument = new TypedDocumentString(`
+    query TimesheetQueue($page: Int, $pageSize: Int) {
+  timesheetQueue(page: $page, pageSize: $pageSize) {
+    total
+    page
+    pageSize
+    items {
+      weekStart
+      totalMinutes
+      employee {
+        id
+        employeeCode
+        firstName
+        lastName
+      }
+      task {
+        ...TaskFields
+      }
+      entries {
+        ...TimesheetEntryFields
+      }
+    }
+  }
+}
+    fragment TimesheetEntryFields on TimesheetEntry {
+  id
+  date
+  minutes
+  comment
+  status
+  reviewNote
+  reviewedAt
+  reviewedBy {
+    id
+    firstName
+    lastName
+  }
+}
+fragment TaskFields on TaskRef {
+  id
+  code
+  name
+  kind
+  project {
+    id
+    code
+    name
+    clientName
+  }
+}`) as unknown as TypedDocumentString<TimesheetQueueQuery, TimesheetQueueQueryVariables>;
+export const SaveTimesheetEntriesDocument = new TypedDocumentString(`
+    mutation SaveTimesheetEntries($weekStart: String!, $entries: [TimesheetEntryInput!]!) {
+  saveTimesheetEntries(weekStart: $weekStart, entries: $entries) {
+    ...TimesheetFields
+  }
+}
+    fragment TimesheetEntryFields on TimesheetEntry {
+  id
+  date
+  minutes
+  comment
+  status
+  reviewNote
+  reviewedAt
+  reviewedBy {
+    id
+    firstName
+    lastName
+  }
+}
+fragment TaskFields on TaskRef {
+  id
+  code
+  name
+  kind
+  project {
+    id
+    code
+    name
+    clientName
+  }
+}
+fragment TimesheetFields on Timesheet {
+  weekStart
+  weekEnd
+  status
+  days {
+    date
+    isWeeklyOff
+    minutes
+    timeOffMinutes
+  }
+  totals {
+    expectedMinutes
+    loggedMinutes
+    billableMinutes
+    nonBillableMinutes
+    timeOffMinutes
+  }
+  rows {
+    canReview
+    task {
+      ...TaskFields
+    }
+    entries {
+      ...TimesheetEntryFields
+    }
+  }
+}`) as unknown as TypedDocumentString<SaveTimesheetEntriesMutation, SaveTimesheetEntriesMutationVariables>;
+export const SubmitTimesheetDocument = new TypedDocumentString(`
+    mutation SubmitTimesheet($weekStart: String!, $dates: [String!]) {
+  submitTimesheet(weekStart: $weekStart, dates: $dates) {
+    ...TimesheetFields
+  }
+}
+    fragment TimesheetEntryFields on TimesheetEntry {
+  id
+  date
+  minutes
+  comment
+  status
+  reviewNote
+  reviewedAt
+  reviewedBy {
+    id
+    firstName
+    lastName
+  }
+}
+fragment TaskFields on TaskRef {
+  id
+  code
+  name
+  kind
+  project {
+    id
+    code
+    name
+    clientName
+  }
+}
+fragment TimesheetFields on Timesheet {
+  weekStart
+  weekEnd
+  status
+  days {
+    date
+    isWeeklyOff
+    minutes
+    timeOffMinutes
+  }
+  totals {
+    expectedMinutes
+    loggedMinutes
+    billableMinutes
+    nonBillableMinutes
+    timeOffMinutes
+  }
+  rows {
+    canReview
+    task {
+      ...TaskFields
+    }
+    entries {
+      ...TimesheetEntryFields
+    }
+  }
+}`) as unknown as TypedDocumentString<SubmitTimesheetMutation, SubmitTimesheetMutationVariables>;
+export const ReviewTimesheetDocument = new TypedDocumentString(`
+    mutation ReviewTimesheet($employeeId: ID!, $weekStart: String!, $taskId: ID!, $approve: Boolean!, $note: String) {
+  reviewTimesheet(
+    employeeId: $employeeId
+    weekStart: $weekStart
+    taskId: $taskId
+    approve: $approve
+    note: $note
+  )
+}
+    `) as unknown as TypedDocumentString<ReviewTimesheetMutation, ReviewTimesheetMutationVariables>;
+export const MyTimesheetActivityDocument = new TypedDocumentString(`
+    query MyTimesheetActivity($weekStart: String!) {
+  myTimesheetActivity(weekStart: $weekStart) {
+    action
+    taskCount
+    days
+    note
+    createdAt
+    actor {
+      id
+      firstName
+      lastName
+    }
+  }
+}
+    `) as unknown as TypedDocumentString<MyTimesheetActivityQuery, MyTimesheetActivityQueryVariables>;
+export const MyRejectedDocument = new TypedDocumentString(`
+    query MyRejected($page: Int, $pageSize: Int) {
+  myRejectedTimesheets(page: $page, pageSize: $pageSize) {
+    total
+    page
+    pageSize
+    items {
+      weekStart
+      totalMinutes
+      task {
+        ...TaskFields
+      }
+      entries {
+        ...TimesheetEntryFields
+      }
+    }
+  }
+}
+    fragment TimesheetEntryFields on TimesheetEntry {
+  id
+  date
+  minutes
+  comment
+  status
+  reviewNote
+  reviewedAt
+  reviewedBy {
+    id
+    firstName
+    lastName
+  }
+}
+fragment TaskFields on TaskRef {
+  id
+  code
+  name
+  kind
+  project {
+    id
+    code
+    name
+    clientName
+  }
+}`) as unknown as TypedDocumentString<MyRejectedQuery, MyRejectedQueryVariables>;
+export const MyPastDueDocument = new TypedDocumentString(`
+    query MyPastDue {
+  myPastDueTimesheets {
+    weekStart
+    weekEnd
+    reason
+    loggedMinutes
+    expectedMinutes
+  }
+}
+    `) as unknown as TypedDocumentString<MyPastDueQuery, MyPastDueQueryVariables>;
+export const MyProjectTimeDocument = new TypedDocumentString(`
+    query MyProjectTime($from: String!, $to: String!) {
+  myProjectTime(from: $from, to: $to) {
+    totalMinutes
+    approvedMinutes
+    project {
+      id
+      code
+      name
+      clientName
+    }
+    tasks {
+      minutes
+      task {
+        id
+        code
+        name
+        kind
+      }
+    }
+  }
+}
+    `) as unknown as TypedDocumentString<MyProjectTimeQuery, MyProjectTimeQueryVariables>;
+export const MyProjectTimesheetsDocument = new TypedDocumentString(`
+    query MyProjectTimesheets($projectId: ID!, $from: String!, $to: String!) {
+  myProjectTimesheets(projectId: $projectId, from: $from, to: $to) {
+    totalMinutes
+    billableMinutes
+    nonBillableMinutes
+    weeks {
+      weekStart
+      weekEnd
+      submittedAt
+      billableMinutes
+      nonBillableMinutes
+      totalMinutes
+      status
+      tasks {
+        minutes
+        task {
+          id
+          code
+          name
+          kind
+        }
+      }
+    }
+  }
+}
+    `) as unknown as TypedDocumentString<MyProjectTimesheetsQuery, MyProjectTimesheetsQueryVariables>;
+export const MyTimeSummaryDocument = new TypedDocumentString(`
+    query MyTimeSummary($from: String!, $to: String!) {
+  myTimeSummary(from: $from, to: $to) {
+    weeks {
+      weekStart
+      expectedMinutes
+      billableMinutes
+      nonBillableMinutes
+      timeOffMinutes
+      loggedMinutes
+    }
+    totals {
+      expectedMinutes
+      loggedMinutes
+      billableMinutes
+      nonBillableMinutes
+      timeOffMinutes
+    }
+  }
+}
+    `) as unknown as TypedDocumentString<MyTimeSummaryQuery, MyTimeSummaryQueryVariables>;

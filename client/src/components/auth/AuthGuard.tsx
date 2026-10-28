@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/providers/AuthProvider";
 import { useMe } from "@/hooks/auth/useMe";
+import { FullPageSkeleton } from "@/components/common/LoadingSkeleton";
 
 export default function AuthGuard({ children }: { children: React.ReactNode }) {
   const router = useRouter();
@@ -16,7 +17,7 @@ export default function AuthGuard({ children }: { children: React.ReactNode }) {
   }, [loading, firebaseUser, router]);
 
   if (loading || !firebaseUser || me.isLoading) {
-    return <div className="flex min-h-screen items-center justify-center text-sm text-muted-foreground">Loading...</div>;
+    return <FullPageSkeleton />;
   }
 
   // Signed in with Firebase, but no active PeopleSync account behind it

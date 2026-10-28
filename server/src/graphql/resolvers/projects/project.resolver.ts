@@ -106,7 +106,8 @@ export const projectResolvers = {
           role: true,
           project: {
             select: {
-              id: true, code: true, name: true, clientName: true, startsOn: true, endsOn: true,
+              id: true, code: true, name: true, clientName: true, startsOn: true, endsOn: true, status: true,
+              members: { where: { role: "MANAGER" }, select: { employee: empRef } },
               tasks: {
                 where: { isActive: true },
                 orderBy: { code: "asc" },
@@ -116,7 +117,13 @@ export const projectResolvers = {
           },
         },
       });
-      return rows.map(({ role, project: p }) => ({ ...p, role, startsOn: day(p.startsOn), endsOn: day(p.endsOn) }));
+      return rows.map(({ role, project: { members, ...p } }) => ({
+        ...p,
+        role,
+        managers: members.map((m) => m.employee),
+        startsOn: day(p.startsOn),
+        endsOn: day(p.endsOn),
+      }));
     },
 
     projects: async (_: unknown, args: unknown, ctx: GraphQLContext) => {

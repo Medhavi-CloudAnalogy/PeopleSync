@@ -1,4 +1,4 @@
-import { AllTimesheetsPage } from "../_components/TimesheetViews";
+import { AllTimesheetsPage } from "@/components/timesheet/AllTimesheetsPage";
 
 export default async function Page({
   searchParams,

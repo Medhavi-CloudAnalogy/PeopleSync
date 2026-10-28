@@ -1,0 +1,936 @@
+input AdjustLeaveBalanceInput {
+  days: Float!
+  employeeId: ID!
+  leaveTypeId: ID!
+  reason: String!
+  year: Int!
+}
+
+type AllocatedProject {
+  clientName: String
+  code: String!
+  endsOn: String
+  id: ID!
+  managers: [EmployeeRef!]!
+  name: String!
+  role: ProjectRole!
+  startsOn: String
+  status: ProjectStatus!
+  tasks: [ProjectTask!]!
+}
+
+type Anniversary {
+  day: Int!
+  id: ID!
+  month: Int!
+  name: String!
+  years: Int!
+}
+
+input ApplyLeaveInput {
+  fromDate: String!
+  halfDay: HalfDayPart
+  leaveTypeId: ID!
+  reason: String!
+  toDate: String!
+}
+
+type Arrival {
+  lateSeconds: Int!
+  onTime: Boolean!
+}
+
+type Attendance {
+  arrival: Arrival
+  breakMinutes: Int!
+  date: String!
+  effectiveMinutes: Int!
+  employee: EmployeeRef!
+  grossMinutes: Int!
+  id: ID!
+  openSince: String
+  sessions: [AttendanceSession!]!
+  shift: Shift
+  status: AttendanceStatus!
+  workMinutes: Int!
+}
+
+type AttendanceLogDay {
+  attendance: Attendance
+  date: String!
+  kind: LogDayKind!
+  leave: LogLeave
+  regularizationStatus: RegularizationStatus
+}
+
+type AttendancePage {
+  items: [Attendance!]!
+  page: Int!
+  pageSize: Int!
+  total: Int!
+}
+
+type AttendanceSession {
+  clockIn: String!
+  clockOut: String
+  id: ID!
+  source: SessionSource!
+}
+
+type AttendanceStatBlock {
+  avgMinutesPerDay: Int!
+  onTimePercent: Int!
+}
+
+type AttendanceStats {
+  me: AttendanceStatBlock!
+  team: AttendanceStatBlock!
+}
+
+enum AttendanceStatus {
+  ABSENT
+  HALF_DAY
+  HOLIDAY
+  ON_LEAVE
+  PRESENT
+  WEEKEND
+}
+
+type AuditLog {
+  action: String!
+  actorEmail: String
+  changes: String
+  createdAt: String!
+  entity: String!
+  entityId: String
+  id: ID!
+}
+
+type AuditLogPage {
+  items: [AuditLog!]!
+  page: Int!
+  pageSize: Int!
+  total: Int!
+}
+
+type BankAccount {
+  accountHolder: String!
+  accountLast4: String!
+  accountNumber: String
+  bankName: String!
+  id: ID!
+  ifsc: String!
+}
+
+input BankAccountInput {
+  accountHolder: String!
+  accountNumber: String!
+  bankName: String!
+  ifsc: String!
+}
+
+type Birthday {
+  day: Int!
+  id: ID!
+  month: Int!
+  name: String!
+}
+
+type Company {
+  id: ID!
+  legalName: String
+  name: String!
+}
+
+input CreateEmployeeInput {
+  dateOfBirth: String
+  departmentId: ID!
+  designationId: ID!
+  email: String!
+  employmentType: EmploymentType
+  firstName: String!
+  gender: Gender
+  joinedAt: String!
+  lastName: String!
+  locationId: ID!
+  managerId: ID
+  personalEmail: String
+  phone: String
+  probationEndsAt: String
+  teamId: ID
+}
+
+type DashboardStats {
+  activeEmployees: Int!
+  exitedEmployees: Int!
+  newJoiners: [NewJoiner!]!
+  onLeaveToday: Int!
+  onNoticeEmployees: Int!
+  pendingApprovals: Int!
+  presentToday: Int!
+  totalEmployees: Int!
+  upcomingAnniversaries: [Anniversary!]!
+  upcomingBirthdays: [Birthday!]!
+}
+
+type Department {
+  id: ID!
+  isActive: Boolean!
+  name: String!
+  parentId: ID
+}
+
+type DepartmentPage {
+  items: [Department!]!
+  page: Int!
+  pageSize: Int!
+  total: Int!
+}
+
+type Designation {
+  id: ID!
+  isActive: Boolean!
+  level: Int
+  title: String!
+}
+
+type DesignationPage {
+  items: [Designation!]!
+  page: Int!
+  pageSize: Int!
+  total: Int!
+}
+
+type EmergencyContact {
+  id: ID!
+  isPrimary: Boolean!
+  name: String!
+  phone: String!
+  relationship: String!
+}
+
+input EmergencyContactInput {
+  isPrimary: Boolean
+  name: String!
+  phone: String!
+  relationship: String!
+}
+
+type Employee {
+  bankAccount: BankAccount
+  dateOfBirth: String
+  department: Department!
+  designation: Designation!
+  email: String!
+  emergencyContacts: [EmergencyContact!]!
+  employeeCode: String!
+  employmentType: EmploymentType
+  exitedAt: String
+  firstName: String!
+  gender: Gender
+  id: ID!
+  joinedAt: String
+  lastName: String!
+  location: Location!
+  manager: EmployeeRef
+  personalEmail: String
+  phone: String
+  probationEndsAt: String
+  role: Role!
+  status: EmploymentStatus!
+  team: Team
+}
+
+type EmployeePage {
+  items: [Employee!]!
+  page: Int!
+  pageSize: Int!
+  total: Int!
+}
+
+type EmployeeRef {
+  employeeCode: String!
+  firstName: String!
+  id: ID!
+  lastName: String!
+}
+
+enum EmploymentStatus {
+  ACTIVE
+  EXITED
+  ON_NOTICE
+}
+
+enum EmploymentType {
+  CONTRACT
+  FULL_TIME
+  INTERN
+  PART_TIME
+}
+
+enum EntryStatus {
+  APPROVED
+  DRAFT
+  REJECTED
+  SUBMITTED
+}
+
+enum Gender {
+  FEMALE
+  MALE
+  OTHER
+}
+
+enum HalfDayPart {
+  FIRST_HALF
+  SECOND_HALF
+}
+
+enum LeaveAccrual {
+  MONTHLY
+  UPFRONT
+}
+
+type LeaveBalance {
+  accruedSoFar: Float!
+  allocated: Float!
+  annualQuota: Float!
+  available: Float!
+  carriedOver: Float!
+  id: ID!
+  leaveType: LeaveType!
+  pending: Float!
+  used: Float!
+  year: Int!
+}
+
+enum LeaveCalendarScope {
+  MINE
+  ORG
+  TEAM
+}
+
+enum LeaveDecision {
+  APPROVE
+  REJECT
+}
+
+type LeaveEmployee {
+  employeeCode: String!
+  firstName: String!
+  id: ID!
+  lastName: String!
+}
+
+type LeaveRequest {
+  cancelReason: String
+  cancelledAt: String
+  createdAt: String!
+  days: Float!
+  employee: LeaveEmployee!
+  fromDate: String!
+  halfDay: HalfDayPart
+  id: ID!
+  leaveType: LeaveType!
+  reason: String!
+  reviewNote: String
+  reviewedAt: String
+  reviewedBy: LeaveEmployee
+  status: LeaveStatus!
+  toDate: String!
+}
+
+type LeaveRequestList {
+  items: [LeaveRequest!]!
+  page: Int!
+  pageSize: Int!
+  total: Int!
+}
+
+type LeaveRequestPage {
+  items: [LeaveRequest!]!
+  page: Int!
+  pageSize: Int!
+  total: Int!
+}
+
+enum LeaveStatus {
+  APPROVED
+  CANCELLED
+  PENDING
+  REJECTED
+}
+
+type LeaveType {
+  accrual: LeaveAccrual!
+  allowHalfDay: Boolean!
+  annualQuota: Float!
+  applicableGender: Gender
+  backdatedLimitDays: Int
+  carryForward: Boolean!
+  code: String!
+  description: String
+  id: ID!
+  isActive: Boolean!
+  isPaid: Boolean!
+  isUnlimited: Boolean!
+  maxCarryForward: Float
+  maxConsecutiveDays: Int
+  minNoticeDays: Int!
+  name: String!
+}
+
+input LeaveTypeInput {
+  accrual: LeaveAccrual
+  allowHalfDay: Boolean
+  annualQuota: Float!
+  applicableGender: Gender
+  backdatedLimitDays: Int
+  carryForward: Boolean
+  code: String!
+  description: String
+  isActive: Boolean
+  isPaid: Boolean
+  isUnlimited: Boolean
+  maxCarryForward: Float
+  maxConsecutiveDays: Int
+  minNoticeDays: Int
+  name: String!
+}
+
+input LeaveTypeUpdateInput {
+  accrual: LeaveAccrual
+  allowHalfDay: Boolean
+  annualQuota: Float
+  applicableGender: Gender
+  backdatedLimitDays: Int
+  carryForward: Boolean
+  code: String
+  description: String
+  isActive: Boolean
+  isPaid: Boolean
+  isUnlimited: Boolean
+  maxCarryForward: Float
+  maxConsecutiveDays: Int
+  minNoticeDays: Int
+  name: String
+}
+
+type Location {
+  address: String
+  city: String
+  country: String
+  id: ID!
+  isActive: Boolean!
+  name: String!
+}
+
+type LocationPage {
+  items: [Location!]!
+  page: Int!
+  pageSize: Int!
+  total: Int!
+}
+
+enum LogDayKind {
+  LEAVE
+  NO_RECORD
+  WEEKLY_OFF
+  WORKDAY
+}
+
+type LogLeave {
+  halfDay: HalfDayPart
+  leaveType: String!
+}
+
+type Mutation {
+  addEmergencyContact(employeeId: ID!, input: EmergencyContactInput!): EmergencyContact!
+  adjustLeaveBalance(input: AdjustLeaveBalanceInput!): LeaveBalance!
+  allocateLeaveBalances(year: Int!): Int!
+  applyLeave(input: ApplyLeaveInput!): LeaveRequest!
+  assignShift(employeeId: ID!, shiftId: ID): Boolean!
+  cancelLeave(id: ID!, reason: String): LeaveRequest!
+  cancelRegularization(id: ID!): RegularizationRequest!
+  changeEmployeeRole(id: ID!, role: Role!): Employee!
+  clockIn(remote: Boolean): Attendance!
+  clockOut: Attendance!
+  createDepartment(name: String!, parentId: ID): Department!
+  createDesignation(level: Int, title: String!): Designation!
+  createEmployee(input: CreateEmployeeInput!): Employee!
+  createLeaveType(input: LeaveTypeInput!): LeaveType!
+  createLocation(address: String, city: String, country: String, name: String!): Location!
+  createProject(input: ProjectInput!): Project!
+  createProjectTask(input: ProjectTaskInput!, projectId: ID!): Project!
+  createShift(input: ShiftInput!): Shift!
+  createTeam(departmentId: ID!, name: String!): Team!
+  exitEmployee(exitedAt: String!, id: ID!): Employee!
+  removeEmergencyContact(id: ID!): Boolean!
+  removeProjectMember(employeeId: ID!, projectId: ID!): Project!
+  requestRegularization(input: RegularizationInput!): RegularizationRequest!
+  reviewLeave(approve: Boolean, decision: LeaveDecision, id: ID!, note: String): LeaveRequest!
+  reviewRegularization(approve: Boolean!, id: ID!, note: String): RegularizationRequest!
+  reviewTimesheet(approve: Boolean!, employeeId: ID!, note: String, taskId: ID!, weekStart: String!): Int!
+  saveTimesheetEntries(entries: [TimesheetEntryInput!]!, weekStart: String!): Timesheet!
+  setBankAccount(employeeId: ID!, input: BankAccountInput!): BankAccount!
+  setDefaultShift(id: ID!): Shift!
+  setLeaveTypeActive(id: ID!, isActive: Boolean!): LeaveType!
+  setProjectMember(employeeId: ID!, projectId: ID!, role: ProjectRole): Project!
+  setProjectStatus(id: ID!, status: ProjectStatus!): Project!
+  setProjectTaskActive(id: ID!, isActive: Boolean!): Project!
+  setShiftActive(id: ID!, isActive: Boolean!): Shift!
+  submitTimesheet(dates: [String!], weekStart: String!): Timesheet!
+  updateCompany(legalName: String, name: String!): Company!
+  updateDepartment(id: ID!, name: String!): Department!
+  updateDesignation(id: ID!, level: Int, title: String!): Designation!
+  updateEmployee(id: ID!, input: UpdateEmployeeInput!): Employee!
+  updateLeaveType(id: ID!, input: LeaveTypeUpdateInput!): LeaveType!
+  updateLocation(address: String, city: String, country: String, id: ID!, name: String!): Location!
+  updateProject(id: ID!, input: ProjectInput!): Project!
+  updateProjectTask(id: ID!, input: ProjectTaskInput!): Project!
+  updateShift(id: ID!, input: ShiftInput!): Shift!
+  updateTeam(departmentId: ID!, id: ID!, name: String!): Team!
+}
+
+type NewJoiner {
+  department: String!
+  employeeCode: String!
+  id: ID!
+  joinedAt: String!
+  name: String!
+}
+
+type OnLeaveToday {
+  employee: EmployeeRef!
+  halfDay: HalfDayPart
+  leaveType: String!
+}
+
+enum PastDueReason {
+  MISSING
+  UNSUBMITTED
+}
+
+type PastDueWeek {
+  expectedMinutes: Int!
+  loggedMinutes: Int!
+  reason: PastDueReason!
+  weekEnd: String!
+  weekStart: String!
+}
+
+type Project {
+  clientName: String
+  code: String!
+  endsOn: String
+  id: ID!
+  members: [ProjectMember!]!
+  name: String!
+  startsOn: String
+  status: ProjectStatus!
+  tasks: [ProjectTask!]!
+}
+
+input ProjectInput {
+  clientName: String
+  code: String!
+  endsOn: String
+  name: String!
+  startsOn: String
+}
+
+type ProjectMember {
+  employee: EmployeeRef!
+  id: ID!
+  role: ProjectRole!
+}
+
+type ProjectPage {
+  items: [Project!]!
+  page: Int!
+  pageSize: Int!
+  total: Int!
+}
+
+type ProjectRef {
+  clientName: String
+  code: String!
+  id: ID!
+  name: String!
+}
+
+enum ProjectRole {
+  MANAGER
+  MEMBER
+}
+
+enum ProjectStatus {
+  ACTIVE
+  CLOSED
+  ON_HOLD
+}
+
+type ProjectTask {
+  code: String!
+  id: ID!
+  isActive: Boolean!
+  kind: TaskKind!
+  name: String!
+}
+
+input ProjectTaskInput {
+  kind: TaskKind
+  name: String!
+}
+
+type ProjectTime {
+  approvedMinutes: Int!
+  project: ProjectRef!
+  tasks: [TaskTime!]!
+  totalMinutes: Int!
+}
+
+type ProjectTimesheetWeek {
+  billableMinutes: Int!
+  nonBillableMinutes: Int!
+  status: TimesheetStatus!
+  submittedAt: String
+  tasks: [TaskTime!]!
+  totalMinutes: Int!
+  weekEnd: String!
+  weekStart: String!
+}
+
+type ProjectTimesheets {
+  billableMinutes: Int!
+  nonBillableMinutes: Int!
+  totalMinutes: Int!
+  weeks: [ProjectTimesheetWeek!]!
+}
+
+type Query {
+  attendance(employeeId: ID, from: String, page: Int, pageSize: Int, status: AttendanceStatus, to: String): AttendancePage!
+  attendanceStats(from: String, period: StatsPeriod!, to: String): AttendanceStats!
+  auditLogs(entity: String, page: Int, pageSize: Int, search: String): AuditLogPage!
+  company: Company!
+  dashboardStats: DashboardStats!
+  departments(page: Int, pageSize: Int, search: String): DepartmentPage!
+  designations(page: Int, pageSize: Int, search: String): DesignationPage!
+  employee(id: ID!): Employee
+  employeeLeaveBalances(employeeId: ID!, year: Int): [LeaveBalance!]!
+  employeeTimesheet(employeeId: ID!, weekStart: String!): Timesheet!
+  employees(departmentId: ID, page: Int, pageSize: Int, search: String, status: EmploymentStatus): EmployeePage!
+  leaveCalendar(from: String!, scope: LeaveCalendarScope, to: String!): [LeaveRequest!]!
+  leaveQueue(page: Int, pageSize: Int, status: LeaveStatus): LeaveRequestPage!
+  leaveTypes(includeInactive: Boolean): [LeaveType!]!
+  locations(page: Int, pageSize: Int, search: String): LocationPage!
+  me: User!
+  myAllocatedProjects(search: String): [AllocatedProject!]!
+  myAttendanceLog(from: String!, to: String!): [AttendanceLogDay!]!
+  myAttendanceToday: Attendance
+  myLeaveBalances(year: Int): [LeaveBalance!]!
+  myLeaveGender: Gender
+  myLeaveRequests(page: Int, pageSize: Int, search: String, status: LeaveStatus, year: Int): LeaveRequestList!
+  myPastDueTimesheets: [PastDueWeek!]!
+  myProjectTime(from: String!, to: String!): [ProjectTime!]!
+  myProjectTimesheets(from: String!, projectId: ID!, to: String!): ProjectTimesheets!
+  myRegularizationBalance: RegularizationBalance!
+  myRegularizations(page: Int, pageSize: Int, status: RegularizationStatus): RegularizationPage!
+  myRejectedTimesheets(page: Int, pageSize: Int): RejectedTimesheetPage!
+  myTimeSummary(from: String!, to: String!): TimeSummary!
+  myTimesheet(weekStart: String!): Timesheet!
+  myTimesheetActivity(weekStart: String!): [TimesheetActivityItem!]!
+  onLeaveToday: [OnLeaveToday!]!
+  pendingApprovalsCount: Int!
+  pendingLeaveApprovals(page: Int, pageSize: Int, search: String): LeaveRequestList!
+  project(id: ID!): Project
+  projects(page: Int, pageSize: Int, search: String, status: ProjectStatus): ProjectPage!
+  regularizationQueue(page: Int, pageSize: Int, status: RegularizationStatus): RegularizationPage!
+  remoteToday: [EmployeeRef!]!
+  shifts: [Shift!]!
+  teamTimesheets(page: Int, pageSize: Int, search: String, weekStart: String!): TeamTimesheetPage!
+  teams(departmentId: ID, page: Int, pageSize: Int, search: String): TeamPage!
+  timesheetQueue(page: Int, pageSize: Int): TimesheetApprovalPage!
+}
+
+type RegularizationBalance {
+  limit: Int!
+  remaining: Int!
+  used: Int!
+}
+
+type RegularizationEntry {
+  clockIn: String!
+  clockOut: String!
+}
+
+input RegularizationEntryInput {
+  clockIn: String!
+  clockOut: String!
+}
+
+input RegularizationInput {
+  date: String!
+  entries: [RegularizationEntryInput!]!
+  reason: String!
+}
+
+type RegularizationPage {
+  items: [RegularizationRequest!]!
+  page: Int!
+  pageSize: Int!
+  total: Int!
+}
+
+type RegularizationRequest {
+  clockIn: String!
+  clockOut: String!
+  createdAt: String!
+  date: String!
+  employee: EmployeeRef!
+  entries: [RegularizationEntry!]!
+  id: ID!
+  reason: String!
+  reviewNote: String
+  reviewedAt: String
+  reviewedBy: EmployeeRef
+  status: RegularizationStatus!
+}
+
+enum RegularizationStatus {
+  APPROVED
+  CANCELLED
+  PENDING
+  REJECTED
+}
+
+type RejectedTimesheet {
+  entries: [TimesheetEntry!]!
+  task: TaskRef!
+  totalMinutes: Int!
+  weekStart: String!
+}
+
+type RejectedTimesheetPage {
+  items: [RejectedTimesheet!]!
+  page: Int!
+  pageSize: Int!
+  total: Int!
+}
+
+enum Role {
+  ADMIN
+  EMPLOYEE
+  HR
+  MANAGER
+  SUPER_ADMIN
+}
+
+enum SessionSource {
+  MANUAL
+  REGULARIZATION
+  REMOTE_LOGIN
+  WEB
+}
+
+type Shift {
+  breakMinutes: Int!
+  endTime: String!
+  fullDayMinutes: Int!
+  graceMinutes: Int!
+  halfDayMinutes: Int!
+  id: ID!
+  isActive: Boolean!
+  isDefault: Boolean!
+  name: String!
+  startTime: String!
+}
+
+input ShiftInput {
+  breakMinutes: Int
+  endTime: String!
+  fullDayMinutes: Int
+  graceMinutes: Int
+  halfDayMinutes: Int
+  name: String!
+  startTime: String!
+}
+
+enum StatsPeriod {
+  CUSTOM_RANGE
+  LAST_30_DAYS
+  LAST_MONTH
+  LAST_WEEK
+  THIS_MONTH
+}
+
+enum TaskKind {
+  BILLABLE
+  LEARNING
+  NON_BILLABLE
+}
+
+type TaskRef {
+  code: String!
+  id: ID!
+  kind: TaskKind!
+  name: String!
+  project: ProjectRef!
+}
+
+type TaskTime {
+  minutes: Int!
+  task: TaskRef!
+}
+
+type Team {
+  department: Department!
+  id: ID!
+  isActive: Boolean!
+  name: String!
+}
+
+type TeamPage {
+  items: [Team!]!
+  page: Int!
+  pageSize: Int!
+  total: Int!
+}
+
+type TeamTimesheetPage {
+  items: [TeamTimesheetRow!]!
+  page: Int!
+  pageSize: Int!
+  total: Int!
+}
+
+type TeamTimesheetRow {
+  employee: EmployeeRef!
+  expectedMinutes: Int!
+  loggedMinutes: Int!
+  pendingCount: Int!
+  status: TimesheetStatus!
+}
+
+type TimeSummary {
+  totals: TimesheetTotals!
+  weeks: [TimeSummaryWeek!]!
+}
+
+type TimeSummaryWeek {
+  billableMinutes: Int!
+  expectedMinutes: Int!
+  loggedMinutes: Int!
+  nonBillableMinutes: Int!
+  timeOffMinutes: Int!
+  weekStart: String!
+}
+
+type Timesheet {
+  days: [TimesheetDay!]!
+  rows: [TimesheetRow!]!
+  status: TimesheetStatus!
+  totals: TimesheetTotals!
+  weekEnd: String!
+  weekStart: String!
+}
+
+enum TimesheetAction {
+  APPROVED
+  REJECTED
+  SUBMITTED
+}
+
+type TimesheetActivityItem {
+  action: TimesheetAction!
+  actor: EmployeeRef!
+  createdAt: String!
+  days: Int!
+  note: String
+  taskCount: Int!
+}
+
+type TimesheetApproval {
+  employee: EmployeeRef!
+  entries: [TimesheetEntry!]!
+  task: TaskRef!
+  totalMinutes: Int!
+  weekStart: String!
+}
+
+type TimesheetApprovalPage {
+  items: [TimesheetApproval!]!
+  page: Int!
+  pageSize: Int!
+  total: Int!
+}
+
+type TimesheetDay {
+  date: String!
+  isWeeklyOff: Boolean!
+  minutes: Int!
+  timeOffMinutes: Int!
+}
+
+type TimesheetEntry {
+  comment: String
+  date: String!
+  id: ID!
+  minutes: Int!
+  reviewNote: String
+  reviewedAt: String
+  reviewedBy: EmployeeRef
+  status: EntryStatus!
+}
+
+input TimesheetEntryInput {
+  comment: String
+  date: String!
+  minutes: Int!
+  taskId: ID!
+}
+
+type TimesheetRow {
+  canReview: Boolean!
+  entries: [TimesheetEntry!]!
+  task: TaskRef!
+}
+
+enum TimesheetStatus {
+  APPROVED
+  DRAFT
+  EMPTY
+  PARTIALLY_APPROVED
+  REJECTED
+  SUBMITTED
+}
+
+type TimesheetTotals {
+  billableMinutes: Int!
+  expectedMinutes: Int!
+  loggedMinutes: Int!
+  nonBillableMinutes: Int!
+  timeOffMinutes: Int!
+}
+
+input UpdateEmployeeInput {
+  dateOfBirth: String
+  departmentId: ID
+  designationId: ID
+  employmentType: EmploymentType
+  firstName: String
+  gender: Gender
+  lastName: String
+  locationId: ID
+  managerId: ID
+  personalEmail: String
+  phone: String
+  probationEndsAt: String
+  teamId: ID
+}
+
+type User {
+  email: String!
+  id: ID!
+  role: Role!
+}

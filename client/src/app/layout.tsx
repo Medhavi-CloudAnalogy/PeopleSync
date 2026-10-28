@@ -4,6 +4,7 @@ import { Analytics } from "@vercel/analytics/next";
 import QueryProvider from "@/providers/QueryProvider";
 import { AuthProvider } from "@/providers/AuthProvider";
 import RouteMotion from "@/components/layout/RouteMotion";
+import { Toaster } from "@/components/ui/sonner";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -38,6 +39,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             <RouteMotion>{children}</RouteMotion>
           </AuthProvider>
         </QueryProvider>
+        <Toaster richColors closeButton />
         <Analytics />
       </body>
     </html>

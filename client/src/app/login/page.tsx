@@ -185,7 +185,7 @@ export default function LoginPage() {
       </aside>
       <section
         className={`mx-auto min-h-dvh w-full px-5 sm:px-8 ${
-          step === "phone" ? "max-w-[344px]" : "max-w-110 pt-35 sm:pt-35"
+          step === "phone" ? "max-w-86" : "max-w-110 pt-35 sm:pt-35"
         }`}
         style={step === "phone" ? { paddingTop: "160px" } : undefined}
       >
@@ -312,14 +312,14 @@ export default function LoginPage() {
 
         {step === "phone" && (
           <form onSubmit={handleSendCode} className="space-y-2.5">
-            <div className="flex h-[58px] items-center rounded-[3px] border border-slate-300 focus-within:border-[#604bb5] focus-within:ring-1 focus-within:ring-[#604bb5]">
+            <div className="flex h-14.5] items-center rounded-[3px] border border-slate-300 focus-within:border-[#604bb5] focus-within:ring-1 focus-within:ring-[#604bb5]">
               <label htmlFor="country-code" className="sr-only">Country calling code</label>
               <select
                 id="country-code"
                 aria-label="Country calling code"
                 value={countryCode}
                 onChange={(event) => setCountryCode(event.target.value)}
-                className="h-full w-[96px] shrink-0 rounded-none border-0 bg-transparent px-2 text-sm text-slate-700 outline-none focus:ring-0"
+                className="h-full w-24 shrink-0 rounded-none border-0 bg-transparent px-2 text-sm text-slate-700 outline-none focus:ring-0"
               >
                 {countryCodes.map(({ country, flag, code }) => (
                   <option key={country} value={code}>{flag} {code}</option>

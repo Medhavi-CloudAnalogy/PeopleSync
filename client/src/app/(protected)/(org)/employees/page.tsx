@@ -14,6 +14,8 @@ import PageHeader from "@/components/common/PageHeader";
 import { useEmployees, type EmploymentStatus } from "@/hooks/employees/useEmployees";
 import { useDepartments } from "@/hooks/organization/useDepartments";
 import { HR_ROLES } from "@/lib/roles";
+import { NativeSelect } from "@/components/ui/native-select";
+import { ListSkeleton } from "@/components/common/LoadingSkeleton";
 
 const STATUS_LABEL: Record<EmploymentStatus, string> = {
   ACTIVE: "Active",
@@ -64,35 +66,35 @@ export default function EmployeesPage() {
             onChange={(e) => { setSearch(e.target.value); setPage(1); }}
           />
         </div>
-        <select
+        <NativeSelect
           aria-label="Filter by department"
           value={departmentId}
           onChange={(e) => { setDepartmentId(e.target.value); setPage(1); }}
-          className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/30 sm:w-auto"
+          className="w-full sm:w-auto"
         >
           <option value="">All departments</option>
           {departments.data?.items.map((d) => (
             <option key={d.id} value={d.id}>{d.name}</option>
           ))}
-        </select>
-        <select
+        </NativeSelect>
+        <NativeSelect
           aria-label="Filter by employment status"
           value={status}
           onChange={(e) => { setStatus(e.target.value as EmploymentStatus | ""); setPage(1); }}
-          className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/30 sm:w-auto"
+          className="w-full sm:w-auto"
         >
           <option value="">Active and on notice</option>
           <option value="ACTIVE">Active only</option>
           <option value="ON_NOTICE">On notice only</option>
           <option value="EXITED">Exited</option>
-        </select>
+        </NativeSelect>
         <div className="flex items-center gap-2 text-sm text-muted-foreground sm:ml-auto">
           <Users className="size-4 text-primary" />
           <span><span className="font-semibold text-foreground">{data?.total ?? "—"}</span> people</span>
         </div>
       </div>
 
-      {isLoading && <p role="status" className="border-l-2 border-primary py-3 pl-4 text-sm text-muted-foreground">Loading employees...</p>}
+      {isLoading && <ListSkeleton label="Loading employees" />}
       {isError && <p role="alert" className="border-l-2 border-destructive py-3 pl-4 text-sm text-destructive">Could not load employees.</p>}
 
       {data && (

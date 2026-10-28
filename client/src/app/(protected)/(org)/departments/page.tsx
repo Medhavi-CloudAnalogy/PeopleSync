@@ -10,6 +10,8 @@ import RoleGate from "@/components/auth/RoleGate";
 import Pagination from "@/components/common/Pagination";
 import PageHeader from "@/components/common/PageHeader";
 import { useCreateDepartment, useDepartments, useUpdateDepartment } from "@/hooks/organization/useDepartments";
+import { NativeSelect } from "@/components/ui/native-select";
+import { ListSkeleton } from "@/components/common/LoadingSkeleton";
 
 // Keep department management consistent with the shared organization workspace layout.
 export default function DepartmentsPage() {
@@ -79,20 +81,20 @@ export default function DepartmentsPage() {
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="parent">Parent department (optional)</Label>
-                    <select
+                    <NativeSelect
                       id="parent"
                       value={parentId}
                       disabled={!!editingId}
                       onChange={(e) => setParentId(e.target.value)}
-                      className="h-9 w-full rounded-md border bg-transparent px-3 text-sm"
+                      className="w-full"
                     >
                       <option value="">None</option>
                       {options.data?.items.map((d) => (
                         <option key={d.id} value={d.id}>{d.name}</option>
                       ))}
-                    </select>
+                    </NativeSelect>
                   </div>
-                  {create.isError && <p className="text-sm text-red-600">{(create.error as Error).message}</p>}
+                  {create.isError && <p className="text-sm text-destructive">{(create.error as Error).message}</p>}
                   <Button type="submit" className="w-full" disabled={create.isPending}>
                     {create.isPending ? "Saving..." : editingId ? "Save changes" : "Create"}
                   </Button>
@@ -102,7 +104,7 @@ export default function DepartmentsPage() {
           </RoleGate>
       </div>
 
-      {list.isLoading && <p role="status" className="border-l-2 border-primary py-3 pl-4 text-sm text-muted-foreground">Loading departments...</p>}
+      {list.isLoading && <ListSkeleton label="Loading departments" />}
       {list.isError && <p role="alert" className="border-l-2 border-destructive py-3 pl-4 text-sm text-destructive">Could not load departments.</p>}
 
       {list.data && (

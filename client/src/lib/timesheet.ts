@@ -63,3 +63,8 @@ export const parseDuration = (input: string) => {
   if (/^\d{1,2}(\.\d{1,2})?$/.test(t)) return Math.round(Number(t) * 60);
   return null;
 };
+export const displayDate = (value: string, options?: Intl.DateTimeFormatOptions) =>
+  new Intl.DateTimeFormat("en", options ?? { day: "2-digit", month: "short" }).format(
+    new Date(`${value}T00:00:00.000Z`),
+  );
+
