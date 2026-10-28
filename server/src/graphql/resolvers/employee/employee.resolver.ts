@@ -54,7 +54,8 @@ const createEmployeeSchema = z.object({
 const updateEmployeeSchema = z.object({
   firstName: z.string().trim().min(1).max(100).optional(),
   lastName: z.string().trim().min(1).max(100).optional(),
-  phone: optionalText(30),
+  // omitted keeps the stored phone; null or blank clears it
+  phone: z.string().trim().max(30).nullable().transform((v) => v || null).optional(),
   personalEmail: emailField.nullish(),
   dateOfBirth: dateField.nullish(),
   gender: z.enum(["MALE", "FEMALE", "OTHER"]).nullish(),
@@ -391,6 +392,8 @@ export const employeeResolvers = {
       if (!employee) throw badInput("Employee not found");
       if (employee.status === "EXITED") throw badInput("Cannot change the role of an exited employee");
       if (employee.userId === actor.id) throw badInput("You cannot change your own role");
+
+      if (employee.user.role === "SUPER_ADMIN") throw badInput("Cannot change the role of a Super Admin");
 
       const previousRole = employee.user.role;
 
