@@ -133,7 +133,7 @@ function Form({
         </span>
       </div>
       {remaining === 0 && (
-        <p className="text-sm text-red-600">You have used all your regularization requests for this month.</p>
+        <p className="text-sm text-destructive">You have used all your regularization requests for this month.</p>
       )}
 
       <div>
@@ -146,9 +146,9 @@ function Form({
         <ul className="space-y-3">
           {logs.map((log) => (
             <li key={log.key} className="flex items-center gap-2">
-              <ArrowDownLeft className="size-4 shrink-0 text-green-600" />
+              <ArrowDownLeft className="size-4 shrink-0 text-success" />
               <input aria-label="Clock in" type="time" required value={log.clockIn} onChange={(e) => update(log.key, { clockIn: e.target.value })} className={timeInputClass} />
-              <ArrowUpRight className="size-4 shrink-0 text-red-500" />
+              <ArrowUpRight className="size-4 shrink-0 text-destructive" />
               <input aria-label="Clock out" type="time" required value={log.clockOut} onChange={(e) => update(log.key, { clockOut: e.target.value })} className={timeInputClass} />
               <button
                 type="button"
@@ -178,7 +178,7 @@ function Form({
           className="w-full resize-none rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-primary"
         />
       </div>
-      {error && <p className="text-sm text-red-600">{error}</p>}
+      {error && <p className="text-sm text-destructive">{error}</p>}
     </form>
   );
 }

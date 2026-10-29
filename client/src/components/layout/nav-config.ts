@@ -12,6 +12,7 @@ import {
   UserRound,
   Users,
   Users2,
+  ClipboardCheck,
   type LucideIcon,
 } from "lucide-react";
 import { ADMIN_ROLES, HR_ROLES } from "@/lib/roles";
@@ -42,6 +43,7 @@ const soon = (label: string, icon: LucideIcon, badge?: number): NavItem => ({
 export const MY_SPACE: NavItem[] = [
   { label: "Home", href: "/dashboard", icon: LayoutDashboard },
   { label: "Me", href: "/me/attendance/logs", icon: UserRound, hideForRoles: ["SUPER_ADMIN"] },
+  { label: "Team Timesheets", href: "/timesheets/team", icon: ClipboardCheck, roles: ["SUPER_ADMIN", "ADMIN", "HR", "MANAGER"] },
   soon("Inbox", Inbox, 1),
   soon("My Team", Users),
   soon("My Finances", CircleDollarSign),
@@ -65,6 +67,12 @@ export const ADMIN: NavSection[] = [
       { label: "Departments", href: "/departments", icon: Building2, roles: HR_ROLES },
       { label: "Designations", href: "/designations", icon: BadgeCheck, roles: HR_ROLES },
       { label: "Locations", href: "/locations", icon: MapPin, roles: HR_ROLES },
+    ],
+  },
+  {
+    section: "Time and Leave",
+    items: [
+      { label: "Team Timesheets", href: "/timesheets/team", icon: ClipboardCheck, roles: ["SUPER_ADMIN", "ADMIN", "HR", "MANAGER"] },
     ],
   },
   {

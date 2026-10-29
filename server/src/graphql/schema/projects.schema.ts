@@ -55,6 +55,8 @@ export const projectTypeDefs = `#graphql
     name: String!
     clientName: String
     role: ProjectRole!
+    status: ProjectStatus!
+    managers: [EmployeeRef!]!
     startsOn: String
     endsOn: String
     tasks: [ProjectTask!]!

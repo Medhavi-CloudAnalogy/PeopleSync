@@ -25,6 +25,7 @@ import { useDashboardStats } from "@/hooks/dashboard/useDashboardStats";
 import { useMyLeaveBalances, useOnLeaveToday } from "@/hooks/leave/useLeave";
 import InfinitePostFeed from "@/components/dashboard/InfinitePostFeed";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ListSkeleton } from "@/components/common/LoadingSkeleton";
 
 const MONTHS = [
   "Jan", "Feb", "Mar", "Apr", "May", "Jun",
@@ -163,8 +164,8 @@ export default function DashboardPage() {
             <PartyPopper aria-hidden="true" className="size-14 opacity-40 sm:size-16" />
           </section>
           <QuickCard title="On Leave Today" icon={CalendarDays}>
-            {isOnLeaveLoading && <p role="status" className="dashboard-muted mt-3 text-sm">Loading leave updates...</p>}
-            {isOnLeaveError && <p role="alert" className="mt-3 text-sm text-red-500">Could not load leave updates.</p>}
+            {isOnLeaveLoading && <ListSkeleton label="Loading leave updates" rows={3} className="mt-3" />}
+            {isOnLeaveError && <p role="alert" className="mt-3 text-sm text-destructive">Could not load leave updates.</p>}
             {!isOnLeaveLoading && !isOnLeaveError && onLeave?.length === 0 && (
               <p className="dashboard-muted mt-3 text-sm">No employees are on leave today.</p>
             )}
@@ -182,8 +183,8 @@ export default function DashboardPage() {
             )}
           </QuickCard>
           <QuickCard title="Present Today" icon={Users}>
-            {isLoading && <p role="status" className="dashboard-muted mt-3 text-sm">Loading attendance...</p>}
-            {isError && <p role="alert" className="mt-3 text-sm text-red-500">Could not load attendance.</p>}
+            {isLoading && <ListSkeleton label="Loading attendance" rows={3} className="mt-3" />}
+            {isError && <p role="alert" className="mt-3 text-sm text-destructive">Could not load attendance.</p>}
             {!isLoading && !isError && (
               <p className="dashboard-primary-text mt-3 text-2xl font-semibold">{data?.presentToday ?? 0}</p>
             )}
@@ -191,8 +192,8 @@ export default function DashboardPage() {
           <QuickCard title="Leave Balances" icon={CalendarDays}>
             <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
               <div className="flex flex-1 justify-between gap-2">
-                {isBalancesLoading && <p role="status" className="dashboard-muted text-sm">Loading leave balances...</p>}
-                {isBalancesError && <p role="alert" className="text-sm text-red-500">Could not load leave balances.</p>}
+                {isBalancesLoading && <ListSkeleton label="Loading leave balances" rows={3} className="" />}
+                {isBalancesError && <p role="alert" className="text-sm text-destructive">Could not load leave balances.</p>}
                 {!isBalancesLoading && !isBalancesError && topBalances.length === 0 && (
                   <p className="dashboard-muted text-sm">No leave balances available.</p>
                 )}
@@ -286,21 +287,21 @@ export default function DashboardPage() {
                   value="birthdays"
                   className="dashboard-tab-trigger app-theme-accent flex items-center gap-2 border-b-2 border-transparent px-1 py-3 text-sm font-medium text-[var(--shell-muted)] data-[state=active]:border-current data-[state=active]:text-[var(--theme-accent-text)]"
                 >
-                  <Cake className="size-4 text-[#ef727b]" />
+                  <Cake className="size-4 text-destructive" />
                   {data?.upcomingBirthdays.length ?? 0} Birthdays
                 </TabsTrigger>
                 <TabsTrigger
                   value="anniversaries"
                   className="dashboard-tab-trigger app-theme-accent flex items-center gap-2 border-b-2 border-transparent px-1 py-3 text-sm font-medium text-[var(--shell-muted)] data-[state=active]:border-current data-[state=active]:text-[var(--theme-accent-text)]"
                 >
-                  <PartyPopper className="size-4 text-[#a982d6]" />
+                  <PartyPopper className="size-4 text-primary" />
                   0 Work Anniversaries
                 </TabsTrigger>
                 <TabsTrigger
                   value="joiners"
                   className="dashboard-tab-trigger app-theme-accent flex items-center gap-2 border-b-2 border-transparent px-1 py-3 text-sm font-medium text-[var(--shell-muted)] data-[state=active]:border-current data-[state=active]:text-[var(--theme-accent-text)]"
                 >
-                  <Users className="size-4 text-[#cf68b4]" />
+                  <Users className="size-4 text-chart-4" />
                   {data?.newJoiners.length ?? 0} New joinees
                 </TabsTrigger>
               </TabsList>
@@ -309,8 +310,8 @@ export default function DashboardPage() {
 
             <TabsContent value="birthdays" className="min-h-[300px] p-4 sm:p-5">
               <h3 className="dashboard-heading text-sm font-medium">Upcoming Birthdays</h3>
-              {isLoading && <p role="status" className="dashboard-muted mt-3 text-sm">Loading birthdays...</p>}
-              {isError && <p role="alert" className="mt-3 text-sm text-red-500">Could not load birthday data.</p>}
+              {isLoading && <ListSkeleton label="Loading birthdays" rows={3} className="mt-3" />}
+              {isError && <p role="alert" className="mt-3 text-sm text-destructive">Could not load birthday data.</p>}
               {data?.upcomingBirthdays.length === 0 && (
                 <p className="dashboard-muted mt-3 text-sm">No upcoming birthdays.</p>
               )}
@@ -334,7 +335,7 @@ export default function DashboardPage() {
 
             <TabsContent value="joiners" className="min-h-[300px] p-4 sm:p-5">
               <h3 className="dashboard-heading text-sm font-medium">New joinees</h3>
-              {isLoading && <p role="status" className="dashboard-muted mt-3 text-sm">Loading new joiners...</p>}
+              {isLoading && <ListSkeleton label="Loading new joiners" rows={3} className="mt-3" />}
               {data?.newJoiners.length === 0 && (
                 <p className="dashboard-muted mt-3 text-sm">No new joiners in the last 30 days.</p>
               )}
@@ -363,7 +364,7 @@ export default function DashboardPage() {
       </div>
 
       {isError && (
-        <p role="alert" className="text-sm text-red-500">Could not load dashboard statistics.</p>
+        <p role="alert" className="text-sm text-destructive">Could not load dashboard statistics.</p>
       )}
     </div>
   );

@@ -568,7 +568,8 @@ export const leaveResolvers = {
           throw fail("Leave exceeds the maximum consecutive days for this leave type", "BAD_USER_INPUT");
         }
         const noticeDays = daysUntil(from, today);
-        if (noticeDays < type.minNoticeDays) {
+        // past dates (emergency leave) are governed by the backdated limit below, not by notice
+        if (noticeDays >= 0 && noticeDays < type.minNoticeDays) {
           throw fail(`This leave type requires ${type.minNoticeDays} day(s) notice`, "BAD_USER_INPUT");
         }
         if (

@@ -17,6 +17,8 @@ import EditEmployeeForm from "./EditEmployeeForm";
 import { Trash2 } from "lucide-react";
 import { Eye, EyeOff } from "lucide-react";
 import { useSetBankAccount } from "@/hooks/employees/useBankAccount";
+import { NativeSelect } from "@/components/ui/native-select";
+import { ListSkeleton } from "@/components/common/LoadingSkeleton";
 
 function BankDetailsSection({ employee }: { employee: Employee }) {
     const [open, setOpen] = useState(false);
@@ -70,7 +72,7 @@ function BankDetailsSection({ employee }: { employee: Employee }) {
                                     onChange={(e) => setForm((f) => ({ ...f, accountNumber: e.target.value }))}
                                 />
                             </div>
-                            {setBank.isError && <p className="text-sm text-red-600">{(setBank.error as Error).message}</p>}
+                            {setBank.isError && <p className="text-sm text-destructive">{(setBank.error as Error).message}</p>}
                             <Button type="submit" className="w-full" disabled={setBank.isPending}>
                                 {setBank.isPending ? "Saving..." : "Save"}
                             </Button>
@@ -147,7 +149,7 @@ function EmergencyContactsSection({ employee }: { employee: Employee }) {
                                 />
                                 Primary contact
                             </label>
-                            {add.isError && <p className="text-sm text-red-600">{(add.error as Error).message}</p>}
+                            {add.isError && <p className="text-sm text-destructive">{(add.error as Error).message}</p>}
                             <Button type="submit" className="w-full" disabled={add.isPending}>
                                 {add.isPending ? "Saving..." : "Add contact"}
                             </Button>
@@ -214,7 +216,7 @@ function ExitEmployeeDialog({ id }: { id: string }) {
                         <Label htmlFor="exitedAt">Last working day</Label>
                         <Input id="exitedAt" type="date" required value={exitedAt} onChange={(e) => setExitedAt(e.target.value)} />
                     </div>
-                    {exit.isError && <p className="text-sm text-red-600">{(exit.error as Error).message}</p>}
+                    {exit.isError && <p className="text-sm text-destructive">{(exit.error as Error).message}</p>}
                     <Button type="submit" variant="destructive" className="w-full" disabled={exit.isPending}>
                         {exit.isPending ? "Saving..." : "Confirm exit"}
                     </Button>
@@ -233,18 +235,18 @@ function RoleSelect({ employee }: { employee: Employee }) {
 
     return (
         <div className="flex items-center gap-2">
-            <select
+            <NativeSelect
                 value={employee.role}
                 disabled={change.isPending}
                 onChange={(e) => change.mutate(e.target.value as Employee["role"])}
-                className="h-8 rounded-md border bg-transparent px-2 text-sm"
+                size="sm"
             >
                 <option value="EMPLOYEE">Employee</option>
                 <option value="MANAGER">Manager</option>
                 <option value="HR">HR</option>
                 <option value="ADMIN">Admin</option>
-            </select>
-            {change.isError && <span className="text-xs text-red-600">{(change.error as Error).message}</span>}
+            </NativeSelect>
+            {change.isError && <span className="text-xs text-destructive">{(change.error as Error).message}</span>}
         </div>
     );
 }
@@ -255,7 +257,7 @@ export default function EmployeeDetailPage() {
     const { data: employee, isLoading, isError } = useEmployee(id);
     const [editing, setEditing] = useState(false);
 
-    if (isLoading) return <p role="status" className="m-4 border-l-2 border-primary py-3 pl-4 text-sm text-muted-foreground sm:m-8">Loading employee...</p>;
+    if (isLoading) return <ListSkeleton label="Loading employee" rows={5} className="m-4 sm:m-8" />;
     if (isError || !employee) return <p role="alert" className="m-4 border-l-2 border-destructive py-3 pl-4 text-sm text-destructive sm:m-8">Employee not found.</p>;
 
     // `phone`, `dateOfBirth` etc. come back null both when unset and when the viewer lacks permission.

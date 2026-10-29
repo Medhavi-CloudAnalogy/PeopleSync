@@ -32,7 +32,7 @@ function NavLink({ item, pathname, onClose }: { item: NavItem; pathname: string;
       <div className="relative">
         <Icon className="size-5 shrink-0 stroke-[1.7] md:size-[21px]" />
         {badge !== undefined && (
-          <span className="absolute -right-2 -top-1.5 flex size-4 items-center justify-center rounded-full bg-[#ef4444] text-[10px] font-bold leading-none text-white shadow">
+          <span className="absolute -right-2 -top-1.5 flex size-4 items-center justify-center rounded-full bg-destructive text-[10px] font-bold leading-none text-white shadow">
             {badge}
           </span>
         )}

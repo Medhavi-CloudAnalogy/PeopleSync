@@ -16,7 +16,7 @@ export const timesheetTypeDefs = `#graphql
     reviewedBy: EmployeeRef
   }
 
-  type TimesheetRow { task: TaskRef!, entries: [TimesheetEntry!]! }
+  type TimesheetRow { task: TaskRef!, entries: [TimesheetEntry!]!, canReview: Boolean! }
   type TimesheetDay { date: String!, isWeeklyOff: Boolean!, minutes: Int!, timeOffMinutes: Int! }
   type TimesheetTotals {
     expectedMinutes: Int!
@@ -34,6 +34,15 @@ export const timesheetTypeDefs = `#graphql
     rows: [TimesheetRow!]!
     totals: TimesheetTotals!
   }
+
+  type TeamTimesheetRow {
+    employee: EmployeeRef!
+    status: TimesheetStatus!
+    loggedMinutes: Int!
+    expectedMinutes: Int!
+    pendingCount: Int!
+  }
+  type TeamTimesheetPage { items: [TeamTimesheetRow!]!, total: Int!, page: Int!, pageSize: Int! }
 
   # one item per employee + week + task, which is what a reviewer approves
   type TimesheetApproval {
@@ -71,6 +80,23 @@ export const timesheetTypeDefs = `#graphql
   type TaskTime { task: TaskRef!, minutes: Int! }
   type ProjectTime { project: ProjectRef!, totalMinutes: Int!, approvedMinutes: Int!, tasks: [TaskTime!]! }
 
+  type ProjectTimesheetWeek {
+    weekStart: String!
+    weekEnd: String!
+    submittedAt: String
+    billableMinutes: Int!
+    nonBillableMinutes: Int!
+    totalMinutes: Int!
+    status: TimesheetStatus!
+    tasks: [TaskTime!]!
+  }
+  type ProjectTimesheets {
+    totalMinutes: Int!
+    billableMinutes: Int!
+    nonBillableMinutes: Int!
+    weeks: [ProjectTimesheetWeek!]!
+  }
+
   type TimeSummaryWeek {
     weekStart: String!
     expectedMinutes: Int!
@@ -90,11 +116,14 @@ export const timesheetTypeDefs = `#graphql
 
   extend type Query {
     myTimesheet(weekStart: String!): Timesheet!             # weekStart must be a Monday
+    teamTimesheets(weekStart: String!, page: Int, pageSize: Int, search: String): TeamTimesheetPage!
+    employeeTimesheet(employeeId: ID!, weekStart: String!): Timesheet!
     timesheetQueue(page: Int, pageSize: Int): TimesheetApprovalPage!
     myTimesheetActivity(weekStart: String!): [TimesheetActivityItem!]!
     myRejectedTimesheets(page: Int, pageSize: Int): RejectedTimesheetPage!
     myPastDueTimesheets: [PastDueWeek!]!
     myProjectTime(from: String!, to: String!): [ProjectTime!]!
+    myProjectTimesheets(projectId: ID!, from: String!, to: String!): ProjectTimesheets!
     myTimeSummary(from: String!, to: String!): TimeSummary!
   }
 

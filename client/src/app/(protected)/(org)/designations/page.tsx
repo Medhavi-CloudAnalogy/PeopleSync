@@ -10,6 +10,7 @@ import RoleGate from "@/components/auth/RoleGate";
 import Pagination from "@/components/common/Pagination";
 import PageHeader from "@/components/common/PageHeader";
 import { useCreateDesignation, useDesignations, useUpdateDesignation } from "@/hooks/organization/useDesignations";
+import { ListSkeleton } from "@/components/common/LoadingSkeleton";
 
 // Keep designation management consistent with the shared organization workspace layout.
 export default function DesignationsPage() {
@@ -79,7 +80,7 @@ export default function DesignationsPage() {
                     <Label htmlFor="level">Level (optional, lower = more senior)</Label>
                     <Input id="level" type="number" min={1} max={50} value={level} onChange={(e) => setLevel(e.target.value)} />
                   </div>
-                  {create.isError && <p className="text-sm text-red-600">{(create.error as Error).message}</p>}
+                  {create.isError && <p className="text-sm text-destructive">{(create.error as Error).message}</p>}
                   <Button type="submit" className="w-full" disabled={create.isPending}>
                     {create.isPending ? "Saving..." : editingId ? "Save changes" : "Create"}
                   </Button>
@@ -89,7 +90,7 @@ export default function DesignationsPage() {
           </RoleGate>
       </div>
 
-      {isLoading && <p role="status" className="border-l-2 border-primary py-3 pl-4 text-sm text-muted-foreground">Loading designations...</p>}
+      {isLoading && <ListSkeleton label="Loading designations" />}
       {isError && <p role="alert" className="border-l-2 border-destructive py-3 pl-4 text-sm text-destructive">Could not load designations.</p>}
 
       {data && (

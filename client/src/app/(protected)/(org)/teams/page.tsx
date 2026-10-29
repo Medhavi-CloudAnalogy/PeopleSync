@@ -11,6 +11,8 @@ import Pagination from "@/components/common/Pagination";
 import PageHeader from "@/components/common/PageHeader";
 import { useCreateTeam, useTeams, useUpdateTeam } from "@/hooks/organization/useTeams";
 import { useDepartments } from "@/hooks/organization/useDepartments";
+import { NativeSelect } from "@/components/ui/native-select";
+import { ListSkeleton } from "@/components/common/LoadingSkeleton";
 
 // Keep team management consistent with the shared organization workspace layout.
 export default function TeamsPage() {
@@ -62,17 +64,17 @@ export default function TeamsPage() {
     <div className="mx-auto w-full max-w-5xl space-y-5 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
       <PageHeader title="Teams" description="Group employees by department and team." />
       <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-          <select
+          <NativeSelect
             aria-label="Filter by department"
             value={departmentFilter}
             onChange={(e) => { setDepartmentFilter(e.target.value); setPage(1); }}
-            className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/30 sm:w-auto"
+            className="w-full sm:w-auto"
           >
             <option value="">All departments</option>
             {departments.data?.items.map((d) => (
               <option key={d.id} value={d.id}>{d.name}</option>
             ))}
-          </select>
+          </NativeSelect>
           <Input
             placeholder="Search..."
             aria-label="Search teams"
@@ -96,20 +98,20 @@ export default function TeamsPage() {
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="team-department">Department</Label>
-                    <select
+                    <NativeSelect
                       id="team-department"
                       required
                       value={departmentId}
                       onChange={(e) => setDepartmentId(e.target.value)}
-                      className="h-9 w-full rounded-md border bg-transparent px-3 text-sm"
+                      className="w-full"
                     >
                       <option value="">Select a department</option>
                       {departments.data?.items.map((d) => (
                         <option key={d.id} value={d.id}>{d.name}</option>
                       ))}
-                    </select>
+                    </NativeSelect>
                   </div>
-                  {create.isError && <p className="text-sm text-red-600">{(create.error as Error).message}</p>}
+                  {create.isError && <p className="text-sm text-destructive">{(create.error as Error).message}</p>}
                   <Button type="submit" className="w-full" disabled={create.isPending}>
                     {create.isPending ? "Saving..." : editingId ? "Save changes" : "Create"}
                   </Button>
@@ -119,7 +121,7 @@ export default function TeamsPage() {
           </RoleGate>
       </div>
 
-      {isLoading && <p role="status" className="border-l-2 border-primary py-3 pl-4 text-sm text-muted-foreground">Loading teams...</p>}
+      {isLoading && <ListSkeleton label="Loading teams" />}
       {isError && <p role="alert" className="border-l-2 border-destructive py-3 pl-4 text-sm text-destructive">Could not load teams.</p>}
 
       {data && (

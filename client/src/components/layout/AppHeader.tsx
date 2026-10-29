@@ -120,7 +120,7 @@ export default function AppHeader({
           className="relative text-white hover:bg-white/10 hover:text-white"
         >
           <Bell className="size-5" />
-          <span className="absolute right-2 top-2 size-1.5 rounded-full bg-[#ffcf69]" />
+          <span className="absolute right-2 top-2 size-1.5 rounded-full bg-warning" />
         </Button>
         <div className="relative" ref={profileMenuRef}>
           <Button

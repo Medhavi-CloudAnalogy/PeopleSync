@@ -1,4 +1,6 @@
 import { GraphQLError } from "graphql";
+import { z } from "zod";
+import { parseInput } from "../../../utils/validation";
 import type { GraphQLContext } from "../../context";
 import { requireAuth, requireRole } from "../../../utils/guards";
 
@@ -9,6 +11,11 @@ async function getCompany(ctx: GraphQLContext) {
   }
   return company;
 }
+
+const updateCompanyArgs = z.object({
+  name: z.string().trim().min(1).max(150),
+  legalName: z.string().trim().max(200).nullish(),
+});
 
 export const companyResolvers = {
   Query: {
@@ -24,10 +31,11 @@ export const companyResolvers = {
       ctx: GraphQLContext
     ) => {
       requireRole(ctx, "SUPER_ADMIN", "ADMIN");
+      const input = parseInput(updateCompanyArgs, args);
       const company = await getCompany(ctx);
       return ctx.prisma.company.update({
         where: { id: company.id },
-        data: { name: args.name.trim(), legalName: args.legalName?.trim() || null },
+        data: { name: input.name, legalName: input.legalName || null },
       });
     },
   },

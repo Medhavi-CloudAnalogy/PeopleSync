@@ -82,7 +82,7 @@ export default function InfinitePostFeed({
         );
       })}
 
-      {error && <p role="alert" className="text-sm text-red-500">{error}</p>}
+      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
       {!posts.length && !isLoadingMore && !error && (
         <div className="dashboard-card app-theme-border flex min-h-24 items-center justify-center gap-2 rounded-md border px-4 text-center">
           <MessageSquareText className="dashboard-muted size-4" />

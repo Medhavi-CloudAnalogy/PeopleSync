@@ -19,6 +19,8 @@ export interface AllocatedProject {
   name: string;
   clientName: string | null;
   role: "MANAGER" | "MEMBER";
+  status: "ACTIVE" | "ON_HOLD" | "CLOSED";
+  managers: PersonRef[];
   startsOn: string | null;
   endsOn: string | null;
   tasks: { id: string; code: string; name: string; kind: "BILLABLE" | "NON_BILLABLE" | "LEARNING" }[];
@@ -87,7 +89,9 @@ export const useAllocatedProjects = (search?: string) =>
     queryFn: () =>
       gqlRequest<{ myAllocatedProjects: AllocatedProject[] }>(
         `query($search: String) { myAllocatedProjects(search: $search) {
-          id code name clientName role startsOn endsOn tasks { id code name kind } } }`,
+          id code name clientName role status startsOn endsOn
+          managers { id firstName lastName }
+          tasks { id code name kind } } }`,
         { search },
       ),
     select: (d) => d.myAllocatedProjects,

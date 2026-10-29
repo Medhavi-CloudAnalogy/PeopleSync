@@ -1,5 +1,5 @@
-import { ProjectTimePage } from "../_components/TimesheetViews";
+import { ProjectTimeTab } from "@/components/timesheet/ProjectTimeTab";
 
 export default function Page() {
-  return <ProjectTimePage />;
+  return <ProjectTimeTab />;
 }

@@ -10,6 +10,7 @@ import RoleGate from "@/components/auth/RoleGate";
 import Pagination from "@/components/common/Pagination";
 import PageHeader from "@/components/common/PageHeader";
 import { useCreateLocation, useLocations, useUpdateLocation } from "@/hooks/organization/useLocations";
+import { ListSkeleton } from "@/components/common/LoadingSkeleton";
 
 const empty = { name: "", address: "", city: "", country: "" };
 
@@ -96,7 +97,7 @@ export default function LocationsPage() {
                       <Input id="country" maxLength={100} value={form.country} onChange={set("country")} />
                     </div>
                   </div>
-                  {create.isError && <p className="text-sm text-red-600">{(create.error as Error).message}</p>}
+                  {create.isError && <p className="text-sm text-destructive">{(create.error as Error).message}</p>}
                   <Button type="submit" className="w-full" disabled={create.isPending}>
                     {create.isPending ? "Saving..." : editingId ? "Save changes" : "Create"}
                   </Button>
@@ -106,7 +107,7 @@ export default function LocationsPage() {
           </RoleGate>
       </div>
 
-      {isLoading && <p role="status" className="border-l-2 border-primary py-3 pl-4 text-sm text-muted-foreground">Loading locations...</p>}
+      {isLoading && <ListSkeleton label="Loading locations" />}
       {isError && <p role="alert" className="border-l-2 border-destructive py-3 pl-4 text-sm text-destructive">Could not load locations.</p>}
 
       {data && (

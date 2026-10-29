@@ -1,5 +1,6 @@
-import { TimeSummaryPage } from "../_components/TimesheetViews";
+import { TimeSummaryTab } from "@/components/timesheet/TimeSummaryTab";
 
 export default function Page() {
-  return <TimeSummaryPage />;
+  return <TimeSummaryTab />;
 }
+

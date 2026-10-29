@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { GraphQLError } from "graphql";
-import type { Prisma } from "@prisma/client";
+import type { Prisma, Role } from "@prisma/client";
 import type { GraphQLContext } from "../../context";
+import type { Resolvers, TimesheetStatus } from "../../generated/types";
 import { requireAuth } from "../../../utils/guards";
 import { parseInput, pageInput } from "../../../utils/validation";
 import { writeAudit } from "../../../utils/audit";
@@ -12,6 +13,7 @@ const DAY = 86_400_000;
 const DEFAULT_TZ = "Asia/Kolkata";
 const MAX_DAY_MINUTES = 24 * 60;
 const FALLBACK_FULL_DAY = 480;
+const PRIVILEGED: Role[] = ["SUPER_ADMIN", "ADMIN", "HR"];
 
 type Db = Prisma.TransactionClient;
 
@@ -22,16 +24,23 @@ const dateStr = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD");
 const idStr = z.string().min(1).max(50);
 
 const weekArgs = z.object({ weekStart: dateStr });
+const employeeWeekArgs = z.object({ employeeId: idStr, weekStart: dateStr });
+const teamArgs = pageInput.extend({ weekStart: dateStr });
 const saveArgs = z.object({
   weekStart: dateStr,
   entries: z
     .array(
-      z.object({
-        taskId: idStr,
-        date: dateStr,
-        minutes: z.number().int().min(0).max(MAX_DAY_MINUTES),
-        comment: z.string().trim().max(2000).nullish(),
-      }),
+      z
+        .object({
+          taskId: idStr,
+          date: dateStr,
+          minutes: z.number().int().min(0).max(MAX_DAY_MINUTES),
+          comment: z.string().trim().max(2000).nullish(),
+        })
+        .refine((e) => e.minutes === 0 || !!e.comment, {
+          message: "A comment is required for every time entry",
+          path: ["comment"],
+        }),
     )
     .min(1)
     .max(100),
@@ -111,7 +120,45 @@ const reviewable = (viewerId: string): Prisma.TimesheetEntryWhereInput => ({
   AND: [{ status: "SUBMITTED" }, approverScope(viewerId)],
 });
 
-function weekStatus(entries: { status: string }[]) {
+async function entryAccess(db: Db, role: Role, viewerId: string, employeeId: string) {
+  if (employeeId === viewerId) {
+    return (await db.employee.count({ where: { id: employeeId } }))
+      ? { filter: {} satisfies Prisma.TimesheetEntryWhereInput }
+      : null;
+  }
+  const notDraft: Prisma.TimesheetEntryWhereInput = { status: { not: "DRAFT" } };
+  if (PRIVILEGED.includes(role)) {
+    return (await db.employee.count({ where: { id: employeeId } }))
+      ? { filter: notDraft }
+      : null;
+  }
+
+  const employee = await db.employee.findUnique({
+    where: { id: employeeId },
+    select: { managerId: true },
+  });
+  if (!employee) return null;
+  if (employee.managerId === viewerId) return { filter: notDraft };
+
+  const managesProject = {
+    members: { some: { employeeId: viewerId, role: "MANAGER" as const } },
+  };
+  const shared = await db.projectMember.findFirst({
+    where: { employeeId, project: managesProject },
+    select: { id: true },
+  });
+  if (!shared) return null;
+  return {
+    filter: {
+      AND: [
+        notDraft,
+        { task: { kind: { not: "LEARNING" as const }, project: managesProject } },
+      ],
+    },
+  };
+}
+
+function weekStatus(entries: { status: string }[]): TimesheetStatus {
   if (!entries.length) return "EMPTY";
   const s = entries.map((e) => e.status);
   if (s.includes("REJECTED")) return "REJECTED";
@@ -188,12 +235,17 @@ async function summarizeWeeks(db: Db, employeeId: string, first: Date, count: nu
   });
 }
 
-async function buildTimesheet(db: Db, employeeId: string, start: Date) {
+async function buildTimesheet(
+  db: Db,
+  employeeId: string,
+  start: Date,
+  opts: { entryFilter?: Prisma.TimesheetEntryWhereInput; reviewerId?: string } = {},
+) {
   const end = addDays(start, 6);
   const [emp, entries, leaves] = await Promise.all([
     db.employee.findUniqueOrThrow({ where: { id: employeeId }, select: { shiftId: true } }),
     db.timesheetEntry.findMany({
-      where: { employeeId, date: { gte: start, lte: end } },
+      where: { AND: [{ employeeId, date: { gte: start, lte: end } }, opts.entryFilter ?? {}] },
       include: entryInclude,
       orderBy: { date: "asc" },
     }),
@@ -213,8 +265,21 @@ async function buildTimesheet(db: Db, employeeId: string, start: Date) {
 
   const byTask = new Map<string, EntryRow[]>();
   for (const e of entries) byTask.set(e.taskId, [...(byTask.get(e.taskId) ?? []), e]);
+  const reviewableTasks = opts.reviewerId
+    ? new Set(
+        (await db.timesheetEntry.findMany({
+          where: { AND: [reviewable(opts.reviewerId), { employeeId, date: { gte: start, lte: end } }] },
+          select: { taskId: true },
+          distinct: ["taskId"],
+        })).map((entry) => entry.taskId),
+      )
+    : new Set<string>();
   const rows = [...byTask.values()]
-    .map((list) => ({ task: toTaskRef(list[0].task), entries: list.map(toEntryDTO) }))
+    .map((list) => ({
+      task: toTaskRef(list[0].task),
+      entries: list.map(toEntryDTO),
+      canReview: reviewableTasks.has(list[0].taskId),
+    }))
     .sort((a, b) => a.task.project.name.localeCompare(b.task.project.name) || a.task.code.localeCompare(b.task.code));
 
   const billable = entries.filter((e) => e.task.kind === "BILLABLE").reduce((t, e) => t + e.minutes, 0);
@@ -244,6 +309,140 @@ export const timesheetResolvers = {
       const employeeId = await requireEmployeeId(ctx);
       const { weekStart } = parseInput(weekArgs, args);
       return buildTimesheet(ctx.prisma, employeeId, weekStartOf(weekStart));
+    },
+
+    employeeTimesheet: async (_: unknown, args: unknown, ctx: GraphQLContext) => {
+      const user = requireAuth(ctx);
+      const { employeeId, weekStart } = parseInput(employeeWeekArgs, args);
+      const viewerId = await requireEmployeeId(ctx);
+      const access = await entryAccess(ctx.prisma, user.role, viewerId, employeeId);
+      if (!access) throw fail("You can't view this employee's timesheet", "FORBIDDEN");
+      return buildTimesheet(ctx.prisma, employeeId, weekStartOf(weekStart), {
+        entryFilter: access.filter,
+        reviewerId: viewerId,
+      });
+    },
+
+    teamTimesheets: async (_: unknown, args: unknown, ctx: GraphQLContext) => {
+      const user = requireAuth(ctx);
+      const { weekStart, page, pageSize, search } = parseInput(teamArgs, args);
+      const viewerId = await requireEmployeeId(ctx);
+      const start = weekStartOf(weekStart);
+      const end = addDays(start, 6);
+      const days = Array.from({ length: 7 }, (_, i) => addDays(start, i));
+      const privileged = PRIVILEGED.includes(user.role);
+
+      const managed = await ctx.prisma.projectMember.findMany({
+        where: { employeeId: viewerId, role: "MANAGER" },
+        select: { projectId: true },
+      });
+      const managedIds = new Set(managed.map((member) => member.projectId));
+
+      const scope: Prisma.EmployeeWhereInput = privileged
+        ? {}
+        : {
+            OR: [
+              { managerId: viewerId },
+              ...(managedIds.size
+                ? [{ projectMemberships: { some: { projectId: { in: [...managedIds] } } } }]
+                : []),
+            ],
+          };
+      const people = await ctx.prisma.employee.findMany({
+        where: {
+          AND: [
+            { status: { not: "EXITED" }, id: { not: viewerId } },
+            scope,
+            ...(search
+              ? [{
+                  OR: [
+                    { firstName: { contains: search, mode: "insensitive" as const } },
+                    { lastName: { contains: search, mode: "insensitive" as const } },
+                    { employeeCode: { contains: search, mode: "insensitive" as const } },
+                  ],
+                }]
+              : []),
+          ],
+        },
+        select: {
+          id: true,
+          employeeCode: true,
+          firstName: true,
+          lastName: true,
+          shiftId: true,
+          managerId: true,
+        },
+        orderBy: { firstName: "asc" },
+        take: 1000,
+      });
+      if (!people.length) return { items: [], total: 0, page, pageSize };
+      const ids = people.map((person) => person.id);
+
+      const [entries, leaves, shifts, pending] = await Promise.all([
+        ctx.prisma.timesheetEntry.findMany({
+          where: { employeeId: { in: ids }, status: { not: "DRAFT" }, date: { gte: start, lte: end } },
+          select: {
+            employeeId: true,
+            minutes: true,
+            status: true,
+            task: { select: { kind: true, projectId: true } },
+          },
+        }),
+        ctx.prisma.leaveRequest.findMany({
+          where: { employeeId: { in: ids }, status: "APPROVED", fromDate: { lte: end }, toDate: { gte: start } },
+          select: { employeeId: true, fromDate: true, toDate: true, halfDay: true },
+        }),
+        ctx.prisma.shift.findMany({ select: { id: true, fullDayMinutes: true, isDefault: true } }),
+        ctx.prisma.timesheetEntry.findMany({
+          where: { AND: [reviewable(viewerId), { employeeId: { in: ids }, date: { gte: start, lte: end } }] },
+          select: { employeeId: true, taskId: true },
+          distinct: ["employeeId", "taskId"],
+        }),
+      ]);
+
+      const fullDayByShift = new Map(shifts.map((shift) => [shift.id, shift.fullDayMinutes]));
+      const defaultFullDay = shifts.find((shift) => shift.isDefault)?.fullDayMinutes ?? FALLBACK_FULL_DAY;
+      const workingDays = days.filter((day) => !isWeeklyOff(day)).length;
+      const pendingBy = new Map<string, number>();
+      for (const item of pending) pendingBy.set(item.employeeId, (pendingBy.get(item.employeeId) ?? 0) + 1);
+
+      const rows = people.map((person) => {
+        const fullDay = (person.shiftId && fullDayByShift.get(person.shiftId)) || defaultFullDay;
+        const visible = entries.filter(
+          (entry) =>
+            entry.employeeId === person.id &&
+            (privileged ||
+              person.managerId === viewerId ||
+              (entry.task.kind !== "LEARNING" && managedIds.has(entry.task.projectId))),
+        );
+        const timeOff = days.reduce(
+          (total, day) => total + leaveMinutesOn(leaves.filter((leave) => leave.employeeId === person.id), day, fullDay),
+          0,
+        );
+        return {
+          employee: {
+            id: person.id,
+            employeeCode: person.employeeCode,
+            firstName: person.firstName,
+            lastName: person.lastName,
+          },
+          status: weekStatus(visible),
+          loggedMinutes: visible.reduce((total, entry) => total + entry.minutes, 0) + timeOff,
+          expectedMinutes: workingDays * fullDay,
+          pendingCount: pendingBy.get(person.id) ?? 0,
+        };
+      });
+      rows.sort(
+        (a, b) =>
+          b.pendingCount - a.pendingCount ||
+          a.employee.firstName.localeCompare(b.employee.firstName),
+      );
+      return {
+        items: rows.slice((page - 1) * pageSize, page * pageSize),
+        total: rows.length,
+        page,
+        pageSize,
+      };
     },
 
     timesheetQueue: async (_: unknown, args: unknown, ctx: GraphQLContext) => {
@@ -354,7 +553,7 @@ export const timesheetResolvers = {
         .map((w) => ({
           weekStart: iso(w.start),
           weekEnd: iso(w.end),
-          reason: w.draftCount > 0 ? "UNSUBMITTED" : "MISSING",
+          reason: w.draftCount > 0 ? ("UNSUBMITTED" as const) : ("MISSING" as const),
           loggedMinutes: w.billable + w.nonBillable + w.timeOff,
           expectedMinutes: w.expected,
         }))
@@ -394,6 +593,55 @@ export const timesheetResolvers = {
             .sort((a, b) => a.task.code.localeCompare(b.task.code)),
         }))
         .sort((a, b) => a.project.name.localeCompare(b.project.name));
+    },
+
+    // one project's timesheets, grouped by week (the Project Time tab)
+    myProjectTimesheets: async (_: unknown, args: unknown, ctx: GraphQLContext) => {
+      requireAuth(ctx);
+      const employeeId = await requireEmployeeId(ctx);
+      const { projectId } = parseInput(z.object({ projectId: idStr }).passthrough(), args);
+      const { from, to } = parseRange(args, 366);
+      const entries = await ctx.prisma.timesheetEntry.findMany({
+        where: { employeeId, date: { gte: from, lte: to }, task: { projectId }, status: { not: "DRAFT" } },
+        include: entryInclude,
+      });
+      const byWeek = new Map<string, typeof entries>();
+      for (const e of entries) {
+        const key = iso(mondayOf(e.date));
+        byWeek.set(key, [...(byWeek.get(key) ?? []), e]);
+      }
+      const weeks = [...byWeek.entries()]
+        .sort(([a], [b]) => b.localeCompare(a))
+        .map(([weekStart, list]) => {
+          const billable = list.filter((e) => e.task.kind === "BILLABLE").reduce((t, e) => t + e.minutes, 0);
+          const total = list.reduce((t, e) => t + e.minutes, 0);
+          const tasks = new Map<string, { task: (typeof list)[number]["task"]; minutes: number }>();
+          for (const e of list) {
+            const t = tasks.get(e.taskId) ?? { task: e.task, minutes: 0 };
+            t.minutes += e.minutes;
+            tasks.set(e.taskId, t);
+          }
+          const submitted = list.map((e) => e.submittedAt).filter((d): d is Date => !!d);
+          return {
+            weekStart,
+            weekEnd: iso(addDays(toDate(weekStart), 6)),
+            submittedAt: submitted.length ? new Date(Math.max(...submitted.map((d) => d.getTime()))).toISOString() : null,
+            billableMinutes: billable,
+            nonBillableMinutes: total - billable,
+            totalMinutes: total,
+            status: weekStatus(list),
+            tasks: [...tasks.values()]
+              .map((t) => ({ task: toTaskRef(t.task), minutes: t.minutes }))
+              .sort((a, b) => a.task.code.localeCompare(b.task.code)),
+          };
+        });
+      const sum = (k: "billableMinutes" | "nonBillableMinutes" | "totalMinutes") => weeks.reduce((t, w) => t + w[k], 0);
+      return {
+        totalMinutes: sum("totalMinutes"),
+        billableMinutes: sum("billableMinutes"),
+        nonBillableMinutes: sum("nonBillableMinutes"),
+        weeks,
+      };
     },
 
     myTimeSummary: async (_: unknown, args: unknown, ctx: GraphQLContext) => {
@@ -468,7 +716,6 @@ export const timesheetResolvers = {
           }
           const task = taskById.get(e.taskId);
           if (!task) throw fail("You are not allocated to this task, or it is no longer active");
-          if (e.date > today) throw fail("Time can't be logged for a future date");
           const { startsOn, endsOn } = task.project;
           if ((startsOn && e.date < startsOn) || (endsOn && e.date > endsOn)) {
             throw fail(`${iso(e.date)} is outside the project's dates`);
@@ -517,8 +764,15 @@ export const timesheetResolvers = {
       if (only?.some((d) => d < start || d > end)) throw fail("Dates must be within the selected week");
 
       return ctx.prisma.$transaction(async (tx) => {
+        const today = companyDate(new Date(), await companyTz(tx));
+        if (only?.some((d) => d > today)) throw fail("Future days can be saved as draft but not submitted yet");
+        // future-dated drafts stay as drafts until their day arrives
         const pending = await tx.timesheetEntry.findMany({
-          where: { employeeId, status: "DRAFT", date: only ? { in: only } : { gte: start, lte: end } },
+          where: {
+            employeeId,
+            status: "DRAFT",
+            date: only ? { in: only } : { gte: start, lte: end < today ? end : today },
+          },
           select: { id: true, taskId: true },
         });
         if (!pending.length) throw fail("Nothing to submit");
@@ -597,4 +851,4 @@ export const timesheetResolvers = {
       });
     },
   },
-};
+} satisfies Pick<Resolvers, "Query" | "Mutation">;

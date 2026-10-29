@@ -9,6 +9,7 @@ import { useDepartments } from "@/hooks/organization/useDepartments";
 import { useDesignations } from "@/hooks/organization/useDesignations";
 import { useLocations } from "@/hooks/organization/useLocations";
 import { useTeams } from "@/hooks/organization/useTeams";
+import { NativeSelect } from "@/components/ui/native-select";
 
 function fromEmployee(e: Employee) {
   return {
@@ -105,67 +106,67 @@ export default function EditEmployeeForm({
         </div>
         <div className="space-y-2">
           <Label htmlFor="edit-gender">Gender</Label>
-          <select id="edit-gender" value={form.gender} onChange={set("gender")} className="h-9 w-full rounded-md border bg-transparent px-3 text-sm">
+          <NativeSelect id="edit-gender" value={form.gender} onChange={set("gender")} className="w-full">
             <option value="">Prefer not to say</option>
             <option value="MALE">Male</option>
             <option value="FEMALE">Female</option>
             <option value="OTHER">Other</option>
-          </select>
+          </NativeSelect>
         </div>
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="space-y-2">
           <Label htmlFor="edit-department">Department</Label>
-          <select id="edit-department" required value={form.departmentId} onChange={set("departmentId")} className="h-9 w-full rounded-md border bg-transparent px-3 text-sm">
+          <NativeSelect id="edit-department" required value={form.departmentId} onChange={set("departmentId")} className="w-full">
             {departments.data?.items.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
-          </select>
+          </NativeSelect>
         </div>
         <div className="space-y-2">
           <Label htmlFor="edit-designation">Designation</Label>
-          <select id="edit-designation" required value={form.designationId} onChange={set("designationId")} className="h-9 w-full rounded-md border bg-transparent px-3 text-sm">
+          <NativeSelect id="edit-designation" required value={form.designationId} onChange={set("designationId")} className="w-full">
             {designations.data?.items.map((d) => <option key={d.id} value={d.id}>{d.title}</option>)}
-          </select>
+          </NativeSelect>
         </div>
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="space-y-2">
           <Label htmlFor="edit-location">Location</Label>
-          <select id="edit-location" required value={form.locationId} onChange={set("locationId")} className="h-9 w-full rounded-md border bg-transparent px-3 text-sm">
+          <NativeSelect id="edit-location" required value={form.locationId} onChange={set("locationId")} className="w-full">
             {locations.data?.items.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
-          </select>
+          </NativeSelect>
         </div>
         <div className="space-y-2">
           <Label htmlFor="edit-team">Team</Label>
-          <select id="edit-team" value={form.teamId} onChange={set("teamId")} disabled={!form.departmentId} className="h-9 w-full rounded-md border bg-transparent px-3 text-sm">
+          <NativeSelect id="edit-team" value={form.teamId} onChange={set("teamId")} disabled={!form.departmentId} className="w-full">
             <option value="">None</option>
             {teams.data?.items.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-          </select>
+          </NativeSelect>
         </div>
       </div>
 
       <div className="space-y-2">
         <Label htmlFor="edit-manager">Reporting manager</Label>
-        <select id="edit-manager" value={form.managerId} onChange={set("managerId")} className="h-9 w-full rounded-md border bg-transparent px-3 text-sm">
+        <NativeSelect id="edit-manager" value={form.managerId} onChange={set("managerId")} className="w-full">
           <option value="">None</option>
           {managers.data?.items
             .filter((m) => m.id !== employee.id) // an employee can't manage themself
             .map((m) => (
               <option key={m.id} value={m.id}>{m.firstName} {m.lastName} ({m.employeeCode})</option>
             ))}
-        </select>
+        </NativeSelect>
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="space-y-2">
           <Label htmlFor="edit-employmentType">Employment type</Label>
-          <select id="edit-employmentType" value={form.employmentType} onChange={set("employmentType")} className="h-9 w-full rounded-md border bg-transparent px-3 text-sm">
+          <NativeSelect id="edit-employmentType" value={form.employmentType} onChange={set("employmentType")} className="w-full">
             <option value="FULL_TIME">Full-time</option>
             <option value="PART_TIME">Part-time</option>
             <option value="CONTRACT">Contract</option>
             <option value="INTERN">Intern</option>
-          </select>
+          </NativeSelect>
         </div>
         <div className="space-y-2">
           <Label htmlFor="edit-probation">Probation ends</Label>
@@ -173,7 +174,7 @@ export default function EditEmployeeForm({
         </div>
       </div>
 
-      {update.isError && <p className="text-sm text-red-600">{(update.error as Error).message}</p>}
+      {update.isError && <p className="text-sm text-destructive">{(update.error as Error).message}</p>}
 
       <div className="flex gap-2">
         <Button type="submit" disabled={update.isPending}>

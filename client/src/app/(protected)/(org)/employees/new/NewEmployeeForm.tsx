@@ -12,6 +12,7 @@ import { useDepartments } from "@/hooks/organization/useDepartments";
 import { useDesignations } from "@/hooks/organization/useDesignations";
 import { useLocations } from "@/hooks/organization/useLocations";
 import { useTeams } from "@/hooks/organization/useTeams";
+import { NativeSelect } from "@/components/ui/native-select";
 
 const empty: CreateEmployeeInput = {
   email: "",
@@ -109,43 +110,43 @@ export default function NewEmployeeForm() {
               </div>
               <div className="space-y-2">
                 <Label htmlFor="gender">Gender</Label>
-                <select id="gender" value={form.gender ?? ""} onChange={set("gender")} className="h-9 w-full rounded-md border bg-transparent px-3 text-sm">
+                <NativeSelect id="gender" value={form.gender ?? ""} onChange={set("gender")} className="w-full">
                   <option value="">Prefer not to say</option>
                   <option value="MALE">Male</option>
                   <option value="FEMALE">Female</option>
                   <option value="OTHER">Other</option>
-                </select>
+                </NativeSelect>
               </div>
             </div>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label htmlFor="departmentId">Department</Label>
-                <select id="departmentId" required value={form.departmentId} onChange={set("departmentId")} className="h-9 w-full rounded-md border bg-transparent px-3 text-sm">
+                <NativeSelect id="departmentId" required value={form.departmentId} onChange={set("departmentId")} className="w-full">
                   <option value="">Select</option>
                   {departments.data?.items.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
-                </select>
+                </NativeSelect>
               </div>
               <div className="space-y-2">
                 <Label htmlFor="designationId">Designation</Label>
-                <select id="designationId" required value={form.designationId} onChange={set("designationId")} className="h-9 w-full rounded-md border bg-transparent px-3 text-sm">
+                <NativeSelect id="designationId" required value={form.designationId} onChange={set("designationId")} className="w-full">
                   <option value="">Select</option>
                   {designations.data?.items.map((d) => <option key={d.id} value={d.id}>{d.title}</option>)}
-                </select>
+                </NativeSelect>
               </div>
             </div>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label htmlFor="locationId">Location</Label>
-                <select id="locationId" required value={form.locationId} onChange={set("locationId")} className="h-9 w-full rounded-md border bg-transparent px-3 text-sm">
+                <NativeSelect id="locationId" required value={form.locationId} onChange={set("locationId")} className="w-full">
                   <option value="">Select</option>
                   {locations.data?.items.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
-                </select>
+                </NativeSelect>
               </div>
               <div className="space-y-2">
                 <Label htmlFor="teamId">Team (optional)</Label>
-                <select id="teamId" value={form.teamId} onChange={set("teamId")} disabled={!form.departmentId} className="h-9 w-full rounded-md border bg-transparent px-3 text-sm">
+                <NativeSelect id="teamId" value={form.teamId} onChange={set("teamId")} disabled={!form.departmentId} className="w-full">
                   <option value="">
                     {!form.departmentId
                       ? "Select a department first"
@@ -156,29 +157,29 @@ export default function NewEmployeeForm() {
                           : "No teams in this department"}
                   </option>
                   {teams.data?.items.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-                </select>
+                </NativeSelect>
               </div>
             </div>
 
             <div className="space-y-2">
               <Label htmlFor="managerId">Reporting manager (optional)</Label>
-              <select id="managerId" value={form.managerId} onChange={set("managerId")} className="h-9 w-full rounded-md border bg-transparent px-3 text-sm">
+              <NativeSelect id="managerId" value={form.managerId} onChange={set("managerId")} className="w-full">
                 <option value="">None</option>
                 {managers.data?.items.map((m) => (
                   <option key={m.id} value={m.id}>{m.firstName} {m.lastName} ({m.employeeCode})</option>
                 ))}
-              </select>
+              </NativeSelect>
             </div>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label htmlFor="employmentType">Employment type</Label>
-                <select id="employmentType" value={form.employmentType} onChange={set("employmentType")} className="h-9 w-full rounded-md border bg-transparent px-3 text-sm">
+                <NativeSelect id="employmentType" value={form.employmentType} onChange={set("employmentType")} className="w-full">
                   <option value="FULL_TIME">Full-time</option>
                   <option value="PART_TIME">Part-time</option>
                   <option value="CONTRACT">Contract</option>
                   <option value="INTERN">Intern</option>
-                </select>
+                </NativeSelect>
               </div>
               <div className="space-y-2">
                 <Label htmlFor="joinedAt">Joining date</Label>
@@ -191,7 +192,7 @@ export default function NewEmployeeForm() {
               <Input id="probationEndsAt" type="date" value={form.probationEndsAt} onChange={set("probationEndsAt")} />
             </div>
 
-            {create.isError && <p className="text-sm text-red-600">{(create.error as Error).message}</p>}
+            {create.isError && <p className="text-sm text-destructive">{(create.error as Error).message}</p>}
 
             <Button type="submit" className="w-full" disabled={create.isPending}>
               {create.isPending ? "Saving..." : "Create employee"}
