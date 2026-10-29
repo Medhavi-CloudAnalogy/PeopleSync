@@ -186,6 +186,22 @@ export function useMyLeaveRequests(params: MyLeaveRequestsParams = {}) {
   });
 }
 
+export function useLeaveRequest(id: string | null, enabled = true) {
+  return useQuery({
+    queryKey: ["leave-request", id],
+    enabled: Boolean(id) && enabled,
+    queryFn: async () => {
+      const data = await gqlRequest<{ leaveRequest: LeaveRequest }>(
+        `query LeaveRequest($id: ID!) {
+          leaveRequest(id: $id) { ${LEAVE_REQUEST_FIELDS} }
+        }`,
+        { id },
+      );
+      return data.leaveRequest;
+    },
+  });
+}
+
 export function usePendingLeaveApprovals(params: LeaveListParams = {}) {
   return useQuery({
     queryKey: ["leave-approvals", params],
@@ -280,6 +296,7 @@ function useInvalidateLeave() {
   return (keys: string[]) =>
     Promise.all([
       queryClient.invalidateQueries({ queryKey: ["leave"] }),
+      queryClient.invalidateQueries({ queryKey: ["leave-request"] }),
       queryClient.invalidateQueries({ queryKey: ["dashboardStats"] }),
       ...keys.map((key) => queryClient.invalidateQueries({ queryKey: [key] })),
     ]);

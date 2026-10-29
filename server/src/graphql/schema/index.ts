@@ -6,6 +6,7 @@ import { leaveTypeDefs } from "./leave.schema";
 import { organizationTypeDefs } from "./organization.schema";
 import { projectTypeDefs } from "./projects.schema";
 import { timesheetTypeDefs } from "./timesheet.schema";
+import { notificationTypeDefs } from "./notifications.schema";
 
 export const typeDefs = [
   commonTypeDefs,
@@ -16,4 +17,5 @@ export const typeDefs = [
   leaveTypeDefs,
   projectTypeDefs,
   timesheetTypeDefs,
+  notificationTypeDefs,
 ];

@@ -42,9 +42,24 @@ const soon = (label: string, icon: LucideIcon, badge?: number): NavItem => ({
 
 export const MY_SPACE: NavItem[] = [
   { label: "Home", href: "/dashboard", icon: LayoutDashboard },
-  { label: "Me", href: "/me/attendance/logs", icon: UserRound, hideForRoles: ["SUPER_ADMIN"] },
-  { label: "Team Timesheets", href: "/timesheets/team", icon: ClipboardCheck, roles: ["SUPER_ADMIN", "ADMIN", "HR", "MANAGER"] },
-  soon("Inbox", Inbox, 1),
+  {
+    label: "Me",
+    href: "/me/attendance/logs",
+    icon: UserRound,
+    hideForRoles: ["SUPER_ADMIN"],
+  },
+  {
+    label: "Inbox",
+    href: "/inbox",
+    icon: Inbox,
+    hideForRoles: ["SUPER_ADMIN"],
+  },
+  {
+    label: "Team Timesheets",
+    href: "/timesheets/team",
+    icon: ClipboardCheck,
+    roles: ["SUPER_ADMIN", "ADMIN", "HR", "MANAGER"],
+  },
   soon("My Team", Users),
   soon("My Finances", CircleDollarSign),
   soon("Org", Building2),
@@ -64,8 +79,18 @@ export const ADMIN: NavSection[] = [
   {
     section: "Organization",
     items: [
-      { label: "Departments", href: "/departments", icon: Building2, roles: HR_ROLES },
-      { label: "Designations", href: "/designations", icon: BadgeCheck, roles: HR_ROLES },
+      {
+        label: "Departments",
+        href: "/departments",
+        icon: Building2,
+        roles: HR_ROLES,
+      },
+      {
+        label: "Designations",
+        href: "/designations",
+        icon: BadgeCheck,
+        roles: HR_ROLES,
+      },
       { label: "Locations", href: "/locations", icon: MapPin, roles: HR_ROLES },
     ],
   },
@@ -77,21 +102,43 @@ export const ADMIN: NavSection[] = [
   },
   {
     section: "System",
-    items: [{ label: "Audit log", href: "/audit-log", icon: ScrollText, roles: ADMIN_ROLES }],
+    items: [
+      {
+        label: "Audit log",
+        href: "/audit-log",
+        icon: ScrollText,
+        roles: ADMIN_ROLES,
+      },
+    ],
   },
 ];
 
 // Tabs shown inside the Me area (rendered by me/layout.tsx).
 export const ME_TABS = [
-  { key: "attendance", label: "Attendance", href: "/me/attendance/logs", match: "/me/attendance" },
-  { key: "timesheet", label: "Timesheet", href: "/me/timesheet/all-timesheets?fromTimesheet=false", match: "/me/timesheet" },
+  {
+    key: "attendance",
+    label: "Attendance",
+    href: "/me/attendance/logs",
+    match: "/me/attendance",
+  },
+  {
+    key: "timesheet",
+    label: "Timesheet",
+    href: "/me/timesheet/all-timesheets?fromTimesheet=false",
+    match: "/me/timesheet",
+  },
   { key: "leave", label: "Leave", href: "/me/leave", match: "/me/leave" },
 ] as const;
 
-export const ME_PERFORMANCE_TAB = { label: "Performance", href: "#/me/performance" } as const;
+export const ME_PERFORMANCE_TAB = {
+  label: "Performance",
+  href: "#/me/performance",
+} as const;
 
 export const isVisible = (item: NavItem, role?: Role) =>
-  !!role && (!item.roles || item.roles.includes(role)) && !item.hideForRoles?.includes(role);
+  !!role &&
+  (!item.roles || item.roles.includes(role)) &&
+  !item.hideForRoles?.includes(role);
 
 export const isActivePath = (pathname: string, href: string) => {
   const base = href.split("?")[0];
@@ -99,16 +146,22 @@ export const isActivePath = (pathname: string, href: string) => {
 };
 
 export function visibleAdminSections(role?: Role): NavSection[] {
-  return ADMIN.map((s) => ({ ...s, items: s.items.filter((i) => isVisible(i, role)) })).filter(
-    (s) => s.items.length > 0
-  );
+  return ADMIN.map((s) => ({
+    ...s,
+    items: s.items.filter((i) => isVisible(i, role)),
+  })).filter((s) => s.items.length > 0);
 }
 
-export const HOME: NavItem = { label: "Home", href: "/dashboard", icon: LayoutDashboard };
+export const HOME: NavItem = {
+  label: "Home",
+  href: "/dashboard",
+  icon: LayoutDashboard,
+};
 
 // Mode comes from the URL: any admin page puts the user in Admin mode, so refresh and bookmarks work.
 export function modeForPath(pathname: string): NavMode {
-  return isActivePath(pathname, "/admin") || ADMIN.some((s) => s.items.some((i) => isActivePath(pathname, i.href)))
+  return isActivePath(pathname, "/admin") ||
+    ADMIN.some((s) => s.items.some((i) => isActivePath(pathname, i.href)))
     ? "admin"
     : "my-space";
 }

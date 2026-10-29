@@ -6,6 +6,7 @@ import type { Resolvers, TimesheetStatus } from "../../generated/types";
 import { requireAuth } from "../../../utils/guards";
 import { parseInput, pageInput } from "../../../utils/validation";
 import { writeAudit } from "../../../utils/audit";
+import { notify, submissionRecipients } from "../../../utils/notifications";
 import { companyDate } from "../../../utils/attendance";
 import { isWeeklyOff } from "../../../utils/attendanceMetrics";
 
@@ -794,6 +795,16 @@ export const timesheetResolvers = {
           entityId: `${employeeId}:${weekStart}`,
           changes: { entries: pending.length },
         });
+        await notify(tx, {
+          recipientIds: await submissionRecipients(tx, employeeId),
+          actorEmployeeId: employeeId,
+          type: "TIMESHEET_SUBMITTED",
+          title: "Timesheet submitted",
+          body: `A timesheet for the week of ${weekStart} was submitted for review.`,
+          entity: "Timesheet",
+          entityId: `${employeeId}:${weekStart}`,
+          link: `/me/timesheet/all-timesheets?fromTimesheet=false&week=${weekStart}`,
+        });
         return buildTimesheet(tx, employeeId, start);
       });
     },
@@ -846,6 +857,16 @@ export const timesheetResolvers = {
           entity: "Timesheet",
           entityId: `${employeeId}:${weekStart}`,
           changes: { taskId, entries: ids.length, note: note ?? null },
+        });
+        await notify(tx, {
+          recipientIds: [employeeId],
+          actorEmployeeId: reviewerId,
+          type: approve ? "TIMESHEET_APPROVED" : "TIMESHEET_REJECTED",
+          title: approve ? "Timesheet entries approved" : "Timesheet entries rejected",
+          body: `${ids.length} timesheet entr${ids.length === 1 ? "y was" : "ies were"} ${approve ? "approved" : "rejected"} for the week of ${weekStart}.${note ? ` Note: ${note}` : ""}`,
+          entity: "Timesheet",
+          entityId: `${employeeId}:${weekStart}`,
+          link: `/me/timesheet/all-timesheets?fromTimesheet=false&week=${weekStart}`,
         });
         return ids.length;
       });

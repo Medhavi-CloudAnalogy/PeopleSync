@@ -5,6 +5,7 @@ import type { GraphQLContext } from "../../context";
 import { requireAuth, requireRole } from "../../../utils/guards";
 import { parseInput, pageInput } from "../../../utils/validation";
 import { writeAudit } from "../../../utils/audit";
+import { notify, submissionRecipients } from "../../../utils/notifications";
 import { companyDate, sumWorkMinutes, deriveStatus } from "../../../utils/attendance";
 
 const PRIVILEGED: Role[] = ["SUPER_ADMIN", "ADMIN", "HR"];
@@ -224,6 +225,16 @@ export const regularizationResolvers = {
           entityId: created.id,
           changes: { date: input.date, entries: input.entries },
         });
+        await notify(tx, {
+          recipientIds: await submissionRecipients(tx, employeeId),
+          actorEmployeeId: employeeId,
+          type: "REGULARIZATION_REQUESTED",
+          title: "Regularization request submitted",
+          body: `Attendance regularization requested for ${input.date}.`,
+          entity: "RegularizationRequest",
+          entityId: created.id,
+          link: "/me/attendance/logs",
+        });
         return created;
       });
       return toDTO(row);
@@ -247,6 +258,16 @@ export const regularizationResolvers = {
           entity: "RegularizationRequest",
           entityId: reqId,
           changes: {},
+        });
+        await notify(tx, {
+          recipientIds: await submissionRecipients(tx, req.employeeId),
+          actorEmployeeId: employeeId,
+          type: "REGULARIZATION_CANCELLED",
+          title: "Regularization request cancelled",
+          body: `The attendance regularization request for ${req.date.toISOString().slice(0, 10)} was cancelled.`,
+          entity: "RegularizationRequest",
+          entityId: reqId,
+          link: "/me/attendance/logs",
         });
         return tx.regularizationRequest.findUniqueOrThrow({ where: { id: reqId }, include });
       });
@@ -347,6 +368,16 @@ export const regularizationResolvers = {
           entity: "RegularizationRequest",
           entityId: reqId,
           changes: { note: note ?? null },
+        });
+        await notify(tx, {
+          recipientIds: [req.employeeId],
+          actorEmployeeId: viewerId,
+          type: approve ? "REGULARIZATION_APPROVED" : "REGULARIZATION_REJECTED",
+          title: approve ? "Regularization approved" : "Regularization rejected",
+          body: `Your attendance regularization request for ${req.date.toISOString().slice(0, 10)} was ${approve ? "approved" : "rejected"}.`,
+          entity: "RegularizationRequest",
+          entityId: reqId,
+          link: "/me/attendance/logs",
         });
         return tx.regularizationRequest.findUniqueOrThrow({ where: { id: reqId }, include });
       });

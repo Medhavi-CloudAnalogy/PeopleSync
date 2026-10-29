@@ -4,6 +4,7 @@ import config from "./config";
 import logger from "./config/logger";
 import prisma from "./config/prisma"; // <-- adjust path
 import { startAutoClockOut } from "./utils/autoClockOut";
+import { startNotificationDelivery, stopNotificationDelivery } from "./utils/notificationEvents";
 
 const PORT = config.server.port;
 
@@ -26,6 +27,7 @@ async function bootstrap() {
     logger.info(`Environment: ${config.env}`);
     logger.info(`Health: http://localhost:${PORT}/health`);
     logger.info(`GraphQL: http://localhost:${PORT}/graphql`);
+    startNotificationDelivery();
     startAutoClockOut();
   });
 
@@ -45,6 +47,7 @@ async function bootstrap() {
     shuttingDown = true;
     logger.info(`${signal} received, shutting down`);
     server.close(async () => {
+      await stopNotificationDelivery();
       await prisma.$disconnect();
       process.exit(0);
     });

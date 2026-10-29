@@ -98,6 +98,21 @@ enum TimesheetAction {
   REJECTED
 }
 
+enum NotificationType {
+  LEAVE_REQUESTED
+  LEAVE_APPROVED
+  LEAVE_REJECTED
+  LEAVE_CANCELLED
+  REGULARIZATION_REQUESTED
+  REGULARIZATION_APPROVED
+  REGULARIZATION_REJECTED
+  REGULARIZATION_CANCELLED
+  TIMESHEET_SUBMITTED
+  TIMESHEET_APPROVED
+  TIMESHEET_REJECTED
+  TICKET_RAISED
+}
+
 enum LeaveAccrual {
   UPFRONT
   MONTHLY
@@ -138,6 +153,22 @@ model AuditLog {
   @@index([entity, entityId])
   @@index([actorId])
   @@index([createdAt])
+}
+
+model Notification {
+  id          String           @id @default(cuid())
+  recipientId String
+  recipient   Employee         @relation(fields: [recipientId], references: [id], onDelete: Cascade)
+  type        NotificationType
+  title       String
+  body        String
+  entity      String
+  entityId    String
+  link        String
+  readAt      DateTime?
+  createdAt   DateTime         @default(now())
+
+  @@index([recipientId, readAt, createdAt])
 }
 
 model Location {
@@ -239,6 +270,7 @@ model Employee {
   reviewedTimesheetEntries TimesheetEntry[]        @relation("TimesheetReviewer")
   timesheetEvents          TimesheetEvent[]        @relation("TimesheetEventOwner")
   timesheetActions         TimesheetEvent[]        @relation("TimesheetEventActor")
+  notifications            Notification[]
 
   @@index([departmentId])
   @@index([designationId])

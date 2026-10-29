@@ -12,6 +12,7 @@
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "prisma:migrate": "prisma migrate deploy",
+    "notifications:cleanup": "tsx src/scripts/notifications-cleanup.ts",
     "seed:demo": "npx tsx scripts/seed-people-v2.ts && npx tsx scripts/seed-leave.ts && npx tsx scripts/seed-timesheets.ts",
     "postinstall": "prisma generate"
   },
@@ -36,6 +37,7 @@
     "firebase-admin": "^14.4.0",
     "graphql": "^16.14.2",
     "helmet": "^8.3.0",
+    "pg": "8.23.0",
     "pino": "^10.3.1",
     "pino-http": "^11.0.0",
     "zod": "^4.6.5"

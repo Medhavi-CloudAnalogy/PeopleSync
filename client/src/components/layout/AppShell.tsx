@@ -6,6 +6,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import AppHeader, { type ThemeColor } from "@/components/layout/AppHeader";
 import AppSidebar from "@/components/layout/AppSidebar";
 import { useMe } from "@/hooks/auth/useMe";
+import { useNotificationEvents } from "@/hooks/useNotificationEvents";
 import { useAuth } from "@/providers/AuthProvider";
 
 const THEME_COLOR_EVENT = "peoplesync-theme-color";
@@ -72,6 +73,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const themeColor = useSyncExternalStore(subscribeThemeColor, getThemeColorSnapshot, (): ThemeColor => "blue");
   const isDark = useSyncExternalStore(subscribeDisplayMode, getDisplayModeSnapshot, () => false);
+  useNotificationEvents();
 
   // Portaled UI (dialogs, selects, popovers) renders outside .app-shell, so the accent lives on <html>.
   useLayoutEffect(() => {

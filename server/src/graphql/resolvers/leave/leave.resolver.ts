@@ -6,6 +6,7 @@ import { requireAuth } from "../../../utils/guards";
 import { ensureLeaveBalances, ensureYearIfEmpty } from "../../../utils/leaveBalances";
 import { parseInput, pageInput } from "../../../utils/validation";
 import { writeAudit } from "../../../utils/audit";
+import { hrRecipients, managerOf, notify } from "../../../utils/notifications";
 import { companyDate } from "../../../utils/attendance";
 import {
   accruedSoFar,
@@ -278,6 +279,23 @@ async function requestPage(
 
 export const leaveResolvers = {
   Query: {
+    leaveRequest: async (_: unknown, args: unknown, ctx: GraphQLContext) => {
+      const user = requireAuth(ctx);
+      const { id } = parseInput(idArgs, args);
+      const viewerId = await ctx.getViewerEmployeeId();
+      const request = await ctx.prisma.leaveRequest.findUnique({
+        where: { id },
+        include: requestInclude,
+      });
+      if (!request) throw fail("Leave request not found", "NOT_FOUND");
+
+      const privileged = PRIVILEGED.includes(user.role);
+      const isOwner = request.employeeId === viewerId;
+      const isManager = request.employee.manager?.id === viewerId;
+      if (!privileged && !isOwner && !isManager) throw fail("Forbidden", "FORBIDDEN");
+      return toRequestDTO(request);
+    },
+
     leaveTypes: async (_: unknown, args: unknown, ctx: GraphQLContext) => {
       requireAuth(ctx);
       const { includeInactive } = parseInput(leaveTypesArgs, args);
@@ -627,6 +645,17 @@ export const leaveResolvers = {
           entityId: created.id,
           changes: { leaveTypeId: type.id, from: input.fromDate, to: input.toDate, days },
         });
+        const managerId = await managerOf(tx, employeeId);
+        await notify(tx, {
+          recipientIds: managerId ? [managerId] : await hrRecipients(tx),
+          actorEmployeeId: employeeId,
+          type: "LEAVE_REQUESTED",
+          title: "Leave request submitted",
+          body: `Leave requested from ${input.fromDate} to ${input.toDate}.`,
+          entity: "LeaveRequest",
+          entityId: created.id,
+          link: "/me/leave",
+        });
         return created;
       });
       return toRequestDTO(row);
@@ -680,6 +709,17 @@ export const leaveResolvers = {
           entity: "LeaveRequest",
           entityId: id,
           changes: { previousStatus: req.status },
+        });
+        const managerId = await managerOf(tx, employeeId);
+        await notify(tx, {
+          recipientIds: managerId ? [managerId] : await hrRecipients(tx),
+          actorEmployeeId: employeeId,
+          type: "LEAVE_CANCELLED",
+          title: "Leave request cancelled",
+          body: `A leave request for ${req.fromDate.toISOString().slice(0, 10)} was cancelled.`,
+          entity: "LeaveRequest",
+          entityId: id,
+          link: "/me/leave",
         });
         return tx.leaveRequest.findUniqueOrThrow({ where: { id }, include: requestInclude });
       });
@@ -754,6 +794,16 @@ export const leaveResolvers = {
           entity: "LeaveRequest",
           entityId: id,
           changes: { previousStatus: req.status, note: note ?? null },
+        });
+        await notify(tx, {
+          recipientIds: [req.employeeId],
+          actorEmployeeId: reviewerId,
+          type: shouldApprove ? "LEAVE_APPROVED" : "LEAVE_REJECTED",
+          title: shouldApprove ? "Leave request approved" : "Leave request rejected",
+          body: `Your leave request for ${req.fromDate.toISOString().slice(0, 10)} to ${req.toDate.toISOString().slice(0, 10)} was ${shouldApprove ? "approved" : "rejected"}.`,
+          entity: "LeaveRequest",
+          entityId: id,
+          link: "/me/leave",
         });
         return tx.leaveRequest.findUniqueOrThrow({ where: { id }, include: requestInclude });
       });
