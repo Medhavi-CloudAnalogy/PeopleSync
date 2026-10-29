@@ -3,8 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ADMIN_ROLES } from "@/lib/roles";
-import { Bell, Check, ChevronRight, LogOut, Menu, Moon, Palette, Search, Settings, ShieldCheck, Sun, UserRound } from "lucide-react";
+import { Check, ChevronRight, LogOut, Menu, Moon, Palette, Search, Settings, ShieldCheck, Sun, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { NotificationBell } from "@/components/notifications/NotificationBell";
 import type { Role } from "@/hooks/auth/useMe";
 
 export type ThemeColor = "purple" | "blue" | "pink" | "green" | "orange";
@@ -111,17 +112,7 @@ export default function AppHeader({
         </kbd>
       </form>
       <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-3">
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          aria-label="Notifications (coming soon)"
-          title="Notifications"
-          className="relative text-white hover:bg-white/10 hover:text-white"
-        >
-          <Bell className="size-5" />
-          <span className="absolute right-2 top-2 size-1.5 rounded-full bg-warning" />
-        </Button>
+        <NotificationBell />
         <div className="relative" ref={profileMenuRef}>
           <Button
             type="button"

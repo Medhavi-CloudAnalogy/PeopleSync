@@ -7,6 +7,7 @@ const schema = z.object({
   CLIENT_URL: z.string().url().default("http://localhost:3000"),
   TRUST_PROXY_HOPS: z.coerce.number().int().min(0).default(1),
   DATABASE_URL: z.string().startsWith("postgres"),
+  DATABASE_DIRECT_URL: z.string().startsWith("postgres").optional(),
   COMPANY_NAME: z.string().min(1).default("PeopleSync"),
 
   FIREBASE_PROJECT_ID: z.string().min(1),
@@ -43,6 +44,7 @@ const config = {
 
   database: {
     url: e.DATABASE_URL,
+    directUrl: e.DATABASE_DIRECT_URL,
   },
 
   superAdmin: {
