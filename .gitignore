@@ -1,2 +1,5 @@
 Project-Flow.md
 copilot-instructions.md
+/.env
+/.env.*
+!/.env.example
