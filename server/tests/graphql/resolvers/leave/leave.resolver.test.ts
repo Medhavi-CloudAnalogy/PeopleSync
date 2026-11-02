@@ -2,6 +2,14 @@
 import { leaveResolvers } from "../../../../src/graphql/resolvers/leave/leave.resolver";
 import { balanceRow, d, failure, FIXED_NOW, leaveTypeRow, makeCtx, requestRow } from "../../../helpers/leave-fixtures";
 
+vi.mock("../../../../src/utils/notifications", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../../../src/utils/notifications")>()),
+  notify: vi.fn(async () => 0),
+  managerOf: vi.fn(async () => null),
+  hrRecipients: vi.fn(async () => []),
+  submissionRecipients: vi.fn(async () => []),
+}));
+
 const prisma = {
   leaveType: { findMany: vi.fn(), findUnique: vi.fn(), create: vi.fn(), update: vi.fn() },
   leaveBalance: { count: vi.fn(), findMany: vi.fn(), update: vi.fn(), createMany: vi.fn() },

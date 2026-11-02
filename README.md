@@ -258,3 +258,21 @@ Data lives in the `postgres_data` volume, not in the container.
 | `down -v`, `docker volume rm`, `docker volume prune`, resetting/uninstalling Docker Desktop | **No** |
 
 Keep a recent backup (section 8) before risky operations.
+
+## ⚙️ CI/CD
+
+### GitHub Actions (`.github/workflows/`)
+
+- `server-ci.yml` / `client-ci.yml`: type check, tests and build (plus lint for the client, and a Prisma migration check for the server) on pull requests and pushes to `dev` / `main`.
+- `pr-description.yml`: when a PR is opened with an untouched template, GitHub Models (`openai/gpt-4o-mini`) drafts the description from the diff using `.github/pull_request_template.md`. It uses the built-in `GITHUB_TOKEN`, so no API key is needed. Review and edit the result.
+
+### Jenkins (optional, self-hosted, free)
+
+The root `Jenkinsfile` runs the same server and client checks in `node:22` containers. The Jenkins image (`jenkins/Dockerfile`) adds the Docker CLI.
+
+```bash
+docker compose --profile ci up -d --build --no-deps jenkins
+docker compose logs jenkins   # initial admin password
+```
+
+Open http://localhost:8080, install the **Docker Pipeline** plugin, then create a **Multibranch Pipeline** job pointing at this repo. The service mounts the Docker socket and runs as root, so use it on a local machine only.

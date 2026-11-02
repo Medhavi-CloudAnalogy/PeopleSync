@@ -2,6 +2,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { regularizationResolvers } from "../../../../src/graphql/resolvers/attendance/regularization.resolver";
 import { codeOf, createPrismaMock, ctxFor, failure, run } from "../../../helpers/attorg-mocks";
 
+vi.mock("../../../../src/utils/notifications", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../../../src/utils/notifications")>()),
+  notify: vi.fn(async () => 0),
+  managerOf: vi.fn(async () => null),
+  hrRecipients: vi.fn(async () => []),
+  submissionRecipients: vi.fn(async () => []),
+}));
+
 const { prisma, reset } = createPrismaMock();
 const NOW = "2026-10-28T10:00:00Z"; // Wednesday 15:30 IST
 const Q = regularizationResolvers.Query;
