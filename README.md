@@ -72,6 +72,45 @@ PeopleSync provides organizations with a centralized platform to manage their wo
 
 ---
 
+## 💻 Develop with live reload (recommended)
+
+Docker images contain a built snapshot of the code, so edits are not picked up until you rebuild. For day-to-day work, run only PostgreSQL in Docker and run the apps with `npm run dev` (instant reload, low resource use).
+
+1. Start the database (from the project root):
+
+   ```powershell
+   docker compose up -d db
+   ```
+
+2. In `server\.env`, point `DATABASE_URL` at the Docker database (use the `POSTGRES_PASSWORD` from the root `.env`; if you changed `POSTGRES_PORT`, use that port):
+
+   ```
+   DATABASE_URL="postgresql://peoplesync:<POSTGRES_PASSWORD>@localhost:5432/peoplesync?schema=public"
+   ```
+
+3. Terminal 1, the API (`tsx watch`, restarts on every change):
+
+   ```powershell
+   cd server
+   npm install            # first time only
+   npx prisma migrate deploy   # first time, or after pulling new migrations
+   npm run dev
+   ```
+
+4. Terminal 2, the client (hot reload):
+
+   ```powershell
+   cd client
+   npm install            # first time only
+   npm run dev
+   ```
+
+   Open http://localhost:3000. The client needs `NEXT_PUBLIC_*` values in `client\.env` (see `client\.env.example`).
+
+Before opening a PR, do one full-stack check with `docker compose up --build -d` (see below). Run `docker compose stop api client` first if the Docker API/client are already running, because they use the same ports (4000 and 3000).
+
+---
+
 ## 🐳 Run with Docker
 
 [docker-compose.yml](docker-compose.yml) runs four things:
@@ -268,11 +307,55 @@ Keep a recent backup (section 8) before risky operations.
 
 ### Jenkins (optional, self-hosted, free)
 
-The root `Jenkinsfile` runs the same server and client checks in `node:22` containers. The Jenkins image (`jenkins/Dockerfile`) adds the Docker CLI.
+The root `Jenkinsfile` runs the same server and client checks in `node:22` containers. The Jenkins image (`jenkins/Dockerfile`) adds the Docker CLI. The `jenkins` service in `docker-compose.yml` uses the `ci` profile, so it never starts with the app stack. Its data lives in the `jenkins_home` volume.
 
-```bash
+> The service mounts the Docker socket and runs as root. Use it on a local machine only.
+
+#### First-time setup
+
+```powershell
 docker compose --profile ci up -d --build --no-deps jenkins
 docker compose logs jenkins   # initial admin password
 ```
 
-Open http://localhost:8080, install the **Docker Pipeline** plugin, then create a **Multibranch Pipeline** job pointing at this repo. The service mounts the Docker socket and runs as root, so use it on a local machine only.
+1. Open http://localhost:8080 and unlock Jenkins with the password from the logs.
+2. Choose **Install suggested plugins**, create an admin user, then install **Docker Pipeline** (Manage Jenkins → Plugins).
+3. Create a **Multibranch Pipeline** job pointing at `https://github.com/ArvindCloudAnalogy/PeopleSync` (add a GitHub token credential if needed).
+
+#### Daily use
+
+Start Docker Desktop first and wait until the engine is running (`docker --version`, `docker compose version`).
+
+| Task | Command |
+|---|---|
+| Start | `docker compose --profile ci up -d --no-deps jenkins` |
+| Status | `docker ps` (container `peoplesync-jenkins-1`) |
+| Logs | `docker logs -f peoplesync-jenkins-1` (`Ctrl+C` to stop viewing) |
+| Restart | `docker compose --profile ci restart jenkins` |
+| Stop (data kept) | `docker compose --profile ci stop jenkins` |
+| Rebuild after editing `jenkins/Dockerfile` | `docker compose --profile ci up -d --build --no-deps jenkins` |
+
+Use `stop`, not `down -v`: removing the `jenkins_home` volume deletes all jobs, users and credentials.
+
+#### Automatic builds with a Cloudflare Tunnel
+
+GitHub cannot reach `localhost`, so a tunnel exposes Jenkins publicly.
+
+```
+Developer → git push → GitHub → webhook → Cloudflare Tunnel → local Jenkins → build
+```
+
+1. In a **separate** terminal, keep this running:
+   ```powershell
+   cloudflared tunnel --url http://localhost:8080
+   ```
+   It prints a URL like `https://<random-words>.trycloudflare.com`. Anyone with that URL and a Jenkins account can reach Jenkins.
+2. In GitHub: **PeopleSync → Settings → Webhooks**, set the payload URL to `https://<your-url>/github-webhook/`, content type `application/json`, event **Push**.
+3. The quick-tunnel URL is temporary. If you close the terminal or restart the tunnel, the URL changes, so update the webhook's payload URL.
+4. Jenkins needs the **GitHub** plugin for the webhook to trigger scans.
+
+#### Troubleshooting
+
+- Jenkins doesn't open: check `docker ps`, then `docker logs peoplesync-jenkins-1`.
+- Pipeline fails with `permission denied ... docker.sock`: confirm `user: root` is set on the `jenkins` service.
+- Compose asks for `POSTGRES_PASSWORD`: keep `--no-deps` in the commands above, or set it in the root `.env`.
