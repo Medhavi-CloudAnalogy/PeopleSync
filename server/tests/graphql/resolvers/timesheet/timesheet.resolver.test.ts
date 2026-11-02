@@ -3,6 +3,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { GraphQLContext } from "../../../../src/graphql/context";
 import { timesheetResolvers } from "../../../../src/graphql/resolvers/timesheet/timesheet.resolver";
 
+vi.mock("../../../../src/utils/notifications", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../../../src/utils/notifications")>()),
+  notify: vi.fn(async () => 0),
+  managerOf: vi.fn(async () => null),
+  hrRecipients: vi.fn(async () => []),
+  submissionRecipients: vi.fn(async () => []),
+}));
+
 // 2026-03-04 is a Wednesday; the week starts on Monday 2026-03-02.
 const NOW = new Date("2026-03-04T08:00:00.000Z");
 const WEEK = "2026-03-02";

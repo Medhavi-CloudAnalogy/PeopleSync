@@ -1,0 +1,83 @@
+name: PR Description
+
+on:
+  pull_request:
+    types: [opened, ready_for_review]
+
+permissions:
+  contents: read
+  pull-requests: write
+  models: read
+
+jobs:
+  describe:
+    # Fork PRs get a read-only token, so skip them. Drafts are filled on ready_for_review.
+    if: github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      PR: ${{ github.event.pull_request.number }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Only fill untouched template bodies
+        id: guard
+        run: |
+          body="$(gh pr view "$PR" --json body --jq .body | tr -d '[:space:]')"
+          template="$(tr -d '[:space:]' < .github/pull_request_template.md)"
+          if [ -z "$body" ] || [ "$body" = "$template" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Collect diff and context
+        if: steps.guard.outputs.run == 'true'
+        run: |
+          gh pr diff "$PR" --name-only > changed_files.txt
+          gh pr diff "$PR" | head -c 60000 > pr.diff
+          {
+            echo "PR title: ${{ github.event.pull_request.title }}"
+            echo
+            echo "Changed files:"; cat changed_files.txt
+            echo
+            echo "Schema changed: $(grep -c 'server/prisma/' changed_files.txt || true) file(s) under server/prisma/"
+            echo "Env example changed: $(grep -c '\.env\.example' changed_files.txt || true) file(s)"
+            echo "Test files changed: $(grep -cE '(^|/)tests?/|\.test\.' changed_files.txt || true) file(s)"
+            echo
+            echo "Diff (may be truncated):"; cat pr.diff
+          } > context.txt
+
+      - name: Generate description
+        if: steps.guard.outputs.run == 'true'
+        id: ai
+        uses: actions/ai-inference@v1
+        with:
+          model: openai/gpt-4o-mini
+          max-tokens: 800
+          system-prompt: |
+            You write pull request descriptions for a Next.js client + Express/GraphQL/Prisma server monorepo.
+            Fill in EXACTLY this template, keeping the headings and checkbox lines:
+
+            ## What changed
+            (2-5 concise bullets describing the change and why)
+
+            ## Migrations / env changes
+            - [ ] No schema change, or migration committed
+            - [ ] No new env vars, or `.env.example` updated
+
+            ## Tested
+            (list only what the diff shows: test files added/changed. Do not claim commands were run.)
+
+            Rules: tick a checkbox with [x] only if the provided context supports it. If prisma/schema.prisma
+            changed without a migration, or new process.env usages appear without .env.example changes,
+            leave the box unticked and add a short "⚠️" note under it. Output markdown only, no code fences.
+          prompt-file: context.txt
+
+      - name: Update PR body
+        if: steps.guard.outputs.run == 'true'
+        run: |
+          {
+            cat "${{ steps.ai.outputs.response-file }}"
+            echo
+            echo "<sub>Description drafted by AI from the diff. Please review and edit.</sub>"
+          } > body.md
+          gh pr edit "$PR" --body-file body.md

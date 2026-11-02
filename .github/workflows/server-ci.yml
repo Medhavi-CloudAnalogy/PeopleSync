@@ -47,6 +47,9 @@ jobs:
       - name: Type check
         run: npm run ts
 
+      - name: Test
+        run: npm test
+
       - name: Build
         run: npm run build
 

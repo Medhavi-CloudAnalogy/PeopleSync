@@ -80,5 +80,20 @@ services:
       migrate:
         condition: service_completed_successfully
 
+  jenkins:
+    profiles: ["ci"]
+    build:
+      context: ./jenkins
+    # root is needed to use the mounted Docker socket; local use only
+    user: root
+    ports:
+      - "127.0.0.1:8080:8080"
+      - "127.0.0.1:50000:50000"
+    volumes:
+      - jenkins_home:/var/jenkins_home
+      - /var/run/docker.sock:/var/run/docker.sock
+    restart: unless-stopped
+
 volumes:
   postgres_data:
+  jenkins_home:
