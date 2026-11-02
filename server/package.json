@@ -12,6 +12,11 @@
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "prisma:migrate": "prisma migrate deploy",
+    "db": "node db-run.js studio",
+    "db:migrate": "node db-run.js migrate dev",
+    "db:deploy": "node db-run.js migrate deploy",
+    "db:status": "node db-run.js migrate status",
+    "db:generate": "node db-run.js generate",
     "notifications:cleanup": "tsx src/scripts/notifications-cleanup.ts",
     "seed:demo": "npx tsx scripts/seed-people-v2.ts && npx tsx scripts/seed-leave.ts && npx tsx scripts/seed-timesheets.ts",
     "postinstall": "prisma generate"
