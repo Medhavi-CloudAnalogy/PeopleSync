@@ -352,6 +352,7 @@ Use `stop`, not `down -v`: removing the `jenkins_home` volume deletes all jobs, 
 
 Open Jenkins at [https://sappy-gradation-joyride.ngrok-free.dev/](https://sappy-gradation-joyride.ngrok-free.dev/). It is reachable only while the ngrok endpoint and local Jenkins are running.
 
+
 #### Automatic builds with a Cloudflare Tunnel
 
 GitHub cannot reach `localhost`, so a tunnel exposes Jenkins publicly.
