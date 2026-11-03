@@ -10,6 +10,7 @@ export type Project = {
   id: string; code: string; name: string; clientName: string | null;
   status: 'ACTIVE' | 'ON_HOLD' | 'CLOSED'; startsOn: string | null; endsOn: string | null;
   members: ProjectMember[]; tasks: ProjectTask[];
+  createdAt: string; updatedAt: string; createdBy: string | null; updatedBy: string | null;
 };
 export type ProjectPage = { items: Project[]; total: number; page: number; pageSize: number };
 
@@ -28,6 +29,7 @@ export interface AllocatedProject {
 
 
 const PROJECT = `id code name clientName status startsOn endsOn
+  createdAt updatedAt createdBy updatedBy
   members { id role employee { id employeeCode firstName lastName } }
   tasks { id code name kind isActive }`;
 

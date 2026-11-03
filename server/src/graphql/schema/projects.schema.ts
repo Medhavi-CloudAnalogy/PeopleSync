@@ -27,6 +27,10 @@ export const projectTypeDefs = `#graphql
     endsOn: String
     members: [ProjectMember!]!
     tasks: [ProjectTask!]!
+    createdAt: String!
+    updatedAt: String!
+    createdBy: String
+    updatedBy: String
   }
 
   type ProjectPage {

@@ -13,6 +13,8 @@ import {
   Users,
   Users2,
   ClipboardCheck,
+  FolderKanban,
+  ListChecks,
   type LucideIcon,
 } from "lucide-react";
 import { ADMIN_ROLES, HR_ROLES } from "@/lib/roles";
@@ -60,6 +62,18 @@ export const MY_SPACE: NavItem[] = [
     icon: ClipboardCheck,
     roles: ["SUPER_ADMIN", "ADMIN", "HR", "MANAGER"],
   },
+  {
+    label: "Review Queue",
+    href: "/timesheets/queue",
+    icon: ListChecks,
+    roles: ["SUPER_ADMIN", "ADMIN", "HR", "MANAGER"],
+  },
+  {
+    label: "Projects",
+    href: "/projects",
+    icon: FolderKanban,
+    roles: ["SUPER_ADMIN", "ADMIN", "HR", "MANAGER"],
+  },
   soon("My Team", Users),
   soon("My Finances", CircleDollarSign),
   soon("Org", Building2),
@@ -98,6 +112,8 @@ export const ADMIN: NavSection[] = [
     section: "Time and Leave",
     items: [
       { label: "Team Timesheets", href: "/timesheets/team", icon: ClipboardCheck, roles: ["SUPER_ADMIN", "ADMIN", "HR", "MANAGER"] },
+      { label: "Review Queue", href: "/timesheets/queue", icon: ListChecks, roles: ["SUPER_ADMIN", "ADMIN", "HR", "MANAGER"] },
+      { label: "Projects", href: "/projects", icon: FolderKanban, roles: ["SUPER_ADMIN", "ADMIN", "HR", "MANAGER"] },
     ],
   },
   {
