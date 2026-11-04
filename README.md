@@ -70,6 +70,13 @@ PeopleSync provides organizations with a centralized platform to manage their wo
 - User authentication context
 - Role-based authorization
 
+### Projects and timesheets
+
+- **Projects** (`/projects`): list, create and edit projects, change status (Active, On hold, Closed), manage members and roles, and add, edit or deactivate tasks. SUPER_ADMIN, ADMIN and HR manage every project; a project manager manages only their own members and tasks.
+- **Team Timesheets** (`/timesheets/team`): reporting managers and project managers review submitted timesheets task by task; HR can view all but only approve or reject where they are the reviewer.
+- **Review Queue** (`/timesheets/queue`): every submitted task-week waiting for your approval, oldest week first, with a link to the employee's week.
+- **Audit fields**: projects and tasks record who created and last updated them (shown on the project page); every change is also written to the audit log.
+
 ---
 
 ## 💻 Develop with live reload (recommended)
@@ -340,6 +347,11 @@ Start Docker Desktop first and wait until the engine is running (`docker --versi
 | Rebuild after editing `jenkins/Dockerfile` | `docker compose --profile ci up -d --build --no-deps jenkins` |
 
 Use `stop`, not `down -v`: removing the `jenkins_home` volume deletes all jobs, users and credentials.
+
+#### Jenkins URL
+
+Open Jenkins at [https://sappy-gradation-joyride.ngrok-free.dev/](https://sappy-gradation-joyride.ngrok-free.dev/). It is reachable only while the ngrok endpoint and local Jenkins are running.
+
 
 #### Automatic builds with a Cloudflare Tunnel
 

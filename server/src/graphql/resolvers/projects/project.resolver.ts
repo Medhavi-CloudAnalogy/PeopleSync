@@ -46,10 +46,24 @@ const empRef = { select: { id: true, employeeCode: true, firstName: true, lastNa
 const projectInclude = {
   members: { include: { employee: empRef }, orderBy: [{ role: "asc" }, { employee: { firstName: "asc" } }] },
   tasks: { orderBy: { code: "asc" } },
+  createdBy: { select: { email: true } },
+  updatedBy: { select: { email: true } },
 } satisfies Prisma.ProjectInclude;
 
 type ProjectRow = Prisma.ProjectGetPayload<{ include: typeof projectInclude }>;
-const toDTO = (p: ProjectRow) => ({ ...p, startsOn: day(p.startsOn), endsOn: day(p.endsOn) });
+const toDTO = ({ createdBy, updatedBy, createdAt, updatedAt, ...p }: ProjectRow) => ({
+  ...p,
+  startsOn: day(p.startsOn),
+  endsOn: day(p.endsOn),
+  createdAt: createdAt.toISOString(),
+  updatedAt: updatedAt.toISOString(),
+  createdBy: createdBy?.email ?? null,
+  updatedBy: updatedBy?.email ?? null,
+});
+
+// any change under a project (members, tasks) counts as an update of the project itself
+const touch = (tx: Prisma.TransactionClient, projectId: string, userId: string) =>
+  tx.project.update({ where: { id: projectId }, data: { updatedById: userId }, select: { id: true } });
 const load = async (db: Prisma.TransactionClient, projectId: string) =>
   toDTO(await db.project.findUniqueOrThrow({ where: { id: projectId }, include: projectInclude }));
 
@@ -172,7 +186,7 @@ export const projectResolvers = {
       const { input } = parseInput(createArgs, args);
       try {
         return await ctx.prisma.$transaction(async (tx) => {
-          const p = await tx.project.create({ data: projectFields(input), select: { id: true } });
+          const p = await tx.project.create({ data: { ...projectFields(input), createdById: user.id, updatedById: user.id }, select: { id: true } });
           await writeAudit(tx, user.id, { action: "project.create", entity: "Project", entityId: p.id, changes: input });
           return load(tx, p.id);
         });
@@ -196,7 +210,7 @@ export const projectResolvers = {
           if (input.code !== existing.code && existing._count.tasks > 0) {
             throw fail("Project code can't change once it has tasks", "BAD_USER_INPUT"); // task codes derive from it
           }
-          await tx.project.update({ where: { id }, data: projectFields(input) });
+          await tx.project.update({ where: { id }, data: { ...projectFields(input), updatedById: user.id } });
           await writeAudit(tx, user.id, { action: "project.update", entity: "Project", entityId: id, changes: input });
           return load(tx, id);
         });
@@ -211,7 +225,7 @@ export const projectResolvers = {
       requirePrivileged(user.role);
       const { id, status } = parseInput(statusArgs, args);
       return ctx.prisma.$transaction(async (tx) => {
-        const res = await tx.project.updateMany({ where: { id }, data: { status } });
+        const res = await tx.project.updateMany({ where: { id }, data: { status, updatedById: user.id } });
         if (res.count !== 1) throw fail("Project not found", "NOT_FOUND");
         await writeAudit(tx, user.id, { action: "project.set_status", entity: "Project", entityId: id, changes: { status } });
         return load(tx, id);
@@ -236,6 +250,7 @@ export const projectResolvers = {
           create: { projectId, employeeId, role: role ?? "MEMBER" },
           update: role ? { role } : {},
         });
+        await touch(tx, projectId, user.id);
         await writeAudit(tx, user.id, {
           action: "project.member_set", entity: "Project", entityId: projectId,
           changes: { employeeId, role: role ?? "MEMBER" },
@@ -250,6 +265,7 @@ export const projectResolvers = {
       await requireManage(ctx, user.role, projectId);
       return ctx.prisma.$transaction(async (tx) => {
         await tx.projectMember.deleteMany({ where: { projectId, employeeId } });
+        await touch(tx, projectId, user.id);
         await writeAudit(tx, user.id, { action: "project.member_remove", entity: "Project", entityId: projectId, changes: { employeeId } });
         return load(tx, projectId);
       });
@@ -273,8 +289,11 @@ export const projectResolvers = {
               code: `${project.code}-${project._count.tasks + 1}`,
               name: input.name,
               kind: input.kind ?? "BILLABLE",
+              createdById: user.id,
+              updatedById: user.id,
             },
           });
+          await touch(tx, projectId, user.id);
           await writeAudit(tx, user.id, { action: "project.task_create", entity: "ProjectTask", entityId: task.id, changes: { ...input, code: task.code } });
           return load(tx, projectId);
         });
@@ -297,7 +316,8 @@ export const projectResolvers = {
           if (input.kind && input.kind !== task.kind && (await tx.timesheetEntry.count({ where: { taskId: id } })) > 0) {
             throw fail("Task kind can't change once time has been logged", "BAD_USER_INPUT");
           }
-          await tx.projectTask.update({ where: { id }, data: { name: input.name, ...(input.kind && { kind: input.kind }) } });
+          await tx.projectTask.update({ where: { id }, data: { name: input.name, updatedById: user.id, ...(input.kind && { kind: input.kind }) } });
+          await touch(tx, task.projectId, user.id);
           await writeAudit(tx, user.id, { action: "project.task_update", entity: "ProjectTask", entityId: id, changes: input });
           return load(tx, task.projectId);
         });
@@ -314,7 +334,8 @@ export const projectResolvers = {
         const task = await tx.projectTask.findUnique({ where: { id }, select: { projectId: true } });
         if (!task) throw fail("Task not found", "NOT_FOUND");
         await requireManage(ctx, user.role, task.projectId);
-        await tx.projectTask.update({ where: { id }, data: { isActive } });
+        await tx.projectTask.update({ where: { id }, data: { isActive, updatedById: user.id } });
+        await touch(tx, task.projectId, user.id);
         await writeAudit(tx, user.id, { action: "project.task_set_active", entity: "ProjectTask", entityId: id, changes: { isActive } });
         return load(tx, task.projectId);
       });

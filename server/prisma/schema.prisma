@@ -129,15 +129,19 @@ model Company {
 }
 
 model User {
-  id          String     @id @default(cuid())
-  firebaseUid String?    @unique
-  email       String     @unique
-  role        Role       @default(EMPLOYEE)
-  isActive    Boolean    @default(true)
-  createdAt   DateTime   @default(now())
-  updatedAt   DateTime   @updatedAt
-  auditLogs   AuditLog[]
-  employee    Employee?
+  id                  String        @id @default(cuid())
+  firebaseUid         String?       @unique
+  email               String        @unique
+  role                Role          @default(EMPLOYEE)
+  isActive            Boolean       @default(true)
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
+  auditLogs           AuditLog[]
+  employee            Employee?
+  projectsCreated     Project[]     @relation("ProjectCreator")
+  projectsUpdated     Project[]     @relation("ProjectUpdater")
+  projectTasksCreated ProjectTask[] @relation("ProjectTaskCreator")
+  projectTasksUpdated ProjectTask[] @relation("ProjectTaskUpdater")
 }
 
 model AuditLog {
@@ -400,7 +404,7 @@ model LeaveType {
   maxConsecutiveDays Int?
   minNoticeDays      Int            @default(0)
   backdatedLimitDays Int?           @default(30)
-  applicableGender   Gender?        // null = everyone
+  applicableGender   Gender? // null = everyone
 }
 
 model LeaveBalance {
@@ -443,17 +447,21 @@ model LeaveRequest {
 }
 
 model Project {
-  id         String          @id @default(cuid())
-  code       String          @unique
-  name       String
-  clientName String?
-  status     ProjectStatus   @default(ACTIVE)
-  startsOn   DateTime?       @db.Date
-  endsOn     DateTime?       @db.Date
-  members    ProjectMember[]
-  tasks      ProjectTask[]
-  createdAt  DateTime        @default(now())
-  updatedAt  DateTime        @updatedAt
+  id          String          @id @default(cuid())
+  code        String          @unique
+  name        String
+  clientName  String?
+  status      ProjectStatus   @default(ACTIVE)
+  startsOn    DateTime?       @db.Date
+  endsOn      DateTime?       @db.Date
+  members     ProjectMember[]
+  tasks       ProjectTask[]
+  createdById String?
+  updatedById String?
+  createdBy   User?           @relation("ProjectCreator", fields: [createdById], references: [id])
+  updatedBy   User?           @relation("ProjectUpdater", fields: [updatedById], references: [id])
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
 }
 
 model ProjectMember {
@@ -469,15 +477,21 @@ model ProjectMember {
 }
 
 model ProjectTask {
-  id        String           @id @default(cuid())
-  projectId String
-  code      String           @unique // e.g. CA-CI-0239-PC01-2, shown next to the task name
-  name      String
-  kind      TaskKind         @default(BILLABLE)
-  isActive  Boolean          @default(true)
-  project   Project          @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  entries   TimesheetEntry[]
-  events    TimesheetEvent[]
+  id          String           @id @default(cuid())
+  projectId   String
+  code        String           @unique // e.g. CA-CI-0239-PC01-2, shown next to the task name
+  name        String
+  kind        TaskKind         @default(BILLABLE)
+  isActive    Boolean          @default(true)
+  createdById String?
+  updatedById String?
+  createdBy   User?            @relation("ProjectTaskCreator", fields: [createdById], references: [id])
+  updatedBy   User?            @relation("ProjectTaskUpdater", fields: [updatedById], references: [id])
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @default(now()) @updatedAt
+  project     Project          @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  entries     TimesheetEntry[]
+  events      TimesheetEvent[]
 
   @@unique([projectId, name])
 }
