@@ -225,7 +225,15 @@ docker compose run --rm migrate                               # re-run migration
 docker compose --profile tools run --rm seed                  # demo seed (opt-in)
 ```
 
-Use your `.env` values instead of `peoplesync` if you changed `POSTGRES_USER` / `POSTGRES_DB`. The seed scripts create Firebase-backed demo accounts, so configure `server\.env` and `SEED_PASSWORD` first and only run them on a database where that is appropriate.
+Use your `.env` values instead of `peoplesync` if you changed `POSTGRES_USER` / `POSTGRES_DB`. The demo seed creates Firebase-backed demo accounts, employees, attendance, leave and regularization requests, notifications, audit logs, and two projects with timesheets. Run it from `server\` against the intended database after its schema is up to date:
+
+```powershell
+cd server
+$env:SEED_PASSWORD = "Use-a-strong-demo-password"
+npm run seed:demo
+```
+
+Choose a password for your demo Firebase accounts; do not use a production password. The people seed resets its demo employees before reseeding them, while the project seed replaces its two demo projects.
 
 ### 6. Browse the database
 
