@@ -18,7 +18,7 @@
     "db:status": "node db-run.js migrate status",
     "db:generate": "node db-run.js generate",
     "notifications:cleanup": "tsx src/scripts/notifications-cleanup.ts",
-    "seed:demo": "npx tsx scripts/seed-people-v2.ts && npx tsx scripts/seed-leave.ts && npx tsx scripts/seed-timesheets.ts",
+    "seed:demo": "npx tsx scripts/seed-people-v2.ts && npx tsx scripts/seed-leave.ts && npx tsx scripts/seed-timesheets.ts && npx tsx scripts/seed-demo-activity.ts",
     "postinstall": "prisma generate"
   },
   "keywords": [
