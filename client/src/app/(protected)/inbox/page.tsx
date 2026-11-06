@@ -6,6 +6,7 @@ import { Archive, Bell, Inbox } from "lucide-react";
 import { NotificationList } from "@/components/notifications/NotificationList";
 import { LeaveNotificationReviewDialog } from "@/components/notifications/LeaveNotificationReviewDialog";
 import { HR_ROLES } from "@/lib/roles";
+import { notificationDestination } from "@/lib/notification-destination";
 import { useMe } from "@/hooks/auth/useMe";
 import {
   useMarkAllNotificationsRead,
@@ -61,7 +62,7 @@ export default function InboxPage() {
       setSelectedLeaveNotification(notification);
       return;
     }
-    router.push(notification.link);
+    router.push(notificationDestination(notification));
   }
 
   return (

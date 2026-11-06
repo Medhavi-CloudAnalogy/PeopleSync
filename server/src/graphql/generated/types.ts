@@ -501,6 +501,8 @@ export type Mutation = {
   createShift: Shift;
   createTeam: Team;
   exitEmployee: Employee;
+  markAllNotificationsRead: Scalars['Int']['output'];
+  markNotificationRead: Notification;
   removeEmergencyContact: Scalars['Boolean']['output'];
   removeProjectMember: Project;
   requestRegularization: RegularizationRequest;
@@ -632,6 +634,11 @@ export type MutationCreateTeamArgs = {
 
 export type MutationExitEmployeeArgs = {
   exitedAt: Scalars['String']['input'];
+  id: Scalars['ID']['input'];
+};
+
+
+export type MutationMarkNotificationReadArgs = {
   id: Scalars['ID']['input'];
 };
 
@@ -803,6 +810,44 @@ export type NewJoiner = {
   name: Scalars['String']['output'];
 };
 
+export type Notification = {
+  __typename?: 'Notification';
+  body: Scalars['String']['output'];
+  createdAt: Scalars['String']['output'];
+  entity: Scalars['String']['output'];
+  entityId: Scalars['String']['output'];
+  id: Scalars['ID']['output'];
+  link: Scalars['String']['output'];
+  readAt?: Maybe<Scalars['String']['output']>;
+  title: Scalars['String']['output'];
+  type: NotificationType;
+};
+
+export type NotificationPage = {
+  __typename?: 'NotificationPage';
+  items: Array<Notification>;
+  page: Scalars['Int']['output'];
+  pageSize: Scalars['Int']['output'];
+  total: Scalars['Int']['output'];
+};
+
+export type NotificationType =
+  | 'LEAVE_APPROVED'
+  | 'LEAVE_CANCELLED'
+  | 'LEAVE_REJECTED'
+  | 'LEAVE_REQUESTED'
+  | 'PROJECT_ASSIGNED'
+  | 'PROJECT_REMOVED'
+  | 'PROJECT_ROLE_CHANGED'
+  | 'REGULARIZATION_APPROVED'
+  | 'REGULARIZATION_CANCELLED'
+  | 'REGULARIZATION_REJECTED'
+  | 'REGULARIZATION_REQUESTED'
+  | 'TICKET_RAISED'
+  | 'TIMESHEET_APPROVED'
+  | 'TIMESHEET_REJECTED'
+  | 'TIMESHEET_SUBMITTED';
+
 export type OnLeaveToday = {
   __typename?: 'OnLeaveToday';
   employee: EmployeeRef;
@@ -827,6 +872,8 @@ export type Project = {
   __typename?: 'Project';
   clientName?: Maybe<Scalars['String']['output']>;
   code: Scalars['String']['output'];
+  createdAt: Scalars['String']['output'];
+  createdBy?: Maybe<Scalars['String']['output']>;
   endsOn?: Maybe<Scalars['String']['output']>;
   id: Scalars['ID']['output'];
   members: Array<ProjectMember>;
@@ -834,11 +881,12 @@ export type Project = {
   startsOn?: Maybe<Scalars['String']['output']>;
   status: ProjectStatus;
   tasks: Array<ProjectTask>;
+  updatedAt: Scalars['String']['output'];
+  updatedBy?: Maybe<Scalars['String']['output']>;
 };
 
 export type ProjectInput = {
   clientName?: InputMaybe<Scalars['String']['input']>;
-  code: Scalars['String']['input'];
   endsOn?: InputMaybe<Scalars['String']['input']>;
   name: Scalars['String']['input'];
   startsOn?: InputMaybe<Scalars['String']['input']>;
@@ -933,6 +981,7 @@ export type Query = {
   employees: EmployeePage;
   leaveCalendar: Array<LeaveRequest>;
   leaveQueue: LeaveRequestPage;
+  leaveRequest: LeaveRequest;
   leaveTypes: Array<LeaveType>;
   locations: LocationPage;
   me: User;
@@ -951,6 +1000,7 @@ export type Query = {
   myTimeSummary: TimeSummary;
   myTimesheet: Timesheet;
   myTimesheetActivity: Array<TimesheetActivityItem>;
+  notifications: NotificationPage;
   onLeaveToday: Array<OnLeaveToday>;
   pendingApprovalsCount: Scalars['Int']['output'];
   pendingLeaveApprovals: LeaveRequestList;
@@ -962,6 +1012,7 @@ export type Query = {
   teamTimesheets: TeamTimesheetPage;
   teams: TeamPage;
   timesheetQueue: TimesheetApprovalPage;
+  unreadNotificationCount: Scalars['Int']['output'];
 };
 
 
@@ -1044,6 +1095,11 @@ export type QueryLeaveQueueArgs = {
 };
 
 
+export type QueryLeaveRequestArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
 export type QueryLeaveTypesArgs = {
   includeInactive?: InputMaybe<Scalars['Boolean']['input']>;
 };
@@ -1120,6 +1176,13 @@ export type QueryMyTimesheetArgs = {
 
 export type QueryMyTimesheetActivityArgs = {
   weekStart: Scalars['String']['input'];
+};
+
+
+export type QueryNotificationsArgs = {
+  page?: InputMaybe<Scalars['Int']['input']>;
+  pageSize?: InputMaybe<Scalars['Int']['input']>;
+  unreadOnly?: InputMaybe<Scalars['Boolean']['input']>;
 };
 
 
@@ -1599,6 +1662,9 @@ export type ResolversTypes = {
   LogLeave: ResolverTypeWrapper<LogLeave>;
   Mutation: ResolverTypeWrapper<Record<PropertyKey, never>>;
   NewJoiner: ResolverTypeWrapper<NewJoiner>;
+  Notification: ResolverTypeWrapper<Notification>;
+  NotificationPage: ResolverTypeWrapper<NotificationPage>;
+  NotificationType: NotificationType;
   OnLeaveToday: ResolverTypeWrapper<OnLeaveToday>;
   PastDueReason: PastDueReason;
   PastDueWeek: ResolverTypeWrapper<PastDueWeek>;
@@ -1701,6 +1767,8 @@ export type ResolversParentTypes = {
   LogLeave: LogLeave;
   Mutation: Record<PropertyKey, never>;
   NewJoiner: NewJoiner;
+  Notification: Notification;
+  NotificationPage: NotificationPage;
   OnLeaveToday: OnLeaveToday;
   PastDueWeek: PastDueWeek;
   Project: Project;
@@ -2059,6 +2127,8 @@ export type MutationResolvers<ContextType = GraphQLContext, ParentType extends R
   createShift?: Resolver<ResolversTypes['Shift'], ParentType, ContextType, RequireFields<MutationCreateShiftArgs, 'input'>>;
   createTeam?: Resolver<ResolversTypes['Team'], ParentType, ContextType, RequireFields<MutationCreateTeamArgs, 'departmentId' | 'name'>>;
   exitEmployee?: Resolver<ResolversTypes['Employee'], ParentType, ContextType, RequireFields<MutationExitEmployeeArgs, 'exitedAt' | 'id'>>;
+  markAllNotificationsRead?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+  markNotificationRead?: Resolver<ResolversTypes['Notification'], ParentType, ContextType, RequireFields<MutationMarkNotificationReadArgs, 'id'>>;
   removeEmergencyContact?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationRemoveEmergencyContactArgs, 'id'>>;
   removeProjectMember?: Resolver<ResolversTypes['Project'], ParentType, ContextType, RequireFields<MutationRemoveProjectMemberArgs, 'employeeId' | 'projectId'>>;
   requestRegularization?: Resolver<ResolversTypes['RegularizationRequest'], ParentType, ContextType, RequireFields<MutationRequestRegularizationArgs, 'input'>>;
@@ -2094,6 +2164,25 @@ export type NewJoinerResolvers<ContextType = GraphQLContext, ParentType extends 
   name?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
 };
 
+export type NotificationResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['Notification'] = ResolversParentTypes['Notification']> = {
+  body?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  createdAt?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  entity?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  entityId?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  link?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  readAt?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  title?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  type?: Resolver<ResolversTypes['NotificationType'], ParentType, ContextType>;
+};
+
+export type NotificationPageResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['NotificationPage'] = ResolversParentTypes['NotificationPage']> = {
+  items?: Resolver<Array<ResolversTypes['Notification']>, ParentType, ContextType>;
+  page?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+  pageSize?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+  total?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+};
+
 export type OnLeaveTodayResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['OnLeaveToday'] = ResolversParentTypes['OnLeaveToday']> = {
   employee?: Resolver<ResolversTypes['EmployeeRef'], ParentType, ContextType>;
   halfDay?: Resolver<Maybe<ResolversTypes['HalfDayPart']>, ParentType, ContextType>;
@@ -2111,6 +2200,8 @@ export type PastDueWeekResolvers<ContextType = GraphQLContext, ParentType extend
 export type ProjectResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['Project'] = ResolversParentTypes['Project']> = {
   clientName?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
   code?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  createdAt?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  createdBy?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
   endsOn?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
   id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
   members?: Resolver<Array<ResolversTypes['ProjectMember']>, ParentType, ContextType>;
@@ -2118,6 +2209,8 @@ export type ProjectResolvers<ContextType = GraphQLContext, ParentType extends Re
   startsOn?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
   status?: Resolver<ResolversTypes['ProjectStatus'], ParentType, ContextType>;
   tasks?: Resolver<Array<ResolversTypes['ProjectTask']>, ParentType, ContextType>;
+  updatedAt?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  updatedBy?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
 };
 
 export type ProjectMemberResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['ProjectMember'] = ResolversParentTypes['ProjectMember']> = {
@@ -2187,6 +2280,7 @@ export type QueryResolvers<ContextType = GraphQLContext, ParentType extends Reso
   employees?: Resolver<ResolversTypes['EmployeePage'], ParentType, ContextType, Partial<QueryEmployeesArgs>>;
   leaveCalendar?: Resolver<Array<ResolversTypes['LeaveRequest']>, ParentType, ContextType, RequireFields<QueryLeaveCalendarArgs, 'from' | 'to'>>;
   leaveQueue?: Resolver<ResolversTypes['LeaveRequestPage'], ParentType, ContextType, Partial<QueryLeaveQueueArgs>>;
+  leaveRequest?: Resolver<ResolversTypes['LeaveRequest'], ParentType, ContextType, RequireFields<QueryLeaveRequestArgs, 'id'>>;
   leaveTypes?: Resolver<Array<ResolversTypes['LeaveType']>, ParentType, ContextType, Partial<QueryLeaveTypesArgs>>;
   locations?: Resolver<ResolversTypes['LocationPage'], ParentType, ContextType, Partial<QueryLocationsArgs>>;
   me?: Resolver<ResolversTypes['User'], ParentType, ContextType>;
@@ -2205,6 +2299,7 @@ export type QueryResolvers<ContextType = GraphQLContext, ParentType extends Reso
   myTimeSummary?: Resolver<ResolversTypes['TimeSummary'], ParentType, ContextType, RequireFields<QueryMyTimeSummaryArgs, 'from' | 'to'>>;
   myTimesheet?: Resolver<ResolversTypes['Timesheet'], ParentType, ContextType, RequireFields<QueryMyTimesheetArgs, 'weekStart'>>;
   myTimesheetActivity?: Resolver<Array<ResolversTypes['TimesheetActivityItem']>, ParentType, ContextType, RequireFields<QueryMyTimesheetActivityArgs, 'weekStart'>>;
+  notifications?: Resolver<ResolversTypes['NotificationPage'], ParentType, ContextType, Partial<QueryNotificationsArgs>>;
   onLeaveToday?: Resolver<Array<ResolversTypes['OnLeaveToday']>, ParentType, ContextType>;
   pendingApprovalsCount?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
   pendingLeaveApprovals?: Resolver<ResolversTypes['LeaveRequestList'], ParentType, ContextType, Partial<QueryPendingLeaveApprovalsArgs>>;
@@ -2216,6 +2311,7 @@ export type QueryResolvers<ContextType = GraphQLContext, ParentType extends Reso
   teamTimesheets?: Resolver<ResolversTypes['TeamTimesheetPage'], ParentType, ContextType, RequireFields<QueryTeamTimesheetsArgs, 'weekStart'>>;
   teams?: Resolver<ResolversTypes['TeamPage'], ParentType, ContextType, Partial<QueryTeamsArgs>>;
   timesheetQueue?: Resolver<ResolversTypes['TimesheetApprovalPage'], ParentType, ContextType, Partial<QueryTimesheetQueueArgs>>;
+  unreadNotificationCount?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
 };
 
 export type RegularizationBalanceResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['RegularizationBalance'] = ResolversParentTypes['RegularizationBalance']> = {
@@ -2440,6 +2536,8 @@ export type Resolvers<ContextType = GraphQLContext> = {
   LogLeave?: LogLeaveResolvers<ContextType>;
   Mutation?: MutationResolvers<ContextType>;
   NewJoiner?: NewJoinerResolvers<ContextType>;
+  Notification?: NotificationResolvers<ContextType>;
+  NotificationPage?: NotificationPageResolvers<ContextType>;
   OnLeaveToday?: OnLeaveTodayResolvers<ContextType>;
   PastDueWeek?: PastDueWeekResolvers<ContextType>;
   Project?: ProjectResolvers<ContextType>;

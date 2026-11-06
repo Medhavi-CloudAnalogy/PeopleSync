@@ -13,6 +13,9 @@ export type NotificationType =
   | "TIMESHEET_SUBMITTED"
   | "TIMESHEET_APPROVED"
   | "TIMESHEET_REJECTED"
+  | "PROJECT_ASSIGNED"
+  | "PROJECT_ROLE_CHANGED"
+  | "PROJECT_REMOVED"
   | "TICKET_RAISED";
 
 export type AppNotification = {

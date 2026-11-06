@@ -465,6 +465,8 @@ type Mutation {
   createShift(input: ShiftInput!): Shift!
   createTeam(departmentId: ID!, name: String!): Team!
   exitEmployee(exitedAt: String!, id: ID!): Employee!
+  markAllNotificationsRead: Int!
+  markNotificationRead(id: ID!): Notification!
   removeEmergencyContact(id: ID!): Boolean!
   removeProjectMember(employeeId: ID!, projectId: ID!): Project!
   requestRegularization(input: RegularizationInput!): RegularizationRequest!
@@ -500,6 +502,43 @@ type NewJoiner {
   name: String!
 }
 
+type Notification {
+  body: String!
+  createdAt: String!
+  entity: String!
+  entityId: String!
+  id: ID!
+  link: String!
+  readAt: String
+  title: String!
+  type: NotificationType!
+}
+
+type NotificationPage {
+  items: [Notification!]!
+  page: Int!
+  pageSize: Int!
+  total: Int!
+}
+
+enum NotificationType {
+  LEAVE_APPROVED
+  LEAVE_CANCELLED
+  LEAVE_REJECTED
+  LEAVE_REQUESTED
+  PROJECT_ASSIGNED
+  PROJECT_REMOVED
+  PROJECT_ROLE_CHANGED
+  REGULARIZATION_APPROVED
+  REGULARIZATION_CANCELLED
+  REGULARIZATION_REJECTED
+  REGULARIZATION_REQUESTED
+  TICKET_RAISED
+  TIMESHEET_APPROVED
+  TIMESHEET_REJECTED
+  TIMESHEET_SUBMITTED
+}
+
 type OnLeaveToday {
   employee: EmployeeRef!
   halfDay: HalfDayPart
@@ -522,6 +561,8 @@ type PastDueWeek {
 type Project {
   clientName: String
   code: String!
+  createdAt: String!
+  createdBy: String
   endsOn: String
   id: ID!
   members: [ProjectMember!]!
@@ -529,11 +570,12 @@ type Project {
   startsOn: String
   status: ProjectStatus!
   tasks: [ProjectTask!]!
+  updatedAt: String!
+  updatedBy: String
 }
 
 input ProjectInput {
   clientName: String
-  code: String!
   endsOn: String
   name: String!
   startsOn: String
@@ -622,6 +664,7 @@ type Query {
   employees(departmentId: ID, page: Int, pageSize: Int, search: String, status: EmploymentStatus): EmployeePage!
   leaveCalendar(from: String!, scope: LeaveCalendarScope, to: String!): [LeaveRequest!]!
   leaveQueue(page: Int, pageSize: Int, status: LeaveStatus): LeaveRequestPage!
+  leaveRequest(id: ID!): LeaveRequest!
   leaveTypes(includeInactive: Boolean): [LeaveType!]!
   locations(page: Int, pageSize: Int, search: String): LocationPage!
   me: User!
@@ -640,6 +683,7 @@ type Query {
   myTimeSummary(from: String!, to: String!): TimeSummary!
   myTimesheet(weekStart: String!): Timesheet!
   myTimesheetActivity(weekStart: String!): [TimesheetActivityItem!]!
+  notifications(page: Int, pageSize: Int, unreadOnly: Boolean): NotificationPage!
   onLeaveToday: [OnLeaveToday!]!
   pendingApprovalsCount: Int!
   pendingLeaveApprovals(page: Int, pageSize: Int, search: String): LeaveRequestList!
@@ -651,6 +695,7 @@ type Query {
   teamTimesheets(page: Int, pageSize: Int, search: String, weekStart: String!): TeamTimesheetPage!
   teams(departmentId: ID, page: Int, pageSize: Int, search: String): TeamPage!
   timesheetQueue(page: Int, pageSize: Int): TimesheetApprovalPage!
+  unreadNotificationCount: Int!
 }
 
 type RegularizationBalance {

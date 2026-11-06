@@ -10,8 +10,15 @@ const LEAVE_QUERY_KEYS = [
   ["leave-approvals"],
   ["leave-balances"],
   ["leave-calendar"],
+  ["leave-queue"],
   ["leave-request"],
   ["leave-requests"],
+  ["leave"],
+  ["regularizations"],
+  ["attendance"],
+  ["timesheet"],
+  ["projects"],
+  ["dashboardStats"],
 ] as const;
 const MAX_RECONNECT_DELAY_MS = 30_000;
 

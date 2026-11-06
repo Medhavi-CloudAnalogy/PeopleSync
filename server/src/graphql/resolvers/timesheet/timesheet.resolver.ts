@@ -6,9 +6,10 @@ import type { Resolvers, TimesheetStatus } from "../../generated/types";
 import { requireAuth } from "../../../utils/guards";
 import { parseInput, pageInput } from "../../../utils/validation";
 import { writeAudit } from "../../../utils/audit";
-import { notify, submissionRecipients } from "../../../utils/notifications";
+import { managerOf, notify, publishNotificationRefresh } from "../../../utils/notifications";
 import { companyDate } from "../../../utils/attendance";
 import { isWeeklyOff } from "../../../utils/attendanceMetrics";
+import { reportingHierarchy } from "../../../utils/reporting-hierarchy";
 
 const DAY = 86_400_000;
 const DEFAULT_TZ = "Asia/Kolkata";
@@ -102,11 +103,11 @@ async function requireEmployeeId(ctx: GraphQLContext) {
 const companyTz = async (db: Db) =>
   (await db.company.findFirst({ select: { timezone: true } }))?.timezone ?? DEFAULT_TZ;
 
-// The approval rule. A reporting manager can review anything their reports submit.
-// A project manager can review non-Learning time on projects they manage.
-// Nobody reviews their own time.
-const approverScope = (viewerId: string): Prisma.TimesheetEntryWhereInput => ({
+// Direct managers can review their reports; project managers can review non-Learning
+// time on their projects. Neither can review their own or a reporting ancestor's time.
+const approverScope = (viewerId: string, ancestors: string[]): Prisma.TimesheetEntryWhereInput => ({
   employeeId: { not: viewerId },
+  ...(ancestors.length ? { AND: [{ employeeId: { notIn: ancestors } }] } : {}),
   OR: [
     { employee: { managerId: viewerId } },
     {
@@ -117,11 +118,11 @@ const approverScope = (viewerId: string): Prisma.TimesheetEntryWhereInput => ({
     },
   ],
 });
-const reviewable = (viewerId: string): Prisma.TimesheetEntryWhereInput => ({
-  AND: [{ status: "SUBMITTED" }, approverScope(viewerId)],
+const reviewable = (viewerId: string, ancestors: string[]): Prisma.TimesheetEntryWhereInput => ({
+  AND: [{ status: "SUBMITTED" }, approverScope(viewerId, ancestors)],
 });
 
-async function entryAccess(db: Db, role: Role, viewerId: string, employeeId: string) {
+async function entryAccess(db: Db, role: Role, viewerId: string, employeeId: string, hierarchy: Awaited<ReturnType<typeof reportingHierarchy>>) {
   if (employeeId === viewerId) {
     return (await db.employee.count({ where: { id: employeeId } }))
       ? { filter: {} satisfies Prisma.TimesheetEntryWhereInput }
@@ -134,12 +135,13 @@ async function entryAccess(db: Db, role: Role, viewerId: string, employeeId: str
       : null;
   }
 
+  if (hierarchy.ancestors.includes(employeeId)) return null;
   const employee = await db.employee.findUnique({
     where: { id: employeeId },
     select: { managerId: true },
   });
   if (!employee) return null;
-  if (employee.managerId === viewerId) return { filter: notDraft };
+  if (hierarchy.descendants.includes(employeeId)) return { filter: notDraft };
 
   const managesProject = {
     members: { some: { employeeId: viewerId, role: "MANAGER" as const } },
@@ -240,7 +242,7 @@ async function buildTimesheet(
   db: Db,
   employeeId: string,
   start: Date,
-  opts: { entryFilter?: Prisma.TimesheetEntryWhereInput; reviewerId?: string } = {},
+  opts: { entryFilter?: Prisma.TimesheetEntryWhereInput; reviewerId?: string; reviewerAncestors?: string[] } = {},
 ) {
   const end = addDays(start, 6);
   const [emp, entries, leaves] = await Promise.all([
@@ -269,7 +271,7 @@ async function buildTimesheet(
   const reviewableTasks = opts.reviewerId
     ? new Set(
         (await db.timesheetEntry.findMany({
-          where: { AND: [reviewable(opts.reviewerId), { employeeId, date: { gte: start, lte: end } }] },
+          where: { AND: [reviewable(opts.reviewerId, opts.reviewerAncestors ?? []), { employeeId, date: { gte: start, lte: end } }] },
           select: { taskId: true },
           distinct: ["taskId"],
         })).map((entry) => entry.taskId),
@@ -316,11 +318,13 @@ export const timesheetResolvers = {
       const user = requireAuth(ctx);
       const { employeeId, weekStart } = parseInput(employeeWeekArgs, args);
       const viewerId = await requireEmployeeId(ctx);
-      const access = await entryAccess(ctx.prisma, user.role, viewerId, employeeId);
+      const hierarchy = await reportingHierarchy(ctx.prisma, viewerId);
+      const access = await entryAccess(ctx.prisma, user.role, viewerId, employeeId, hierarchy);
       if (!access) throw fail("You can't view this employee's timesheet", "FORBIDDEN");
       return buildTimesheet(ctx.prisma, employeeId, weekStartOf(weekStart), {
         entryFilter: access.filter,
         reviewerId: viewerId,
+        reviewerAncestors: hierarchy.ancestors,
       });
     },
 
@@ -332,6 +336,8 @@ export const timesheetResolvers = {
       const end = addDays(start, 6);
       const days = Array.from({ length: 7 }, (_, i) => addDays(start, i));
       const privileged = PRIVILEGED.includes(user.role);
+      const hierarchy = await reportingHierarchy(ctx.prisma, viewerId);
+      const descendantIds = new Set(hierarchy.descendants);
 
       const managed = await ctx.prisma.projectMember.findMany({
         where: { employeeId: viewerId, role: "MANAGER" },
@@ -343,7 +349,7 @@ export const timesheetResolvers = {
         ? {}
         : {
             OR: [
-              { managerId: viewerId },
+              { id: { in: hierarchy.descendants } },
               ...(managedIds.size
                 ? [{ projectMemberships: { some: { projectId: { in: [...managedIds] } } } }]
                 : []),
@@ -352,7 +358,7 @@ export const timesheetResolvers = {
       const people = await ctx.prisma.employee.findMany({
         where: {
           AND: [
-            { status: { not: "EXITED" }, id: { not: viewerId } },
+            { status: { not: "EXITED" }, id: { not: viewerId, ...(!privileged && { notIn: hierarchy.ancestors }) } },
             scope,
             ...(search
               ? [{
@@ -371,7 +377,6 @@ export const timesheetResolvers = {
           firstName: true,
           lastName: true,
           shiftId: true,
-          managerId: true,
         },
         orderBy: { firstName: "asc" },
         take: 1000,
@@ -395,7 +400,7 @@ export const timesheetResolvers = {
         }),
         ctx.prisma.shift.findMany({ select: { id: true, fullDayMinutes: true, isDefault: true } }),
         ctx.prisma.timesheetEntry.findMany({
-          where: { AND: [reviewable(viewerId), { employeeId: { in: ids }, date: { gte: start, lte: end } }] },
+          where: { AND: [reviewable(viewerId, hierarchy.ancestors), { employeeId: { in: ids }, date: { gte: start, lte: end } }] },
           select: { employeeId: true, taskId: true },
           distinct: ["employeeId", "taskId"],
         }),
@@ -413,7 +418,7 @@ export const timesheetResolvers = {
           (entry) =>
             entry.employeeId === person.id &&
             (privileged ||
-              person.managerId === viewerId ||
+              descendantIds.has(person.id) ||
               (entry.task.kind !== "LEARNING" && managedIds.has(entry.task.projectId))),
         );
         const timeOff = days.reduce(
@@ -452,8 +457,9 @@ export const timesheetResolvers = {
       const viewerId = await ctx.getViewerEmployeeId();
       if (!viewerId) return { items: [], total: 0, page, pageSize };
 
+      const hierarchy = await reportingHierarchy(ctx.prisma, viewerId);
       const rows = await ctx.prisma.timesheetEntry.findMany({
-        where: reviewable(viewerId),
+        where: reviewable(viewerId, hierarchy.ancestors),
         include: entryInclude,
         orderBy: { date: "asc" },
       });
@@ -795,15 +801,27 @@ export const timesheetResolvers = {
           entityId: `${employeeId}:${weekStart}`,
           changes: { entries: pending.length },
         });
+        const hierarchy = await reportingHierarchy(tx, employeeId);
+        const managerId = await managerOf(tx, employeeId);
+        const projectManagers = await tx.projectMember.findMany({
+          where: {
+            role: "MANAGER",
+            employee: { status: "ACTIVE", user: { isActive: true } },
+            project: { tasks: { some: { id: { in: [...perTask.keys()] }, kind: { not: "LEARNING" } } } },
+          },
+          select: { employeeId: true },
+        });
+        const recipientIds = [...new Set([managerId, ...projectManagers.map((member) => member.employeeId)]
+          .filter((id): id is string => !!id && id !== employeeId && !hierarchy.descendants.includes(id)))];
         await notify(tx, {
-          recipientIds: await submissionRecipients(tx, employeeId),
+          recipientIds,
           actorEmployeeId: employeeId,
           type: "TIMESHEET_SUBMITTED",
           title: "Timesheet submitted",
           body: `A timesheet for the week of ${weekStart} was submitted for review.`,
           entity: "Timesheet",
           entityId: `${employeeId}:${weekStart}`,
-          link: `/me/timesheet/all-timesheets?fromTimesheet=false&week=${weekStart}`,
+          link: "/timesheets/queue",
         });
         return buildTimesheet(tx, employeeId, start);
       });
@@ -818,15 +836,16 @@ export const timesheetResolvers = {
       const end = addDays(start, 6);
 
       return ctx.prisma.$transaction(async (tx) => {
+        const hierarchy = await reportingHierarchy(tx, reviewerId);
         const pending = await tx.timesheetEntry.findMany({
           // AND, so the rule's "not your own time" check can't be overridden by employeeId below
-          where: { AND: [reviewable(reviewerId), { employeeId, taskId, date: { gte: start, lte: end } }] },
+          where: { AND: [reviewable(reviewerId, hierarchy.ancestors), { employeeId, taskId, date: { gte: start, lte: end } }] },
           select: { id: true },
         });
         if (!pending.length) {
           // only reveal status to someone who really is an approver for these entries
           const mine = await tx.timesheetEntry.findMany({
-            where: { AND: [approverScope(reviewerId), { employeeId, taskId, date: { gte: start, lte: end } }] },
+            where: { AND: [approverScope(reviewerId, hierarchy.ancestors), { employeeId, taskId, date: { gte: start, lte: end } }] },
             select: { status: true },
           });
           if (!mine.length) throw fail("No entries found for this employee, task and week, or you are not an approver for them", "FORBIDDEN");
@@ -858,12 +877,13 @@ export const timesheetResolvers = {
           entityId: `${employeeId}:${weekStart}`,
           changes: { taskId, entries: ids.length, note: note ?? null },
         });
-        await notify(tx, {
+        if (approve) await publishNotificationRefresh(tx, [employeeId]);
+        else await notify(tx, {
           recipientIds: [employeeId],
           actorEmployeeId: reviewerId,
-          type: approve ? "TIMESHEET_APPROVED" : "TIMESHEET_REJECTED",
-          title: approve ? "Timesheet entries approved" : "Timesheet entries rejected",
-          body: `${ids.length} timesheet entr${ids.length === 1 ? "y was" : "ies were"} ${approve ? "approved" : "rejected"} for the week of ${weekStart}.${note ? ` Note: ${note}` : ""}`,
+          type: "TIMESHEET_REJECTED",
+          title: "Timesheet entries rejected",
+          body: `${ids.length} timesheet entr${ids.length === 1 ? "y was" : "ies were"} rejected for the week of ${weekStart}.${note ? ` Note: ${note}` : ""}`,
           entity: "Timesheet",
           entityId: `${employeeId}:${weekStart}`,
           link: `/me/timesheet/all-timesheets?fromTimesheet=false&week=${weekStart}`,

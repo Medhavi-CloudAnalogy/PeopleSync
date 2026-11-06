@@ -9,6 +9,7 @@ const schema = z.object({
   DATABASE_URL: z.string().startsWith("postgres"),
   DATABASE_DIRECT_URL: z.string().startsWith("postgres").optional(),
   COMPANY_NAME: z.string().min(1).default("PeopleSync"),
+  PROJECT_MEMBERSHIP_NOTIFICATIONS: z.enum(["true", "false"]).default("false"),
 
   FIREBASE_PROJECT_ID: z.string().min(1),
   FIREBASE_CLIENT_EMAIL: z.string().email(),
@@ -60,6 +61,8 @@ const config = {
   company: {
     name: e.COMPANY_NAME,
   },
+
+  projectMembershipNotifications: e.PROJECT_MEMBERSHIP_NOTIFICATIONS === "true",
 
   bankEncryptionKey: e.BANK_ENCRYPTION_KEY,
 };

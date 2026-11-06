@@ -72,10 +72,27 @@ PeopleSync provides organizations with a centralized platform to manage their wo
 
 ### Projects and timesheets
 
-- **Projects** (`/projects`): list, create and edit projects, change status (Active, On hold, Closed), manage members and roles, and add, edit or deactivate tasks. SUPER_ADMIN, ADMIN and HR manage every project; a project manager manages only their own members and tasks.
-- **Team Timesheets** (`/timesheets/team`): reporting managers and project managers review submitted timesheets task by task; HR can view all but only approve or reject where they are the reviewer.
+- **Projects** (`/projects`): list, create and edit projects, change status (Active, On hold, Closed), manage members and roles, and add, edit or deactivate tasks. Project codes are generated and saved by the backend using the client name; new codes follow `CA-[client code]-[client number]-PC[project number]` and increment within each client. Projects without a client use the internal code `CA-IN-0001-PCxx`. SUPER_ADMIN, ADMIN and HR manage every project; a project manager manages only their own members and tasks.
+- **Team Timesheets** (`/timesheets/team`): managers can view submitted timesheets for all direct and indirect reports, as well as eligible members of projects they manage; reporting ancestors are excluded from project-based access. Approval remains limited to direct reporting managers and eligible project managers. HR can view all but only approve or reject where they are the reviewer.
 - **Review Queue** (`/timesheets/queue`): every submitted task-week waiting for your approval, oldest week first, with a link to the employee's week.
 - **Audit fields**: projects and tasks record who created and last updated them (shown on the project page); every change is also written to the audit log.
+
+### In-app notifications
+
+- Leave and attendance regularization requests and cancellations notify the eligible reporting manager, or HR when there is no eligible manager. Regularization reviewers can use `/attendance/regularizations` to review pending requests and inspect cancellations.
+- Timesheet submissions notify the active direct manager and eligible active project managers for non-learning tasks. Reviewers open `/timesheets/queue`; indirect reporting visibility alone does not grant approval.
+- Rejections notify the employee, including the review note when supplied. Approvals do not create notifications; previously saved approval notifications remain in the inbox.
+- The notification stream refreshes leave, regularization, attendance, timesheet, and dashboard data. Silent approval refreshes require the PostgreSQL listener (`DATABASE_DIRECT_URL`); without it, notification polling still delivers saved notifications, and approval changes appear on the next normal refresh.
+- Project assignment, role-change and removal notifications are disabled by default until the database has the new notification enum values. After updating the database schema, set `PROJECT_MEMBERSHIP_NOTIFICATIONS=true` in the server environment and restart the API. Notification links open the employee's allocated-projects page; existing memberships are not notified retroactively.
+
+For a development database, verify `server\.env` points to the intended database, then create and apply the migration yourself:
+
+```powershell
+cd server
+npx prisma migrate dev --name project_membership_notifications
+```
+
+Commit and deploy the resulting migration through the normal deployment process before enabling the flag in other environments.
 
 ---
 
@@ -234,6 +251,16 @@ npm run seed:demo
 ```
 
 Choose a password for your demo Firebase accounts; do not use a production password. The people seed resets its demo employees before reseeding them, while the project seed replaces its two demo projects.
+
+To restore only the Super Admin account and its employee profile, configure `SUPER_ADMIN_EMAIL` in `server\.env` and run:
+
+```powershell
+cd server
+$env:SUPER_ADMIN_PASSWORD = "Use-a-strong-admin-password" # needed only if the Firebase account does not exist
+npm run seed:superadmin
+```
+
+This only repairs/creates the configured Super Admin and does not reset other users. If the Firebase account already exists, its password is left unchanged.
 
 ### 6. Browse the database
 

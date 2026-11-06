@@ -5,6 +5,9 @@ import type { GraphQLContext } from "../../context";
 import { requireAuth } from "../../../utils/guards";
 import { parseInput, pageInput } from "../../../utils/validation";
 import { writeAudit } from "../../../utils/audit";
+import { nextProjectCode } from "../../../utils/project-code";
+import { notify } from "../../../utils/notifications";
+import config from "../../../config";
 
 const PRIVILEGED: Role[] = ["SUPER_ADMIN", "ADMIN", "HR"];
 
@@ -21,7 +24,6 @@ const statusEnum = z.enum(["ACTIVE", "ON_HOLD", "CLOSED"]);
 
 const projectBody = z
   .object({
-    code: z.string().trim().toUpperCase().min(2).max(40),
     name: z.string().trim().min(2).max(100),
     clientName: z.string().trim().max(100).nullish(),
     startsOn: dateStr.nullish(),
@@ -68,7 +70,6 @@ const load = async (db: Prisma.TransactionClient, projectId: string) =>
   toDTO(await db.project.findUniqueOrThrow({ where: { id: projectId }, include: projectInclude }));
 
 const projectFields = (i: z.infer<typeof projectBody>) => ({
-  code: i.code,
   name: i.name,
   clientName: i.clientName ?? null,
   startsOn: toDate(i.startsOn),
@@ -186,8 +187,18 @@ export const projectResolvers = {
       const { input } = parseInput(createArgs, args);
       try {
         return await ctx.prisma.$transaction(async (tx) => {
-          const p = await tx.project.create({ data: { ...projectFields(input), createdById: user.id, updatedById: user.id }, select: { id: true } });
-          await writeAudit(tx, user.id, { action: "project.create", entity: "Project", entityId: p.id, changes: input });
+          await tx.$queryRaw`SELECT pg_advisory_xact_lock(1346454343)::text`;
+          const existingProjects = await tx.project.findMany({
+            where: { code: { startsWith: "CA-" } },
+            select: { code: true, clientName: true },
+            orderBy: { createdAt: "asc" },
+          });
+          const code = nextProjectCode(existingProjects, input.clientName ?? null);
+          const p = await tx.project.create({
+            data: { ...projectFields(input), code, createdById: user.id, updatedById: user.id },
+            select: { id: true },
+          });
+          await writeAudit(tx, user.id, { action: "project.create", entity: "Project", entityId: p.id, changes: { ...input, code } });
           return load(tx, p.id);
         });
       } catch (e) {
@@ -202,14 +213,8 @@ export const projectResolvers = {
       const { id, input } = parseInput(updateArgs, args);
       try {
         return await ctx.prisma.$transaction(async (tx) => {
-          const existing = await tx.project.findUnique({
-            where: { id },
-            select: { code: true, _count: { select: { tasks: true } } },
-          });
+          const existing = await tx.project.findUnique({ where: { id }, select: { id: true } });
           if (!existing) throw fail("Project not found", "NOT_FOUND");
-          if (input.code !== existing.code && existing._count.tasks > 0) {
-            throw fail("Project code can't change once it has tasks", "BAD_USER_INPUT"); // task codes derive from it
-          }
           await tx.project.update({ where: { id }, data: { ...projectFields(input), updatedById: user.id } });
           await writeAudit(tx, user.id, { action: "project.update", entity: "Project", entityId: id, changes: input });
           return load(tx, id);
@@ -239,13 +244,16 @@ export const projectResolvers = {
       await requireManage(ctx, user.role, projectId);
       return ctx.prisma.$transaction(async (tx) => {
         const [project, emp] = await Promise.all([
-          tx.project.findUnique({ where: { id: projectId }, select: { id: true } }),
+          tx.project.findUnique({ where: { id: projectId }, select: { id: true, name: true } }),
           tx.employee.findUnique({ where: { id: employeeId }, select: { status: true } }),
         ]);
         if (!project) throw fail("Project not found", "NOT_FOUND");
         if (!emp || emp.status === "EXITED") throw fail("Employee not found or has exited", "BAD_USER_INPUT");
 
-        await tx.projectMember.upsert({
+        const previous = config.projectMembershipNotifications
+          ? await tx.projectMember.findUnique({ where: { projectId_employeeId: { projectId, employeeId } }, select: { role: true } })
+          : null;
+        const member = await tx.projectMember.upsert({
           where: { projectId_employeeId: { projectId, employeeId } },
           create: { projectId, employeeId, role: role ?? "MEMBER" },
           update: role ? { role } : {},
@@ -255,6 +263,20 @@ export const projectResolvers = {
           action: "project.member_set", entity: "Project", entityId: projectId,
           changes: { employeeId, role: role ?? "MEMBER" },
         });
+        if (config.projectMembershipNotifications && (!previous || previous.role !== member.role)) {
+          await notify(tx, {
+            recipientIds: [employeeId],
+            actorEmployeeId: await ctx.getViewerEmployeeId(),
+            type: previous ? "PROJECT_ROLE_CHANGED" : "PROJECT_ASSIGNED",
+            title: previous ? "Project role changed" : "Project assignment",
+            body: previous
+              ? `Your role on ${project.name} is now ${member.role.toLowerCase()}.`
+              : `You were assigned to ${project.name} as ${member.role.toLowerCase()}.`,
+            entity: "Project",
+            entityId: projectId,
+            link: "/me/timesheet/projects-allocated",
+          });
+        }
         return load(tx, projectId);
       });
     },
@@ -264,9 +286,22 @@ export const projectResolvers = {
       const { projectId, employeeId } = parseInput(removeArgs, args);
       await requireManage(ctx, user.role, projectId);
       return ctx.prisma.$transaction(async (tx) => {
-        await tx.projectMember.deleteMany({ where: { projectId, employeeId } });
+        const removed = await tx.projectMember.deleteMany({ where: { projectId, employeeId } });
         await touch(tx, projectId, user.id);
         await writeAudit(tx, user.id, { action: "project.member_remove", entity: "Project", entityId: projectId, changes: { employeeId } });
+        if (config.projectMembershipNotifications && removed.count > 0) {
+          const project = await tx.project.findUniqueOrThrow({ where: { id: projectId }, select: { name: true } });
+          await notify(tx, {
+            recipientIds: [employeeId],
+            actorEmployeeId: await ctx.getViewerEmployeeId(),
+            type: "PROJECT_REMOVED",
+            title: "Removed from project",
+            body: `You were removed from ${project.name}.`,
+            entity: "Project",
+            entityId: projectId,
+            link: "/me/timesheet/projects-allocated",
+          });
+        }
         return load(tx, projectId);
       });
     },

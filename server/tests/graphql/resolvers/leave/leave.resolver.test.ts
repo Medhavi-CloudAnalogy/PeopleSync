@@ -1,5 +1,6 @@
 ﻿import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { leaveResolvers } from "../../../../src/graphql/resolvers/leave/leave.resolver";
+import { notify, publishNotificationRefresh } from "../../../../src/utils/notifications";
 import { balanceRow, d, failure, FIXED_NOW, leaveTypeRow, makeCtx, requestRow } from "../../../helpers/leave-fixtures";
 
 vi.mock("../../../../src/utils/notifications", async (importOriginal) => ({
@@ -8,6 +9,8 @@ vi.mock("../../../../src/utils/notifications", async (importOriginal) => ({
   managerOf: vi.fn(async () => null),
   hrRecipients: vi.fn(async () => []),
   submissionRecipients: vi.fn(async () => []),
+  reviewerNotificationRecipients: vi.fn(async () => ["m1"]),
+  publishNotificationRefresh: vi.fn(async () => undefined),
 }));
 
 const prisma = {
@@ -49,6 +52,7 @@ const resetAll = () => {
 };
 
 beforeEach(() => {
+  vi.clearAllMocks();
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(FIXED_NOW);
   resetAll();
@@ -1029,6 +1033,9 @@ describe("applyLeave", () => {
         }),
       );
       expect(result).toMatchObject({ id: "new", days: 3, status: "PENDING" });
+      expect(notify).toHaveBeenCalledWith(prisma, expect.objectContaining({
+        type: "LEAVE_REQUESTED", recipientIds: ["m1"],
+      }));
       expect(prisma.auditLog.create).toHaveBeenCalledWith({
         data: {
           actorId: "u1",
@@ -1107,6 +1114,9 @@ describe("cancelLeave", () => {
     expect(prisma.leaveBalance.update).not.toHaveBeenCalled();
     expect(prisma.attendance.deleteMany).not.toHaveBeenCalled();
     expect(result.status).toBe("CANCELLED");
+    expect(notify).toHaveBeenCalledWith(prisma, expect.objectContaining({
+      type: "LEAVE_CANCELLED", recipientIds: ["m1"],
+    }));
     expect(prisma.auditLog.create).toHaveBeenCalledWith({
       data: expect.objectContaining({ action: "leave.cancel", changes: { previousStatus: "PENDING" } }),
     });
@@ -1295,6 +1305,8 @@ describe("reviewLeave", () => {
   describe("approving", () => {
     it("marks the request approved, stamps the reviewer and note, and audits it", async () => {
       await review("MANAGER", { note: " Enjoy " });
+      expect(notify).not.toHaveBeenCalled();
+      expect(publishNotificationRefresh).toHaveBeenCalledWith(prisma, ["e1"]);
 
       expect(prisma.leaveRequest.updateMany).toHaveBeenCalledWith({
         where: { id: "r1", status: "PENDING", reviewedById: null },
@@ -1362,6 +1374,9 @@ describe("reviewLeave", () => {
         data: expect.objectContaining({ action: "leave.reject" }),
       });
       expect(result.status).toBe("REJECTED");
+      expect(notify).toHaveBeenCalledWith(prisma, expect.objectContaining({
+        type: "LEAVE_REJECTED", recipientIds: ["e1"], body: expect.stringContaining("Busy sprint"),
+      }));
     });
 
     it("stores a null note when none is given", async () => {
