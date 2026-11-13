@@ -8,10 +8,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useCreateProject, useUpdateProject, type Project } from "@/hooks/projects/useProjects";
 
-type Form = { code: string; name: string; clientName: string; startsOn: string; endsOn: string };
+type Form = { name: string; clientName: string; startsOn: string; endsOn: string };
 
 const fromProject = (p?: Project): Form => ({
-  code: p?.code ?? "",
   name: p?.name ?? "",
   clientName: p?.clientName ?? "",
   startsOn: p?.startsOn ?? "",
@@ -19,10 +18,8 @@ const fromProject = (p?: Project): Form => ({
 });
 
 // Mirrors the server rules so mistakes show up before the request is sent.
-function validate(f: Form, codeLocked: boolean): Partial<Record<keyof Form, string>> {
+function validate(f: Form): Partial<Record<keyof Form, string>> {
   const e: Partial<Record<keyof Form, string>> = {};
-  const code = f.code.trim();
-  if (!codeLocked && (code.length < 2 || code.length > 40)) e.code = "Code must be 2 to 40 characters.";
   if (f.name.trim().length < 2 || f.name.trim().length > 100) e.name = "Name must be 2 to 100 characters.";
   if (f.clientName.trim().length > 100) e.clientName = "Client name can be at most 100 characters.";
   if (f.startsOn && f.endsOn && f.endsOn < f.startsOn) e.endsOn = "End date is before the start date.";
@@ -45,9 +42,7 @@ export default function ProjectFormDialog({
   const [form, setForm] = useState<Form>(() => fromProject(project));
   const [touched, setTouched] = useState(false);
   const pending = create.isPending || update.isPending;
-  // task codes derive from the project code, so it is frozen once tasks exist
-  const codeLocked = !!project && project.tasks.length > 0;
-  const errors = validate(form, codeLocked);
+  const errors = validate(form);
   const set = (key: keyof Form) => (e: React.ChangeEvent<HTMLInputElement>) =>
     setForm((f) => ({ ...f, [key]: e.target.value }));
 
@@ -56,7 +51,6 @@ export default function ProjectFormDialog({
     setTouched(true);
     if (Object.keys(errors).length > 0) return;
     const input = {
-      code: form.code.trim(),
       name: form.name.trim(),
       clientName: form.clientName.trim() || undefined,
       startsOn: form.startsOn || undefined,
@@ -90,19 +84,19 @@ export default function ProjectFormDialog({
           <DialogTitle>{project ? "Edit project" : "New project"}</DialogTitle>
         </DialogHeader>
         <form onSubmit={submit} className="space-y-4" noValidate>
-          <div className="grid grid-cols-3 gap-3">
+          {project ? (
             <div className="space-y-2">
-              <Label htmlFor="p-code">Code</Label>
-              <Input id="p-code" value={form.code} onChange={set("code")} disabled={codeLocked} maxLength={40} aria-invalid={touched && !!errors.code} />
-              {err("code")}
+              <Label htmlFor="p-code">Project code</Label>
+              <Input id="p-code" value={project.code} readOnly />
             </div>
-            <div className="col-span-2 space-y-2">
-              <Label htmlFor="p-name">Name</Label>
-              <Input id="p-name" value={form.name} onChange={set("name")} maxLength={100} aria-invalid={touched && !!errors.name} />
-              {err("name")}
-            </div>
+          ) : (
+            <p className="text-sm text-muted-foreground">A project code will be generated automatically when you create the project.</p>
+          )}
+          <div className="space-y-2">
+            <Label htmlFor="p-name">Name</Label>
+            <Input id="p-name" value={form.name} onChange={set("name")} maxLength={100} aria-invalid={touched && !!errors.name} />
+            {err("name")}
           </div>
-          {codeLocked && <p className="text-xs text-muted-foreground">The code can&apos;t change once a project has tasks.</p>}
           <div className="space-y-2">
             <Label htmlFor="p-client">Client (optional)</Label>
             <Input id="p-client" value={form.clientName} onChange={set("clientName")} maxLength={100} />

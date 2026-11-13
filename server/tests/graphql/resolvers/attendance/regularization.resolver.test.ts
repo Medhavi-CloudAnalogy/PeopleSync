@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { regularizationResolvers } from "../../../../src/graphql/resolvers/attendance/regularization.resolver";
+import { notify, publishNotificationRefresh } from "../../../../src/utils/notifications";
 import { codeOf, createPrismaMock, ctxFor, failure, run } from "../../../helpers/attorg-mocks";
 
 vi.mock("../../../../src/utils/notifications", async (importOriginal) => ({
@@ -8,6 +9,8 @@ vi.mock("../../../../src/utils/notifications", async (importOriginal) => ({
   managerOf: vi.fn(async () => null),
   hrRecipients: vi.fn(async () => []),
   submissionRecipients: vi.fn(async () => []),
+  reviewerNotificationRecipients: vi.fn(async () => ["mgr"]),
+  publishNotificationRefresh: vi.fn(async () => undefined),
 }));
 
 const { prisma, reset } = createPrismaMock();
@@ -44,6 +47,7 @@ const validInput = (over: Record<string, unknown> = {}) => ({
 const shift = { id: "sh1", fullDayMinutes: 480, halfDayMinutes: 240 };
 
 beforeEach(() => {
+  vi.clearAllMocks();
   vi.useFakeTimers();
   vi.setSystemTime(new Date(NOW));
   reset();
@@ -321,6 +325,9 @@ describe("requestRegularization", () => {
       reason: "Forgot to clock in",
     });
     expect(result.id).toBe("new");
+    expect(vi.mocked(notify).mock.calls[0][1]).toEqual(expect.objectContaining({
+      recipientIds: ["mgr"], type: "REGULARIZATION_REQUESTED", link: "/attendance/regularizations",
+    }));
   });
 
   it("trims the reason", async () => {
@@ -391,6 +398,9 @@ describe("cancelRegularization", () => {
       entityId: "r1",
     });
     expect(result.status).toBe("CANCELLED");
+    expect(vi.mocked(notify).mock.calls[0][1]).toEqual(expect.objectContaining({
+      type: "REGULARIZATION_CANCELLED", link: "/attendance/regularizations?status=CANCELLED",
+    }));
   });
 });
 
@@ -486,6 +496,9 @@ describe("reviewRegularization", () => {
       });
       expect(prisma.attendance.upsert).not.toHaveBeenCalled();
       expect(prisma.attendanceSession.createMany).not.toHaveBeenCalled();
+      expect(vi.mocked(notify).mock.calls[0][1]).toEqual(expect.objectContaining({
+        type: "REGULARIZATION_REJECTED", recipientIds: ["e1"], body: expect.stringContaining("Not valid"),
+      }));
       expect(prisma.auditLog.create.mock.calls[0][0].data).toMatchObject({
         actorId: "hr-user",
         action: "regularization.reject",
@@ -505,6 +518,8 @@ describe("reviewRegularization", () => {
         reviewNote: "okay",
       });
       expect(prisma.auditLog.create.mock.calls[0][0].data.action).toBe("regularization.approve");
+      expect(notify).not.toHaveBeenCalled();
+      expect(vi.mocked(publishNotificationRefresh).mock.calls[0][1]).toEqual(["e1"]);
     });
 
     it("stores a null reviewer for HR accounts without an employee profile", async () => {

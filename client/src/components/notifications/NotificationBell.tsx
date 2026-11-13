@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useMe } from "@/hooks/auth/useMe";
 import { HR_ROLES } from "@/lib/roles";
+import { notificationDestination } from "@/lib/notification-destination";
 import {
   useMarkAllNotificationsRead,
   useNotifications,
@@ -40,7 +41,7 @@ export function NotificationBell() {
       setOpen(false);
       return;
     }
-    router.push(notification.link);
+    router.push(notificationDestination(notification));
     setOpen(false);
   }
 

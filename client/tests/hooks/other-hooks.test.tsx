@@ -202,8 +202,8 @@ describe("employee detail mutations", () => {
 
 describe("project mutations", () => {
   it.each([
-    ["create", () => useCreateProject(), { input: { code: "P", name: "Apollo" } }],
-    ["update", () => useUpdateProject(), { id: "p1", input: { code: "P", name: "Apollo" } }],
+    ["create", () => useCreateProject(), { input: { name: "Apollo" } }],
+    ["update", () => useUpdateProject(), { id: "p1", input: { name: "Apollo" } }],
     ["status", () => useSetProjectStatus(), { id: "p1", status: "CLOSED" }],
     ["member add", () => useSetProjectMember(), { projectId: "p1", employeeId: "e1", role: "MANAGER" }],
     ["member remove", () => useRemoveProjectMember(), { projectId: "p1", employeeId: "e1" }],

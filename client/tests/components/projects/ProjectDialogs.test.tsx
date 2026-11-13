@@ -43,7 +43,6 @@ describe("ProjectFormDialog", () => {
 
     await user.click(screen.getByRole("button", { name: "Create project" }));
 
-    expect(screen.getByText("Code must be 2 to 40 characters.")).toBeInTheDocument();
     expect(screen.getByText("Name must be 2 to 100 characters.")).toBeInTheDocument();
     expect(createProject).not.toHaveBeenCalled();
   });
@@ -51,7 +50,6 @@ describe("ProjectFormDialog", () => {
   it("rejects an end date before the start date", async () => {
     const user = userEvent.setup();
     render(<ProjectFormDialog open onOpenChange={vi.fn()} />);
-    await user.type(screen.getByLabelText("Code"), "APO");
     await user.type(screen.getByLabelText("Name"), "Apollo");
     await user.type(screen.getByLabelText("Starts on"), "2026-05-10");
     await user.type(screen.getByLabelText("Ends on"), "2026-05-01");
@@ -67,23 +65,25 @@ describe("ProjectFormDialog", () => {
     const onSaved = vi.fn();
     const onOpenChange = vi.fn();
     render(<ProjectFormDialog open onOpenChange={onOpenChange} onSaved={onSaved} />);
-    await user.type(screen.getByLabelText("Code"), " apo ");
     await user.type(screen.getByLabelText("Name"), "  Apollo ");
 
     await user.click(screen.getByRole("button", { name: "Create project" }));
 
     await waitFor(() => expect(onSaved).toHaveBeenCalledWith("p9"));
     expect(createProject).toHaveBeenCalledWith({
-      input: { code: "apo", name: "Apollo", clientName: undefined, startsOn: undefined, endsOn: undefined },
+      input: { name: "Apollo", clientName: undefined, startsOn: undefined, endsOn: undefined },
     });
     expect(toast.success).toHaveBeenCalledWith("Project created.");
     expect(onOpenChange).toHaveBeenCalledWith(false);
+    expect(screen.queryByLabelText("Code")).not.toBeInTheDocument();
+    expect(screen.getByText("A project code will be generated automatically when you create the project.")).toBeInTheDocument();
   });
 
-  it("locks the code once the project has tasks", () => {
+  it("shows the generated code as read-only when editing", () => {
     const withTask = { ...project, tasks: [{ id: "t1", code: "APO-1", name: "Dev", kind: "BILLABLE" as const, isActive: true }] };
     render(<ProjectFormDialog open onOpenChange={vi.fn()} project={withTask} />);
-    expect(screen.getByLabelText("Code")).toBeDisabled();
+    expect(screen.getByLabelText("Project code")).toHaveValue("APO");
+    expect(screen.getByLabelText("Project code")).toHaveAttribute("readonly");
   });
 
   it("updates an existing project and toasts server errors", async () => {

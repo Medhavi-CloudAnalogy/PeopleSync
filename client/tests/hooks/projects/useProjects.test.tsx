@@ -67,8 +67,8 @@ describe("project queries", () => {
 
 describe("project mutations", () => {
   const cases = [
-    ["useCreateProject", useCreateProject, { input: { code: "APO", name: "Apollo" } }, "createProject"],
-    ["useUpdateProject", useUpdateProject, { id: "p1", input: { code: "APO", name: "Apollo 2" } }, "updateProject"],
+    ["useCreateProject", useCreateProject, { input: { name: "Apollo" } }, "createProject"],
+    ["useUpdateProject", useUpdateProject, { id: "p1", input: { name: "Apollo 2" } }, "updateProject"],
     ["useSetProjectStatus", useSetProjectStatus, { id: "p1", status: "CLOSED" }, "setProjectStatus"],
     ["useSetProjectMember", useSetProjectMember, { projectId: "p1", employeeId: "e1", role: "MANAGER" }, "setProjectMember"],
     ["useRemoveProjectMember", useRemoveProjectMember, { projectId: "p1", employeeId: "e1" }, "removeProjectMember"],

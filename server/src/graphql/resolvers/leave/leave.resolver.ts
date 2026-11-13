@@ -6,7 +6,7 @@ import { requireAuth } from "../../../utils/guards";
 import { ensureLeaveBalances, ensureYearIfEmpty } from "../../../utils/leaveBalances";
 import { parseInput, pageInput } from "../../../utils/validation";
 import { writeAudit } from "../../../utils/audit";
-import { hrRecipients, managerOf, notify } from "../../../utils/notifications";
+import { notify, publishNotificationRefresh, reviewerNotificationRecipients } from "../../../utils/notifications";
 import { companyDate } from "../../../utils/attendance";
 import {
   accruedSoFar,
@@ -645,9 +645,8 @@ export const leaveResolvers = {
           entityId: created.id,
           changes: { leaveTypeId: type.id, from: input.fromDate, to: input.toDate, days },
         });
-        const managerId = await managerOf(tx, employeeId);
         await notify(tx, {
-          recipientIds: managerId ? [managerId] : await hrRecipients(tx),
+          recipientIds: await reviewerNotificationRecipients(tx, employeeId),
           actorEmployeeId: employeeId,
           type: "LEAVE_REQUESTED",
           title: "Leave request submitted",
@@ -710,9 +709,8 @@ export const leaveResolvers = {
           entityId: id,
           changes: { previousStatus: req.status },
         });
-        const managerId = await managerOf(tx, employeeId);
         await notify(tx, {
-          recipientIds: managerId ? [managerId] : await hrRecipients(tx),
+          recipientIds: await reviewerNotificationRecipients(tx, employeeId),
           actorEmployeeId: employeeId,
           type: "LEAVE_CANCELLED",
           title: "Leave request cancelled",
@@ -795,12 +793,13 @@ export const leaveResolvers = {
           entityId: id,
           changes: { previousStatus: req.status, note: note ?? null },
         });
-        await notify(tx, {
+        if (shouldApprove) await publishNotificationRefresh(tx, [req.employeeId]);
+        else await notify(tx, {
           recipientIds: [req.employeeId],
           actorEmployeeId: reviewerId,
-          type: shouldApprove ? "LEAVE_APPROVED" : "LEAVE_REJECTED",
-          title: shouldApprove ? "Leave request approved" : "Leave request rejected",
-          body: `Your leave request for ${req.fromDate.toISOString().slice(0, 10)} to ${req.toDate.toISOString().slice(0, 10)} was ${shouldApprove ? "approved" : "rejected"}.`,
+          type: "LEAVE_REJECTED",
+          title: "Leave request rejected",
+          body: `Your leave request for ${req.fromDate.toISOString().slice(0, 10)} to ${req.toDate.toISOString().slice(0, 10)} was rejected.${note ? ` Note: ${note}` : ""}`,
           entity: "LeaveRequest",
           entityId: id,
           link: "/me/leave",

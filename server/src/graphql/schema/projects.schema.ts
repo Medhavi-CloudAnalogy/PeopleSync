@@ -41,7 +41,6 @@ export const projectTypeDefs = `#graphql
   }
 
   input ProjectInput {
-    code: String!
     name: String!
     clientName: String
     startsOn: String

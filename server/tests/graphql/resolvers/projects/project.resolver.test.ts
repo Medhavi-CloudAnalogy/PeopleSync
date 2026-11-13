@@ -2,6 +2,14 @@ import type { GraphQLError } from "graphql";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { GraphQLContext } from "../../../../src/graphql/context";
 import { projectResolvers } from "../../../../src/graphql/resolvers/projects/project.resolver";
+import { notify } from "../../../../src/utils/notifications";
+
+const settings = vi.hoisted(() => ({ projectMembershipNotifications: false }));
+vi.mock("../../../../src/config", () => ({ default: settings }));
+vi.mock("../../../../src/utils/notifications", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../../../src/utils/notifications")>()),
+  notify: vi.fn(async () => 0),
+}));
 
 const tx = {
   project: { create: vi.fn(), update: vi.fn(), updateMany: vi.fn(), findUnique: vi.fn(), findUniqueOrThrow: vi.fn(), findMany: vi.fn(), count: vi.fn() },
@@ -10,6 +18,7 @@ const tx = {
   timesheetEntry: { count: vi.fn() },
   employee: { findUnique: vi.fn() },
   auditLog: { create: vi.fn() },
+  $queryRaw: vi.fn(),
 };
 const prisma = {
   ...tx,
@@ -49,53 +58,72 @@ const uniqueError = () => Object.assign(new Error("unique"), { code: "P2002" });
 const auditActions = () => tx.auditLog.create.mock.calls.map((c) => (c[0] as { data: { action: string } }).data.action);
 
 beforeEach(() => {
-  for (const group of Object.values(tx)) for (const fn of Object.values(group)) (fn as ReturnType<typeof vi.fn>).mockReset();
+  settings.projectMembershipNotifications = false;
+  vi.clearAllMocks();
+  for (const [name, group] of Object.entries(tx)) {
+    if (name === "$queryRaw") (group as ReturnType<typeof vi.fn>).mockReset().mockResolvedValue([]);
+    else for (const fn of Object.values(group)) (fn as ReturnType<typeof vi.fn>).mockReset();
+  }
   prisma.$transaction.mockClear();
   tx.project.findUniqueOrThrow.mockResolvedValue(row());
-  tx.project.findUnique.mockResolvedValue({ id: "p1", code: "APO", _count: { tasks: 0 } });
+  tx.project.findUnique.mockResolvedValue({ id: "p1", name: "Apollo", code: "APO", _count: { tasks: 0 } });
+  tx.project.findMany.mockResolvedValue([]);
   tx.project.update.mockResolvedValue({ id: "p1" });
   tx.employee.findUnique.mockResolvedValue({ status: "ACTIVE" });
   tx.projectTask.findUnique.mockResolvedValue({ projectId: "p1", kind: "BILLABLE" });
   tx.timesheetEntry.count.mockResolvedValue(0);
+  tx.projectMember.upsert.mockResolvedValue({ role: "MEMBER" });
+  tx.projectMember.deleteMany.mockResolvedValue({ count: 1 });
 });
 
 describe("createProject", () => {
   const create = (input: Record<string, unknown>, ctx = ctxFor("HR")) => mutation("createProject", { input }, ctx);
 
   it("requires authentication", async () => {
-    expect((await failure(create({ code: "APO", name: "Apollo" }, ctxFor(null)))).extensions.code).toBe("UNAUTHENTICATED");
+    expect((await failure(create({ name: "Apollo" }, ctxFor(null)))).extensions.code).toBe("UNAUTHENTICATED");
   });
 
   it.each(["MANAGER", "EMPLOYEE"])("is forbidden for %s", async (role) => {
-    expect((await failure(create({ code: "APO", name: "Apollo" }, ctxFor(role)))).extensions.code).toBe("FORBIDDEN");
+    expect((await failure(create({ name: "Apollo" }, ctxFor(role)))).extensions.code).toBe("FORBIDDEN");
     expect(tx.project.create).not.toHaveBeenCalled();
   });
 
   it.each([
-    ["a one-character code", { code: "A", name: "Apollo" }],
-    ["a one-character name", { code: "APO", name: "A" }],
-    ["a name over 100 characters", { code: "APO", name: "x".repeat(101) }],
-    ["a malformed date", { code: "APO", name: "Apollo", startsOn: "01/02/2026" }],
-    ["an end date before the start date", { code: "APO", name: "Apollo", startsOn: "2026-05-10", endsOn: "2026-05-01" }],
+    ["a one-character name", { name: "A" }],
+    ["a name over 100 characters", { name: "x".repeat(101) }],
+    ["a malformed date", { name: "Apollo", startsOn: "01/02/2026" }],
+    ["an end date before the start date", { name: "Apollo", startsOn: "2026-05-10", endsOn: "2026-05-01" }],
   ])("rejects %s", async (_label, input) => {
     expect((await failure(create(input))).extensions.code).toBe("BAD_USER_INPUT");
     expect(tx.project.create).not.toHaveBeenCalled();
   });
 
-  it("stores an upper-cased code with the creator and writes an audit row", async () => {
+  it("allocates and stores a code under the database lock", async () => {
+    tx.project.findMany.mockResolvedValue([{ code: "CA-IN-0001-PC01", clientName: "Internal Projects" }]);
     tx.project.create.mockResolvedValue({ id: "p1" });
-    const result = (await create({ code: " apo ", name: " Apollo ", startsOn: "2026-01-01" })) as Record<string, unknown>;
+    const result = (await create({ name: " Apollo ", clientName: "Internal Projects", startsOn: "2026-01-01" })) as Record<string, unknown>;
 
     const data = tx.project.create.mock.calls[0][0].data;
-    expect(data).toMatchObject({ code: "APO", name: "Apollo", createdById: "u1", updatedById: "u1" });
+    expect(data).toMatchObject({ code: "CA-IN-0001-PC02", name: "Apollo", createdById: "u1", updatedById: "u1" });
     expect(data.startsOn).toEqual(new Date("2026-01-01T00:00:00.000Z"));
+    expect(prisma.$queryRaw).toHaveBeenCalledOnce();
+    expect(prisma.$queryRaw.mock.calls[0][0].join("")).toBe("SELECT pg_advisory_xact_lock(1346454343)::text");
     expect(auditActions()).toHaveLength(1);
     expect(result).toMatchObject({ createdBy: "hr@x.io", createdAt: "2026-03-01T00:00:00.000Z" });
   });
 
+  it("derives a new client code and increments the client number after existing projects", async () => {
+    tx.project.findMany.mockResolvedValue([{ code: "CA-CI-0239-PC01", clientName: "Arkham Solutions" }]);
+    tx.project.create.mockResolvedValue({ id: "p1" });
+
+    await create({ name: "Apollo", clientName: "Acme Consulting" });
+
+    expect(tx.project.create.mock.calls[0][0].data.code).toBe("CA-AC-0240-PC01");
+  });
+
   it("explains a duplicate code", async () => {
     tx.project.create.mockRejectedValue(uniqueError());
-    expect((await failure(create({ code: "APO", name: "Apollo" }))).extensions.code).toBe("BAD_USER_INPUT");
+    expect((await failure(create({ name: "Apollo" }))).extensions.code).toBe("BAD_USER_INPUT");
   });
 });
 
@@ -103,23 +131,24 @@ describe("updateProject", () => {
   const update = (input: Record<string, unknown>, ctx = ctxFor("ADMIN")) => mutation("updateProject", { id: "p1", input }, ctx);
 
   it("is forbidden for non-admin roles", async () => {
-    expect((await failure(update({ code: "APO", name: "Apollo 2" }, ctxFor("MANAGER")))).extensions.code).toBe("FORBIDDEN");
+    expect((await failure(update({ name: "Apollo 2" }, ctxFor("MANAGER")))).extensions.code).toBe("FORBIDDEN");
   });
 
   it("reports a missing project", async () => {
     tx.project.findUnique.mockResolvedValue(null);
-    expect((await failure(update({ code: "APO", name: "Apollo" }))).extensions.code).toBe("NOT_FOUND");
+    expect((await failure(update({ name: "Apollo" }))).extensions.code).toBe("NOT_FOUND");
   });
 
-  it("refuses to change the code once the project has tasks", async () => {
-    tx.project.findUnique.mockResolvedValue({ code: "APO", _count: { tasks: 2 } });
-    expect((await failure(update({ code: "NEW", name: "Apollo" }))).extensions.code).toBe("BAD_USER_INPUT");
-    expect(tx.project.update).not.toHaveBeenCalled();
+  it("does not allow updates to replace the generated code", async () => {
+    await update({ name: "Apollo 2" });
+    const data = tx.project.update.mock.calls[0][0].data;
+    expect(data).toMatchObject({ name: "Apollo 2", updatedById: "u1" });
+    expect(data).not.toHaveProperty("code");
   });
 
   it("allows other edits when tasks exist and records who updated", async () => {
     tx.project.findUnique.mockResolvedValue({ code: "APO", _count: { tasks: 2 } });
-    await update({ code: "apo", name: "Apollo 2" });
+    await update({ name: "Apollo 2" });
 
     const data = tx.project.update.mock.calls[0][0].data;
     expect(data).toMatchObject({ name: "Apollo 2", updatedById: "u1" });
@@ -193,6 +222,39 @@ describe("member allocation", () => {
     expect(tx.projectMember.upsert.mock.calls[0][0]).toMatchObject({ create: { projectId: "p1", employeeId: "e2", role: "MEMBER" } });
     expect(tx.project.update.mock.calls[0][0].data).toEqual({ updatedById: "u1" });
     expect(auditActions()).toHaveLength(1);
+    expect(notify).not.toHaveBeenCalled();
+  });
+
+  it("notifies an assigned employee when enabled", async () => {
+    settings.projectMembershipNotifications = true;
+    tx.projectMember.findUnique.mockResolvedValue(null);
+    await set({}, ctxFor("HR"));
+    expect(notify).toHaveBeenCalledWith(tx, expect.objectContaining({
+      type: "PROJECT_ASSIGNED", recipientIds: ["e2"], actorEmployeeId: "e1",
+      body: expect.stringContaining("Apollo"), link: "/me/timesheet/projects-allocated",
+    }));
+  });
+
+  it("notifies role changes but not unchanged roles", async () => {
+    settings.projectMembershipNotifications = true;
+    tx.projectMember.findUnique.mockResolvedValue({ role: "MEMBER" });
+    tx.projectMember.upsert.mockResolvedValue({ role: "MANAGER" });
+    await set({ role: "MANAGER" }, ctxFor("HR"));
+    expect(notify).toHaveBeenCalledWith(tx, expect.objectContaining({ type: "PROJECT_ROLE_CHANGED", body: expect.stringContaining("manager") }));
+    vi.mocked(notify).mockClear();
+    tx.projectMember.findUnique.mockResolvedValue({ role: "MANAGER" });
+    await set({ role: "MANAGER" }, ctxFor("HR"));
+    expect(notify).not.toHaveBeenCalled();
+  });
+
+  it("notifies only an actual removal", async () => {
+    settings.projectMembershipNotifications = true;
+    await mutation("removeProjectMember", { projectId: "p1", employeeId: "e2" }, ctxFor("ADMIN"));
+    expect(notify).toHaveBeenCalledWith(tx, expect.objectContaining({ type: "PROJECT_REMOVED", recipientIds: ["e2"] }));
+    vi.mocked(notify).mockClear();
+    tx.projectMember.deleteMany.mockResolvedValue({ count: 0 });
+    await mutation("removeProjectMember", { projectId: "p1", employeeId: "e2" }, ctxFor("ADMIN"));
+    expect(notify).not.toHaveBeenCalled();
   });
 
   it("lets a project manager change a role", async () => {

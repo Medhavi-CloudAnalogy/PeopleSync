@@ -2,6 +2,7 @@ import type { GraphQLError } from "graphql";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { GraphQLContext } from "../../../../src/graphql/context";
 import { timesheetResolvers } from "../../../../src/graphql/resolvers/timesheet/timesheet.resolver";
+import { managerOf, notify, publishNotificationRefresh } from "../../../../src/utils/notifications";
 
 vi.mock("../../../../src/utils/notifications", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../../../src/utils/notifications")>()),
@@ -9,6 +10,7 @@ vi.mock("../../../../src/utils/notifications", async (importOriginal) => ({
   managerOf: vi.fn(async () => null),
   hrRecipients: vi.fn(async () => []),
   submissionRecipients: vi.fn(async () => []),
+  publishNotificationRefresh: vi.fn(async () => undefined),
 }));
 
 // 2026-03-04 is a Wednesday; the week starts on Monday 2026-03-02.
@@ -18,6 +20,7 @@ const WEEK = "2026-03-02";
 const tx = {
   company: { findFirst: vi.fn() },
   projectTask: { findMany: vi.fn() },
+  projectMember: { findMany: vi.fn() },
   timesheetEntry: {
     findMany: vi.fn(),
     create: vi.fn(),
@@ -28,7 +31,7 @@ const tx = {
   },
   timesheetEvent: { create: vi.fn(), createMany: vi.fn() },
   auditLog: { create: vi.fn() },
-  employee: { findUniqueOrThrow: vi.fn(), count: vi.fn() },
+  employee: { findUniqueOrThrow: vi.fn(), findMany: vi.fn(), count: vi.fn() },
   leaveRequest: { findMany: vi.fn() },
   shift: { findUnique: vi.fn(), findFirst: vi.fn() },
 };
@@ -84,16 +87,19 @@ const input = (over: Record<string, unknown> = {}) => ({
 });
 
 beforeEach(() => {
+  vi.clearAllMocks();
   vi.useFakeTimers();
   vi.setSystemTime(NOW);
   for (const group of Object.values(tx)) for (const fn of Object.values(group)) (fn as ReturnType<typeof vi.fn>).mockReset();
   prisma.$transaction.mockClear();
   tx.company.findFirst.mockResolvedValue({ timezone: "UTC" });
   tx.projectTask.findMany.mockResolvedValue([task()]);
+  tx.projectMember.findMany.mockResolvedValue([]);
   tx.timesheetEntry.findMany.mockResolvedValue([]);
   tx.timesheetEntry.groupBy.mockResolvedValue([]);
   tx.timesheetEntry.updateMany.mockResolvedValue({ count: 1 });
   tx.employee.findUniqueOrThrow.mockResolvedValue({ shiftId: null });
+  tx.employee.findMany.mockResolvedValue([]);
   tx.leaveRequest.findMany.mockResolvedValue([]);
   tx.shift.findUnique.mockResolvedValue(null);
   tx.shift.findFirst.mockResolvedValue({ fullDayMinutes: 480 });
@@ -265,6 +271,24 @@ describe("submitTimesheet", () => {
       ],
     });
   });
+
+  it("notifies only the direct manager and eligible project managers, excluding descendants", async () => {
+    vi.mocked(managerOf).mockResolvedValue("manager");
+    tx.employee.findMany.mockResolvedValue([
+      { id: "e1", managerId: "manager" },
+      { id: "report", managerId: "e1" },
+      { id: "manager", managerId: null },
+    ]);
+    tx.projectMember.findMany.mockResolvedValue([{ employeeId: "pm" }, { employeeId: "manager" }, { employeeId: "report" }, { employeeId: "e1" }]);
+    tx.timesheetEntry.findMany.mockResolvedValueOnce([{ id: "a", taskId: "t1" }]);
+    await submit();
+    expect(tx.projectMember.findMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: expect.objectContaining({ project: { tasks: { some: { id: { in: ["t1"] }, kind: { not: "LEARNING" } } } } }),
+    }));
+    expect(notify).toHaveBeenCalledWith(tx, expect.objectContaining({
+      recipientIds: ["manager", "pm"], type: "TIMESHEET_SUBMITTED", link: "/timesheets/queue",
+    }));
+  });
 });
 
 describe("reviewTimesheet", () => {
@@ -304,6 +328,17 @@ describe("reviewTimesheet", () => {
     expect(JSON.stringify(where)).toContain('"employeeId":{"not":"e1"}');
   });
 
+  it("excludes reporting ancestors from project-based approval", async () => {
+    tx.employee.findMany.mockResolvedValue([
+      { id: "e1", managerId: "boss" },
+      { id: "boss", managerId: null },
+    ]);
+    tx.timesheetEntry.findMany.mockResolvedValue([]);
+    await failure(review({ employeeId: "boss" }));
+    expect(JSON.stringify(tx.timesheetEntry.findMany.mock.calls[0][0].where)).toContain('"employeeId":{"notIn":["boss"]}');
+    expect(tx.timesheetEntry.updateMany).not.toHaveBeenCalled();
+  });
+
   it("approves submitted entries and records the reviewer", async () => {
     tx.timesheetEntry.findMany.mockResolvedValue([{ id: "a" }, { id: "b" }]);
     tx.timesheetEntry.updateMany.mockResolvedValue({ count: 2 });
@@ -315,6 +350,8 @@ describe("reviewTimesheet", () => {
     expect(tx.timesheetEvent.create).toHaveBeenCalledWith({
       data: expect.objectContaining({ action: "APPROVED", days: 2, actorId: "e1", employeeId: "e2" }),
     });
+    expect(notify).not.toHaveBeenCalled();
+    expect(publishNotificationRefresh).toHaveBeenCalledWith(tx, ["e2"]);
   });
 
   it("rejects with the trimmed note", async () => {
@@ -324,6 +361,9 @@ describe("reviewTimesheet", () => {
       where: expect.anything(),
       data: expect.objectContaining({ status: "REJECTED", reviewNote: "Needs detail" }),
     });
+    expect(notify).toHaveBeenCalledWith(tx, expect.objectContaining({
+      recipientIds: ["e2"], type: "TIMESHEET_REJECTED", body: expect.stringContaining("Needs detail"),
+    }));
   });
 
   it("fails when another reviewer got there first", async () => {

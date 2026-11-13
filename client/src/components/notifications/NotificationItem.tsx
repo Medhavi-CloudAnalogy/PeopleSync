@@ -10,10 +10,12 @@ import {
   CircleX,
   ClipboardCheck,
   Clock3,
+  FolderKanban,
   Ticket,
 } from "lucide-react";
 import type { AppNotification, NotificationType } from "@/hooks/useNotifications";
 import { useMarkNotificationRead } from "@/hooks/useNotifications";
+import { notificationDestination } from "@/lib/notification-destination";
 
 const typeIcons: Record<NotificationType, typeof Bell> = {
   LEAVE_REQUESTED: CalendarDays,
@@ -27,6 +29,9 @@ const typeIcons: Record<NotificationType, typeof Bell> = {
   TIMESHEET_SUBMITTED: ClipboardCheck,
   TIMESHEET_APPROVED: CheckCheck,
   TIMESHEET_REJECTED: CircleX,
+  PROJECT_ASSIGNED: FolderKanban,
+  PROJECT_ROLE_CHANGED: FolderKanban,
+  PROJECT_REMOVED: FolderKanban,
   TICKET_RAISED: Ticket,
 };
 
@@ -70,7 +75,7 @@ export function NotificationItem({
     try {
       if (isUnread) await markRead.mutateAsync(notification.id);
       if (onOpen) onOpen(notification);
-      else router.push(notification.link);
+      else router.push(notificationDestination(notification));
     } catch {
       setActionError("This notification could not be marked as read. Please try again.");
     }
@@ -79,7 +84,7 @@ export function NotificationItem({
   return (
     <div>
       <a
-        href={notification.link}
+        href={notificationDestination(notification)}
         onClick={(event) => void handleOpen(event)}
         aria-label={`${notification.title}${isUnread ? ", unread" : ""}`}
         className={`flex w-full items-start gap-3 px-4 py-3 text-left transition-colors hover:bg-muted/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring ${

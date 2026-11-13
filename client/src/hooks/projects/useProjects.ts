@@ -60,7 +60,7 @@ const useProjectMutation = <V extends Record<string, unknown>>(query: string) =>
   });
 };
 
-type ProjectInput = { code: string; name: string; clientName?: string; startsOn?: string; endsOn?: string };
+type ProjectInput = { name: string; clientName?: string; startsOn?: string; endsOn?: string };
 
 export const useCreateProject = () =>
   useProjectMutation<{ input: ProjectInput }>(`mutation($input: ProjectInput!) { createProject(input: $input) { id } }`);
