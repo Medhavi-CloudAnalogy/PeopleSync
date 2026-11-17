@@ -6,6 +6,7 @@ import { locationResolvers } from "./org/location.resolver";
 import { teamResolvers } from "./org/team.resolver";
 import { auditResolvers } from "./system/audit.resolver";
 import { employeeResolvers } from "./employee/employee.resolver";
+import { directoryResolvers } from "./directory/directory.resolver";
 import { emergencyContactResolvers } from "./employee/emergency-contact.resolver";
 import { bankAccountResolvers } from "./employee/bank-account.resolver";
 import { dashboardResolvers } from "./system/dashboard.resolver";
@@ -32,6 +33,7 @@ export const resolvers = {
     ...teamResolvers.Query,
     ...auditResolvers.Query,
     ...employeeResolvers.Query,
+    ...directoryResolvers.Query,
     ...dashboardResolvers.Query,
     ...attendanceResolvers.Query,
     ...shiftResolvers.Query,

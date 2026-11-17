@@ -1,0 +1,206 @@
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { graphql } from "@/gql";
+import type {
+  DirectoryEmployeeFieldsFragment,
+  DirectoryListQuery,
+  DirectoryListQueryVariables,
+  DirectoryOrgChildrenQuery,
+  DirectoryOrgRootsQuery,
+  DirectoryPersonFieldsFragment,
+  EmploymentStatus,
+  EmploymentType,
+} from "@/gql/graphql";
+import { gqlRequest } from "@/lib/graphql-client";
+
+export type DirectoryEmploymentType = EmploymentType;
+export type DirectoryEmploymentStatus = EmploymentStatus;
+export type DirectoryPerson = DirectoryPersonFieldsFragment;
+export type DirectoryEmployee = DirectoryEmployeeFieldsFragment;
+export type DirectoryPage = DirectoryListQuery["employeeDirectory"];
+export type DirectoryFilters = DirectoryListQueryVariables;
+export type OrgNode = DirectoryOrgChildrenQuery["orgTree"][number]["children"][number];
+export type OrgNodeWithChildren = DirectoryOrgRootsQuery["orgTree"][number];
+
+graphql(`
+  fragment DirectoryPersonFields on DirectoryPerson {
+    id
+    employeeCode
+    firstName
+    lastName
+    fullName
+    designation
+  }
+`);
+
+graphql(`
+  fragment DirectoryEmployeeFields on DirectoryEmployee {
+    id
+    employeeCode
+    firstName
+    lastName
+    fullName
+    workEmail
+    phone
+    designation
+    department
+    team
+    location
+    employmentType
+    status
+    joinedAt
+    reportsCount
+    manager { ...DirectoryPersonFields }
+  }
+`);
+
+const DIRECTORY_LIST = graphql(`
+  query DirectoryList(
+    $page: Int
+    $pageSize: Int
+    $search: String
+    $departmentId: ID
+    $designationId: ID
+    $locationId: ID
+    $teamId: ID
+    $managerId: ID
+    $status: EmploymentStatus
+    $employmentType: EmploymentType
+    $sortBy: DirectorySortField
+    $sortDir: DirectorySortDirection
+  ) {
+    employeeDirectory(
+      page: $page
+      pageSize: $pageSize
+      search: $search
+      departmentId: $departmentId
+      designationId: $designationId
+      locationId: $locationId
+      teamId: $teamId
+      managerId: $managerId
+      status: $status
+      employmentType: $employmentType
+      sortBy: $sortBy
+      sortDir: $sortDir
+    ) {
+      total
+      page
+      pageSize
+      items { ...DirectoryEmployeeFields }
+    }
+  }
+`);
+
+const DIRECTORY_CARD = graphql(`
+  query DirectoryCard($employeeId: ID!) {
+    employeeCard(employeeId: $employeeId) { ...DirectoryEmployeeFields }
+  }
+`);
+
+const DIRECTORY_MY_MANAGER = graphql(`
+  query DirectoryMyManager {
+    myManager { ...DirectoryEmployeeFields }
+  }
+`);
+
+const DIRECTORY_REPORTING_CHAIN = graphql(`
+  query DirectoryReportingChain($employeeId: ID) {
+    reportingChain(employeeId: $employeeId) { ...DirectoryEmployeeFields }
+  }
+`);
+
+const DIRECTORY_DIRECT_REPORTS = graphql(`
+  query DirectoryDirectReports($employeeId: ID, $page: Int, $pageSize: Int, $search: String) {
+    directReports(employeeId: $employeeId, page: $page, pageSize: $pageSize, search: $search) {
+      total
+      page
+      pageSize
+      items { ...DirectoryEmployeeFields }
+    }
+  }
+`);
+
+const DIRECTORY_ORG_ROOTS = graphql(`
+  query DirectoryOrgRoots {
+    orgTree(depth: 1) {
+      reportsCount
+      employee { ...DirectoryEmployeeFields }
+      children {
+        reportsCount
+        employee { ...DirectoryEmployeeFields }
+      }
+    }
+  }
+`);
+
+const DIRECTORY_ORG_CHILDREN = graphql(`
+  query DirectoryOrgChildren($rootId: ID) {
+    orgTree(rootId: $rootId, depth: 1) {
+      children {
+        reportsCount
+        employee { ...DirectoryEmployeeFields }
+      }
+    }
+  }
+`);
+
+export const useEmployeeDirectory = (filters: DirectoryFilters = {}) =>
+  useQuery({
+    queryKey: ["directory", "list", filters],
+    placeholderData: keepPreviousData,
+    queryFn: () => gqlRequest(DIRECTORY_LIST, filters),
+    select: (d) => d.employeeDirectory,
+  });
+
+export const useEmployeeCard = (employeeId?: string) =>
+  useQuery({
+    queryKey: ["directory", "card", employeeId],
+    enabled: !!employeeId,
+    queryFn: () => {
+      if (!employeeId) throw new Error("employeeId is required");
+      return gqlRequest(DIRECTORY_CARD, { employeeId });
+    },
+    select: (d) => d.employeeCard,
+  });
+
+export const useMyManager = () =>
+  useQuery({
+    queryKey: ["directory", "myManager"],
+    queryFn: () => gqlRequest(DIRECTORY_MY_MANAGER),
+    select: (d) => d.myManager,
+    staleTime: 5 * 60_000, // a reporting line rarely changes
+  });
+
+// manager first, then upward; omit employeeId for the signed-in user
+export const useReportingChain = (employeeId?: string) =>
+  useQuery({
+    queryKey: ["directory", "chain", employeeId ?? "me"],
+    queryFn: () => gqlRequest(DIRECTORY_REPORTING_CHAIN, { employeeId }),
+    select: (d) => d.reportingChain,
+  });
+
+export const useDirectReports = (
+  v: { employeeId?: string; page?: number; pageSize?: number; search?: string } = {},
+) =>
+  useQuery({
+    queryKey: ["directory", "reports", v],
+    placeholderData: keepPreviousData,
+    queryFn: () => gqlRequest(DIRECTORY_DIRECT_REPORTS, v),
+    select: (d) => d.directReports,
+  });
+
+// top of the organisation plus its first level
+export const useOrgRoots = () =>
+  useQuery({
+    queryKey: ["directory", "tree", "roots"],
+    queryFn: () => gqlRequest(DIRECTORY_ORG_ROOTS),
+    select: (d) => d.orgTree,
+  });
+
+// children of one node, fetched when the user expands it
+export const useOrgChildren = (nodeId: string | undefined, enabled: boolean) =>
+  useQuery({
+    queryKey: ["directory", "tree", nodeId],
+    enabled: !!nodeId && enabled,
+    queryFn: () => gqlRequest(DIRECTORY_ORG_CHILDREN, { rootId: nodeId }),
+    select: (d) => d.orgTree[0]?.children ?? [],
+  });
