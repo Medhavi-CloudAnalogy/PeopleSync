@@ -7,7 +7,7 @@ import { ME_TABS } from "@/components/layout/nav-config";
 
 const ME_NAV_TABS = [
   ...ME_TABS.map((t) => ({ label: t.label.toUpperCase(), href: t.href })),
-  { label: "PERFORMANCE", href: "/me/performance/objectives" },
+  { label: "PERFORMANCE", href: "/me/performance" },
 ];
 
 export default function MeLayout({ children }: { children: React.ReactNode }) {
@@ -59,29 +59,15 @@ export default function MeLayout({ children }: { children: React.ReactNode }) {
           </nav>
         </div>
 
-        {(isLeave || isPerformance) && (
+        {isLeave && (
           <div className="border-t border-border bg-background px-4 sm:px-6 lg:px-8">
             <div className="flex h-10 items-center space-x-6">
-              {isLeave ? (
-                <button
-                  type="button"
-                  className="relative flex h-10 items-center border-b-2 border-primary text-xs font-medium text-foreground transition-colors sm:text-sm"
-                >
-                  Summary
-                </button>
-              ) : (
-                <Link
-                  href="/me/performance/objectives"
-                  className={cn(
-                    "relative flex h-10 items-center text-xs font-medium transition-colors sm:text-sm",
-                    pathname.startsWith("/me/performance/objectives")
-                      ? "border-b-2 border-primary text-foreground"
-                      : "text-muted-foreground hover:text-foreground"
-                  )}
-                >
-                  Objectives
-                </Link>
-              )}
+              <button
+                type="button"
+                className="relative flex h-10 items-center border-b-2 border-primary text-xs font-medium text-foreground transition-colors sm:text-sm"
+              >
+                Summary
+              </button>
             </div>
           </div>
         )}

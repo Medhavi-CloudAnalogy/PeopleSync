@@ -1,0 +1,186 @@
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { graphql } from "@/gql";
+import type { TypedDocumentString } from "@/gql/graphql";
+import { gqlRequest } from "@/lib/graphql-client";
+
+const MY_GOALS = graphql(`
+  query MyPerformanceGoals {
+    myGoals {
+      id
+      title
+      description
+      target
+      priority
+      startsAt
+      dueAt
+      status
+      progress
+      scope
+      employee { id employeeCode firstName lastName }
+      successMetric { progressType startValue endValue direction metricName autoUpdate dataSource }
+      keyResults { id name position }
+      history { id progress comment createdAt }
+    }
+  }
+`);
+
+const GOALS = graphql(`
+  query PerformanceGoals($employeeId: ID) {
+    goals(employeeId: $employeeId) {
+      id
+      title
+      description
+      target
+      priority
+      startsAt
+      dueAt
+      status
+      progress
+      scope
+      employee { id employeeCode firstName lastName }
+      successMetric { progressType startValue endValue direction metricName autoUpdate dataSource }
+      keyResults { id name position }
+      history { id progress comment createdAt }
+    }
+  }
+`);
+
+const GOAL = graphql(`
+  query PerformanceGoal($id: ID!) {
+    goal(id: $id) {
+      id
+      title
+      description
+      target
+      priority
+      startsAt
+      dueAt
+      status
+      progress
+      scope
+      employee { id employeeCode firstName lastName }
+      successMetric { progressType startValue endValue direction metricName autoUpdate dataSource }
+      keyResults { id name position }
+      history { id progress comment createdAt }
+    }
+  }
+`);
+
+const FEEDBACK = graphql(`
+  query PerformanceFeedback($id: ID!) {
+    feedback(id: $id) {
+      id
+      category
+      visibility
+      message
+      createdAt
+      sender { id firstName lastName }
+      recipient { id firstName lastName }
+    }
+  }
+`);
+
+const FEEDBACK_HISTORY = graphql(`
+  query PerformanceFeedbackHistory($employeeId: ID) {
+    feedbackHistory(employeeId: $employeeId) {
+      id
+      category
+      visibility
+      message
+      createdAt
+      sender { id firstName lastName }
+      recipient { id firstName lastName }
+    }
+  }
+`);
+
+const CREATE_GOAL = graphql(`
+  mutation CreatePerformanceGoal($input: PerformanceGoalInput!) {
+    createGoal(input: $input) { id }
+  }
+`);
+
+const UPDATE_GOAL = graphql(`
+  mutation UpdatePerformanceGoal($id: ID!, $input: PerformanceGoalUpdateInput!) {
+    updateGoal(id: $id, input: $input) { id }
+  }
+`);
+
+const DELETE_GOAL = graphql(`
+  mutation DeletePerformanceGoal($id: ID!) {
+    deleteGoal(id: $id)
+  }
+`);
+
+const UPDATE_GOAL_PROGRESS = graphql(`
+  mutation UpdatePerformanceGoalProgress($id: ID!, $progress: Int!, $comment: String) {
+    updateGoalProgress(id: $id, progress: $progress, comment: $comment) { id progress }
+  }
+`);
+
+const CREATE_FEEDBACK = graphql(`
+  mutation CreatePerformanceFeedback($input: PerformanceFeedbackInput!) {
+    createFeedback(input: $input) { id }
+  }
+`);
+
+type TypedDocument<TData, TVariables> = TypedDocumentString<TData, TVariables>;
+
+function usePerformanceMutation<TData, TVariables>(document: TypedDocument<TData, TVariables>) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (variables: TVariables) => gqlRequest(document, variables),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["performance"] }),
+  });
+}
+
+export const useMyGoals = () =>
+  useQuery({
+    queryKey: ["performance", "myGoals"],
+    queryFn: () => gqlRequest(MY_GOALS),
+    select: (data) => data.myGoals,
+  });
+
+export const useGoals = (employeeId?: string) =>
+  useQuery({
+    queryKey: ["performance", "goals", employeeId],
+    placeholderData: keepPreviousData,
+    queryFn: () => gqlRequest(GOALS, { employeeId }),
+    select: (data) => data.goals,
+  });
+
+export const useGoal = (id?: string) =>
+  useQuery({
+    queryKey: ["performance", "goal", id],
+    enabled: !!id,
+    queryFn: () => {
+      if (!id) throw new Error("A goal ID is required.");
+      return gqlRequest(GOAL, { id });
+    },
+    select: (data) => data.goal,
+  });
+
+export const usePerformanceFeedback = (id?: string) =>
+  useQuery({
+    queryKey: ["performance", "feedback", id],
+    enabled: !!id,
+    queryFn: () => {
+      if (!id) throw new Error("A feedback ID is required.");
+      return gqlRequest(FEEDBACK, { id });
+    },
+    select: (data) => data.feedback,
+  });
+
+export const usePerformanceFeedbackHistory = (employeeId?: string) =>
+  useQuery({
+    queryKey: ["performance", "feedbackHistory", employeeId ?? "me"],
+    placeholderData: keepPreviousData,
+    queryFn: () => gqlRequest(FEEDBACK_HISTORY, { employeeId }),
+    select: (data) => data.feedbackHistory,
+  });
+
+export const useCreateGoal = () => usePerformanceMutation(CREATE_GOAL);
+export const useUpdateGoal = () => usePerformanceMutation(UPDATE_GOAL);
+export const useDeleteGoal = () => usePerformanceMutation(DELETE_GOAL);
+export const useUpdateGoalProgress = () => usePerformanceMutation(UPDATE_GOAL_PROGRESS);
+export const useCreatePerformanceFeedback = () => usePerformanceMutation(CREATE_FEEDBACK);

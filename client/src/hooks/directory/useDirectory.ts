@@ -201,9 +201,11 @@ export const useReportingChain = (employeeId?: string) =>
 
 export const useDirectReports = (
   v: { employeeId?: string; page?: number; pageSize?: number; search?: string } = {},
+  enabled = true,
 ) =>
   useQuery({
     queryKey: ["directory", "reports", v],
+    enabled,
     placeholderData: keepPreviousData,
     queryFn: () => gqlRequest(DIRECTORY_DIRECT_REPORTS, v),
     select: (d) => d.directReports,
