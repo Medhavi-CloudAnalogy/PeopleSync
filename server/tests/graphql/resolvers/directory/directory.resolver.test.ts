@@ -76,7 +76,7 @@ describe("reportingChain", () => {
   });
 
   describe("employeeDirectory", () => {
-    it("shows stored phone numbers to all signed-in employees and applies organization filters", async () => {
+    it("hides phone numbers from unrelated employees and applies organization filters", async () => {
       prisma.employee.findMany.mockResolvedValue([employeeRow()]);
       prisma.employee.count.mockResolvedValue(1);
 
@@ -86,7 +86,7 @@ describe("reportingChain", () => {
         ctxFor(prisma, "EMPLOYEE", { viewerEmployeeId: "viewer-1" }),
       );
 
-      expect(result.items[0].phone).toBe("555-0100");
+      expect(result.items[0].phone).toBeNull();
       expect(prisma.employee.findMany.mock.calls[0][0].where).toMatchObject({
         AND: expect.arrayContaining([
           { businessUnitId: "unit-1" },
