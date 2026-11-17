@@ -15,6 +15,15 @@ import * as types from './graphql';
  * Learn more about it here: https://the-guild.dev/graphql/codegen/plugins/presets/preset-client#reducing-bundle-size
  */
 type Documents = {
+    "\n  fragment DirectoryPersonFields on DirectoryPerson {\n    id\n    employeeCode\n    firstName\n    lastName\n    fullName\n    designation\n  }\n": typeof types.DirectoryPersonFieldsFragmentDoc,
+    "\n  fragment DirectoryEmployeeFields on DirectoryEmployee {\n    id\n    employeeCode\n    firstName\n    lastName\n    fullName\n    workEmail\n    phone\n    designation\n    department\n    team\n    location\n    employmentType\n    status\n    joinedAt\n    reportsCount\n    manager { ...DirectoryPersonFields }\n  }\n": typeof types.DirectoryEmployeeFieldsFragmentDoc,
+    "\n  query DirectoryList(\n    $page: Int\n    $pageSize: Int\n    $search: String\n    $departmentId: ID\n    $designationId: ID\n    $locationId: ID\n    $teamId: ID\n    $managerId: ID\n    $status: EmploymentStatus\n    $employmentType: EmploymentType\n    $sortBy: DirectorySortField\n    $sortDir: DirectorySortDirection\n  ) {\n    employeeDirectory(\n      page: $page\n      pageSize: $pageSize\n      search: $search\n      departmentId: $departmentId\n      designationId: $designationId\n      locationId: $locationId\n      teamId: $teamId\n      managerId: $managerId\n      status: $status\n      employmentType: $employmentType\n      sortBy: $sortBy\n      sortDir: $sortDir\n    ) {\n      total\n      page\n      pageSize\n      items { ...DirectoryEmployeeFields }\n    }\n  }\n": typeof types.DirectoryListDocument,
+    "\n  query DirectoryCard($employeeId: ID!) {\n    employeeCard(employeeId: $employeeId) { ...DirectoryEmployeeFields }\n  }\n": typeof types.DirectoryCardDocument,
+    "\n  query DirectoryMyManager {\n    myManager { ...DirectoryEmployeeFields }\n  }\n": typeof types.DirectoryMyManagerDocument,
+    "\n  query DirectoryReportingChain($employeeId: ID) {\n    reportingChain(employeeId: $employeeId) { ...DirectoryEmployeeFields }\n  }\n": typeof types.DirectoryReportingChainDocument,
+    "\n  query DirectoryDirectReports($employeeId: ID, $page: Int, $pageSize: Int, $search: String) {\n    directReports(employeeId: $employeeId, page: $page, pageSize: $pageSize, search: $search) {\n      total\n      page\n      pageSize\n      items { ...DirectoryEmployeeFields }\n    }\n  }\n": typeof types.DirectoryDirectReportsDocument,
+    "\n  query DirectoryOrgRoots {\n    orgTree(depth: 1) {\n      reportsCount\n      employee { ...DirectoryEmployeeFields }\n      children {\n        reportsCount\n        employee { ...DirectoryEmployeeFields }\n      }\n    }\n  }\n": typeof types.DirectoryOrgRootsDocument,
+    "\n  query DirectoryOrgChildren($rootId: ID) {\n    orgTree(rootId: $rootId, depth: 1) {\n      children {\n        reportsCount\n        employee { ...DirectoryEmployeeFields }\n      }\n    }\n  }\n": typeof types.DirectoryOrgChildrenDocument,
     "\n  fragment TimesheetEntryFields on TimesheetEntry {\n    id date minutes comment status reviewNote reviewedAt reviewedBy { id firstName lastName }\n  }\n": typeof types.TimesheetEntryFieldsFragmentDoc,
     "\n  fragment TaskFields on TaskRef {\n    id code name kind project { id code name clientName }\n  }\n": typeof types.TaskFieldsFragmentDoc,
     "\n  fragment TimesheetFields on Timesheet {\n    weekStart weekEnd status\n    days { date isWeeklyOff minutes timeOffMinutes }\n    totals { expectedMinutes loggedMinutes billableMinutes nonBillableMinutes timeOffMinutes }\n    rows { canReview task { ...TaskFields } entries { ...TimesheetEntryFields } }\n  }\n": typeof types.TimesheetFieldsFragmentDoc,
@@ -33,6 +42,15 @@ type Documents = {
     "\n  query MyTimeSummary($from: String!, $to: String!) {\n    myTimeSummary(from: $from, to: $to) {\n      weeks { weekStart expectedMinutes billableMinutes nonBillableMinutes timeOffMinutes loggedMinutes }\n      totals { expectedMinutes loggedMinutes billableMinutes nonBillableMinutes timeOffMinutes }\n    }\n  }\n": typeof types.MyTimeSummaryDocument,
 };
 const documents: Documents = {
+    "\n  fragment DirectoryPersonFields on DirectoryPerson {\n    id\n    employeeCode\n    firstName\n    lastName\n    fullName\n    designation\n  }\n": types.DirectoryPersonFieldsFragmentDoc,
+    "\n  fragment DirectoryEmployeeFields on DirectoryEmployee {\n    id\n    employeeCode\n    firstName\n    lastName\n    fullName\n    workEmail\n    phone\n    designation\n    department\n    team\n    location\n    employmentType\n    status\n    joinedAt\n    reportsCount\n    manager { ...DirectoryPersonFields }\n  }\n": types.DirectoryEmployeeFieldsFragmentDoc,
+    "\n  query DirectoryList(\n    $page: Int\n    $pageSize: Int\n    $search: String\n    $departmentId: ID\n    $designationId: ID\n    $locationId: ID\n    $teamId: ID\n    $managerId: ID\n    $status: EmploymentStatus\n    $employmentType: EmploymentType\n    $sortBy: DirectorySortField\n    $sortDir: DirectorySortDirection\n  ) {\n    employeeDirectory(\n      page: $page\n      pageSize: $pageSize\n      search: $search\n      departmentId: $departmentId\n      designationId: $designationId\n      locationId: $locationId\n      teamId: $teamId\n      managerId: $managerId\n      status: $status\n      employmentType: $employmentType\n      sortBy: $sortBy\n      sortDir: $sortDir\n    ) {\n      total\n      page\n      pageSize\n      items { ...DirectoryEmployeeFields }\n    }\n  }\n": types.DirectoryListDocument,
+    "\n  query DirectoryCard($employeeId: ID!) {\n    employeeCard(employeeId: $employeeId) { ...DirectoryEmployeeFields }\n  }\n": types.DirectoryCardDocument,
+    "\n  query DirectoryMyManager {\n    myManager { ...DirectoryEmployeeFields }\n  }\n": types.DirectoryMyManagerDocument,
+    "\n  query DirectoryReportingChain($employeeId: ID) {\n    reportingChain(employeeId: $employeeId) { ...DirectoryEmployeeFields }\n  }\n": types.DirectoryReportingChainDocument,
+    "\n  query DirectoryDirectReports($employeeId: ID, $page: Int, $pageSize: Int, $search: String) {\n    directReports(employeeId: $employeeId, page: $page, pageSize: $pageSize, search: $search) {\n      total\n      page\n      pageSize\n      items { ...DirectoryEmployeeFields }\n    }\n  }\n": types.DirectoryDirectReportsDocument,
+    "\n  query DirectoryOrgRoots {\n    orgTree(depth: 1) {\n      reportsCount\n      employee { ...DirectoryEmployeeFields }\n      children {\n        reportsCount\n        employee { ...DirectoryEmployeeFields }\n      }\n    }\n  }\n": types.DirectoryOrgRootsDocument,
+    "\n  query DirectoryOrgChildren($rootId: ID) {\n    orgTree(rootId: $rootId, depth: 1) {\n      children {\n        reportsCount\n        employee { ...DirectoryEmployeeFields }\n      }\n    }\n  }\n": types.DirectoryOrgChildrenDocument,
     "\n  fragment TimesheetEntryFields on TimesheetEntry {\n    id date minutes comment status reviewNote reviewedAt reviewedBy { id firstName lastName }\n  }\n": types.TimesheetEntryFieldsFragmentDoc,
     "\n  fragment TaskFields on TaskRef {\n    id code name kind project { id code name clientName }\n  }\n": types.TaskFieldsFragmentDoc,
     "\n  fragment TimesheetFields on Timesheet {\n    weekStart weekEnd status\n    days { date isWeeklyOff minutes timeOffMinutes }\n    totals { expectedMinutes loggedMinutes billableMinutes nonBillableMinutes timeOffMinutes }\n    rows { canReview task { ...TaskFields } entries { ...TimesheetEntryFields } }\n  }\n": types.TimesheetFieldsFragmentDoc,
@@ -51,6 +69,42 @@ const documents: Documents = {
     "\n  query MyTimeSummary($from: String!, $to: String!) {\n    myTimeSummary(from: $from, to: $to) {\n      weeks { weekStart expectedMinutes billableMinutes nonBillableMinutes timeOffMinutes loggedMinutes }\n      totals { expectedMinutes loggedMinutes billableMinutes nonBillableMinutes timeOffMinutes }\n    }\n  }\n": types.MyTimeSummaryDocument,
 };
 
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  fragment DirectoryPersonFields on DirectoryPerson {\n    id\n    employeeCode\n    firstName\n    lastName\n    fullName\n    designation\n  }\n"): typeof import('./graphql').DirectoryPersonFieldsFragmentDoc;
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  fragment DirectoryEmployeeFields on DirectoryEmployee {\n    id\n    employeeCode\n    firstName\n    lastName\n    fullName\n    workEmail\n    phone\n    designation\n    department\n    team\n    location\n    employmentType\n    status\n    joinedAt\n    reportsCount\n    manager { ...DirectoryPersonFields }\n  }\n"): typeof import('./graphql').DirectoryEmployeeFieldsFragmentDoc;
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query DirectoryList(\n    $page: Int\n    $pageSize: Int\n    $search: String\n    $departmentId: ID\n    $designationId: ID\n    $locationId: ID\n    $teamId: ID\n    $managerId: ID\n    $status: EmploymentStatus\n    $employmentType: EmploymentType\n    $sortBy: DirectorySortField\n    $sortDir: DirectorySortDirection\n  ) {\n    employeeDirectory(\n      page: $page\n      pageSize: $pageSize\n      search: $search\n      departmentId: $departmentId\n      designationId: $designationId\n      locationId: $locationId\n      teamId: $teamId\n      managerId: $managerId\n      status: $status\n      employmentType: $employmentType\n      sortBy: $sortBy\n      sortDir: $sortDir\n    ) {\n      total\n      page\n      pageSize\n      items { ...DirectoryEmployeeFields }\n    }\n  }\n"): typeof import('./graphql').DirectoryListDocument;
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query DirectoryCard($employeeId: ID!) {\n    employeeCard(employeeId: $employeeId) { ...DirectoryEmployeeFields }\n  }\n"): typeof import('./graphql').DirectoryCardDocument;
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query DirectoryMyManager {\n    myManager { ...DirectoryEmployeeFields }\n  }\n"): typeof import('./graphql').DirectoryMyManagerDocument;
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query DirectoryReportingChain($employeeId: ID) {\n    reportingChain(employeeId: $employeeId) { ...DirectoryEmployeeFields }\n  }\n"): typeof import('./graphql').DirectoryReportingChainDocument;
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query DirectoryDirectReports($employeeId: ID, $page: Int, $pageSize: Int, $search: String) {\n    directReports(employeeId: $employeeId, page: $page, pageSize: $pageSize, search: $search) {\n      total\n      page\n      pageSize\n      items { ...DirectoryEmployeeFields }\n    }\n  }\n"): typeof import('./graphql').DirectoryDirectReportsDocument;
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query DirectoryOrgRoots {\n    orgTree(depth: 1) {\n      reportsCount\n      employee { ...DirectoryEmployeeFields }\n      children {\n        reportsCount\n        employee { ...DirectoryEmployeeFields }\n      }\n    }\n  }\n"): typeof import('./graphql').DirectoryOrgRootsDocument;
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query DirectoryOrgChildren($rootId: ID) {\n    orgTree(rootId: $rootId, depth: 1) {\n      children {\n        reportsCount\n        employee { ...DirectoryEmployeeFields }\n      }\n    }\n  }\n"): typeof import('./graphql').DirectoryOrgChildrenDocument;
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

@@ -3,7 +3,7 @@ import { renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/firebase", () => ({ auth: { currentUser: null } }));
+vi.mock("@/lib/firebase", () => ({ auth: { currentUser: null, authStateReady: async () => undefined } }));
 
 import {
   useCreateProject,
@@ -20,7 +20,7 @@ import {
 
 // The real gqlRequest runs here; only the network is stubbed.
 const fetchMock = vi.fn();
-const respond = (body: unknown) => fetchMock.mockResolvedValue({ json: async () => body });
+const respond = (body: unknown) => fetchMock.mockResolvedValue({ ok: true, status: 200, json: async () => body });
 const sentBody = () => JSON.parse(fetchMock.mock.calls[0][1].body as string) as { query: string; variables: unknown };
 
 function setup() {
