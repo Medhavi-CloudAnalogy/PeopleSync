@@ -121,6 +121,54 @@ enum LeaveAccrual {
   MONTHLY
 }
 
+enum PerformanceGoalStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum GoalPriority {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum GoalScope {
+  INDIVIDUAL
+  ORGANIZATION
+}
+
+enum GoalProgressType {
+  PERCENTAGE
+  NUMBER
+  CURRENCY
+}
+
+enum GoalProgressDirection {
+  INCREASE_FROM
+  DECREASE_FROM
+}
+
+enum GoalDataSource {
+  JIRA
+  SALESFORCE
+  GITHUB
+}
+
+enum FeedbackCategory {
+  STRENGTH
+  IMPROVEMENT
+  COLLABORATION
+  RECOGNITION
+}
+
+enum FeedbackVisibility {
+  PRIVATE
+  SHARED
+}
+
 model Company {
   id          String   @id @default(cuid())
   name        String
@@ -278,6 +326,10 @@ model Employee {
   timesheetEvents          TimesheetEvent[]        @relation("TimesheetEventOwner")
   timesheetActions         TimesheetEvent[]        @relation("TimesheetEventActor")
   notifications            Notification[]
+  performanceGoals         PerformanceGoal[]
+  goalHistory              GoalHistory[]           @relation("GoalHistoryActor")
+  authoredFeedback         PerformanceFeedback[]   @relation("FeedbackSender")
+  receivedFeedback         PerformanceFeedback[]   @relation("FeedbackRecipient")
 
   @@index([departmentId])
   @@index([designationId])
@@ -537,4 +589,82 @@ model TimesheetEvent {
   task       ProjectTask?    @relation(fields: [taskId], references: [id])
 
   @@index([employeeId, weekStart])
+}
+
+model PerformanceGoal {
+  id            String                @id @default(cuid())
+  employeeId    String?
+  scope         GoalScope             @default(INDIVIDUAL)
+  title         String
+  description   String?
+  target        String
+  priority      GoalPriority          @default(MEDIUM)
+  startsAt      DateTime              @db.Date
+  dueAt         DateTime              @db.Date
+  status        PerformanceGoalStatus @default(NOT_STARTED)
+  progress      Int                   @default(0)
+  employee      Employee?             @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  history       GoalHistory[]
+  successMetric SuccessMetric?
+  keyResults    GoalKeyResult[]
+  createdAt     DateTime              @default(now())
+  updatedAt     DateTime              @updatedAt
+
+  @@index([employeeId, status])
+  @@index([dueAt])
+}
+
+model SuccessMetric {
+  id           String                @id @default(cuid())
+  goalId       String                @unique
+  progressType GoalProgressType
+  startValue   Float
+  endValue     Float
+  direction    GoalProgressDirection
+  metricName   String?
+  autoUpdate   Boolean               @default(false)
+  dataSource   GoalDataSource?
+  goal         PerformanceGoal       @relation(fields: [goalId], references: [id], onDelete: Cascade)
+  createdAt    DateTime              @default(now())
+  updatedAt    DateTime              @updatedAt
+}
+
+model GoalKeyResult {
+  id        String          @id @default(cuid())
+  goalId    String
+  name      String
+  position  Int             @default(0)
+  goal      PerformanceGoal @relation(fields: [goalId], references: [id], onDelete: Cascade)
+  createdAt DateTime        @default(now())
+
+  @@index([goalId, position])
+}
+
+model GoalHistory {
+  id        String                @id @default(cuid())
+  goalId    String
+  actorId   String?
+  progress  Int
+  status    PerformanceGoalStatus
+  comment   String?
+  goal      PerformanceGoal       @relation(fields: [goalId], references: [id], onDelete: Cascade)
+  actor     Employee?             @relation("GoalHistoryActor", fields: [actorId], references: [id])
+  createdAt DateTime              @default(now())
+
+  @@index([goalId, createdAt])
+}
+
+model PerformanceFeedback {
+  id          String             @id @default(cuid())
+  senderId    String
+  recipientId String
+  category    FeedbackCategory
+  visibility  FeedbackVisibility @default(SHARED)
+  message     String
+  sender      Employee           @relation("FeedbackSender", fields: [senderId], references: [id], onDelete: Cascade)
+  recipient   Employee           @relation("FeedbackRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
+  createdAt   DateTime           @default(now())
+
+  @@index([recipientId, createdAt])
+  @@index([senderId, createdAt])
 }
