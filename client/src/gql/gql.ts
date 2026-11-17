@@ -24,6 +24,16 @@ type Documents = {
     "\n  query DirectoryDirectReports($employeeId: ID, $page: Int, $pageSize: Int, $search: String) {\n    directReports(employeeId: $employeeId, page: $page, pageSize: $pageSize, search: $search) {\n      total\n      page\n      pageSize\n      items { ...DirectoryEmployeeFields }\n    }\n  }\n": typeof types.DirectoryDirectReportsDocument,
     "\n  query DirectoryOrgRoots {\n    orgTree(depth: 1) {\n      reportsCount\n      employee { ...DirectoryEmployeeFields }\n      children {\n        reportsCount\n        employee { ...DirectoryEmployeeFields }\n      }\n    }\n  }\n": typeof types.DirectoryOrgRootsDocument,
     "\n  query DirectoryOrgChildren($rootId: ID) {\n    orgTree(rootId: $rootId, depth: 1) {\n      children {\n        reportsCount\n        employee { ...DirectoryEmployeeFields }\n      }\n    }\n  }\n": typeof types.DirectoryOrgChildrenDocument,
+    "\n  query MyPerformanceGoals {\n    myGoals {\n      id\n      title\n      description\n      target\n      priority\n      startsAt\n      dueAt\n      status\n      progress\n      scope\n      employee { id employeeCode firstName lastName }\n      successMetric { progressType startValue endValue direction metricName autoUpdate dataSource }\n      keyResults { id name position }\n      history { id progress comment createdAt }\n    }\n  }\n": typeof types.MyPerformanceGoalsDocument,
+    "\n  query PerformanceGoals($employeeId: ID) {\n    goals(employeeId: $employeeId) {\n      id\n      title\n      description\n      target\n      priority\n      startsAt\n      dueAt\n      status\n      progress\n      scope\n      employee { id employeeCode firstName lastName }\n      successMetric { progressType startValue endValue direction metricName autoUpdate dataSource }\n      keyResults { id name position }\n      history { id progress comment createdAt }\n    }\n  }\n": typeof types.PerformanceGoalsDocument,
+    "\n  query PerformanceGoal($id: ID!) {\n    goal(id: $id) {\n      id\n      title\n      description\n      target\n      priority\n      startsAt\n      dueAt\n      status\n      progress\n      scope\n      employee { id employeeCode firstName lastName }\n      successMetric { progressType startValue endValue direction metricName autoUpdate dataSource }\n      keyResults { id name position }\n      history { id progress comment createdAt }\n    }\n  }\n": typeof types.PerformanceGoalDocument,
+    "\n  query PerformanceFeedback($id: ID!) {\n    feedback(id: $id) {\n      id\n      category\n      visibility\n      message\n      createdAt\n      sender { id firstName lastName }\n      recipient { id firstName lastName }\n    }\n  }\n": typeof types.PerformanceFeedbackDocument,
+    "\n  query PerformanceFeedbackHistory($employeeId: ID) {\n    feedbackHistory(employeeId: $employeeId) {\n      id\n      category\n      visibility\n      message\n      createdAt\n      sender { id firstName lastName }\n      recipient { id firstName lastName }\n    }\n  }\n": typeof types.PerformanceFeedbackHistoryDocument,
+    "\n  mutation CreatePerformanceGoal($input: PerformanceGoalInput!) {\n    createGoal(input: $input) { id }\n  }\n": typeof types.CreatePerformanceGoalDocument,
+    "\n  mutation UpdatePerformanceGoal($id: ID!, $input: PerformanceGoalUpdateInput!) {\n    updateGoal(id: $id, input: $input) { id }\n  }\n": typeof types.UpdatePerformanceGoalDocument,
+    "\n  mutation DeletePerformanceGoal($id: ID!) {\n    deleteGoal(id: $id)\n  }\n": typeof types.DeletePerformanceGoalDocument,
+    "\n  mutation UpdatePerformanceGoalProgress($id: ID!, $progress: Int!, $comment: String) {\n    updateGoalProgress(id: $id, progress: $progress, comment: $comment) { id progress }\n  }\n": typeof types.UpdatePerformanceGoalProgressDocument,
+    "\n  mutation CreatePerformanceFeedback($input: PerformanceFeedbackInput!) {\n    createFeedback(input: $input) { id }\n  }\n": typeof types.CreatePerformanceFeedbackDocument,
     "\n  fragment TimesheetEntryFields on TimesheetEntry {\n    id date minutes comment status reviewNote reviewedAt reviewedBy { id firstName lastName }\n  }\n": typeof types.TimesheetEntryFieldsFragmentDoc,
     "\n  fragment TaskFields on TaskRef {\n    id code name kind project { id code name clientName }\n  }\n": typeof types.TaskFieldsFragmentDoc,
     "\n  fragment TimesheetFields on Timesheet {\n    weekStart weekEnd status\n    days { date isWeeklyOff minutes timeOffMinutes }\n    totals { expectedMinutes loggedMinutes billableMinutes nonBillableMinutes timeOffMinutes }\n    rows { canReview task { ...TaskFields } entries { ...TimesheetEntryFields } }\n  }\n": typeof types.TimesheetFieldsFragmentDoc,
@@ -51,6 +61,16 @@ const documents: Documents = {
     "\n  query DirectoryDirectReports($employeeId: ID, $page: Int, $pageSize: Int, $search: String) {\n    directReports(employeeId: $employeeId, page: $page, pageSize: $pageSize, search: $search) {\n      total\n      page\n      pageSize\n      items { ...DirectoryEmployeeFields }\n    }\n  }\n": types.DirectoryDirectReportsDocument,
     "\n  query DirectoryOrgRoots {\n    orgTree(depth: 1) {\n      reportsCount\n      employee { ...DirectoryEmployeeFields }\n      children {\n        reportsCount\n        employee { ...DirectoryEmployeeFields }\n      }\n    }\n  }\n": types.DirectoryOrgRootsDocument,
     "\n  query DirectoryOrgChildren($rootId: ID) {\n    orgTree(rootId: $rootId, depth: 1) {\n      children {\n        reportsCount\n        employee { ...DirectoryEmployeeFields }\n      }\n    }\n  }\n": types.DirectoryOrgChildrenDocument,
+    "\n  query MyPerformanceGoals {\n    myGoals {\n      id\n      title\n      description\n      target\n      priority\n      startsAt\n      dueAt\n      status\n      progress\n      scope\n      employee { id employeeCode firstName lastName }\n      successMetric { progressType startValue endValue direction metricName autoUpdate dataSource }\n      keyResults { id name position }\n      history { id progress comment createdAt }\n    }\n  }\n": types.MyPerformanceGoalsDocument,
+    "\n  query PerformanceGoals($employeeId: ID) {\n    goals(employeeId: $employeeId) {\n      id\n      title\n      description\n      target\n      priority\n      startsAt\n      dueAt\n      status\n      progress\n      scope\n      employee { id employeeCode firstName lastName }\n      successMetric { progressType startValue endValue direction metricName autoUpdate dataSource }\n      keyResults { id name position }\n      history { id progress comment createdAt }\n    }\n  }\n": types.PerformanceGoalsDocument,
+    "\n  query PerformanceGoal($id: ID!) {\n    goal(id: $id) {\n      id\n      title\n      description\n      target\n      priority\n      startsAt\n      dueAt\n      status\n      progress\n      scope\n      employee { id employeeCode firstName lastName }\n      successMetric { progressType startValue endValue direction metricName autoUpdate dataSource }\n      keyResults { id name position }\n      history { id progress comment createdAt }\n    }\n  }\n": types.PerformanceGoalDocument,
+    "\n  query PerformanceFeedback($id: ID!) {\n    feedback(id: $id) {\n      id\n      category\n      visibility\n      message\n      createdAt\n      sender { id firstName lastName }\n      recipient { id firstName lastName }\n    }\n  }\n": types.PerformanceFeedbackDocument,
+    "\n  query PerformanceFeedbackHistory($employeeId: ID) {\n    feedbackHistory(employeeId: $employeeId) {\n      id\n      category\n      visibility\n      message\n      createdAt\n      sender { id firstName lastName }\n      recipient { id firstName lastName }\n    }\n  }\n": types.PerformanceFeedbackHistoryDocument,
+    "\n  mutation CreatePerformanceGoal($input: PerformanceGoalInput!) {\n    createGoal(input: $input) { id }\n  }\n": types.CreatePerformanceGoalDocument,
+    "\n  mutation UpdatePerformanceGoal($id: ID!, $input: PerformanceGoalUpdateInput!) {\n    updateGoal(id: $id, input: $input) { id }\n  }\n": types.UpdatePerformanceGoalDocument,
+    "\n  mutation DeletePerformanceGoal($id: ID!) {\n    deleteGoal(id: $id)\n  }\n": types.DeletePerformanceGoalDocument,
+    "\n  mutation UpdatePerformanceGoalProgress($id: ID!, $progress: Int!, $comment: String) {\n    updateGoalProgress(id: $id, progress: $progress, comment: $comment) { id progress }\n  }\n": types.UpdatePerformanceGoalProgressDocument,
+    "\n  mutation CreatePerformanceFeedback($input: PerformanceFeedbackInput!) {\n    createFeedback(input: $input) { id }\n  }\n": types.CreatePerformanceFeedbackDocument,
     "\n  fragment TimesheetEntryFields on TimesheetEntry {\n    id date minutes comment status reviewNote reviewedAt reviewedBy { id firstName lastName }\n  }\n": types.TimesheetEntryFieldsFragmentDoc,
     "\n  fragment TaskFields on TaskRef {\n    id code name kind project { id code name clientName }\n  }\n": types.TaskFieldsFragmentDoc,
     "\n  fragment TimesheetFields on Timesheet {\n    weekStart weekEnd status\n    days { date isWeeklyOff minutes timeOffMinutes }\n    totals { expectedMinutes loggedMinutes billableMinutes nonBillableMinutes timeOffMinutes }\n    rows { canReview task { ...TaskFields } entries { ...TimesheetEntryFields } }\n  }\n": types.TimesheetFieldsFragmentDoc,
@@ -105,6 +125,46 @@ export function graphql(source: "\n  query DirectoryOrgRoots {\n    orgTree(dept
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  query DirectoryOrgChildren($rootId: ID) {\n    orgTree(rootId: $rootId, depth: 1) {\n      children {\n        reportsCount\n        employee { ...DirectoryEmployeeFields }\n      }\n    }\n  }\n"): typeof import('./graphql').DirectoryOrgChildrenDocument;
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query MyPerformanceGoals {\n    myGoals {\n      id\n      title\n      description\n      target\n      priority\n      startsAt\n      dueAt\n      status\n      progress\n      scope\n      employee { id employeeCode firstName lastName }\n      successMetric { progressType startValue endValue direction metricName autoUpdate dataSource }\n      keyResults { id name position }\n      history { id progress comment createdAt }\n    }\n  }\n"): typeof import('./graphql').MyPerformanceGoalsDocument;
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query PerformanceGoals($employeeId: ID) {\n    goals(employeeId: $employeeId) {\n      id\n      title\n      description\n      target\n      priority\n      startsAt\n      dueAt\n      status\n      progress\n      scope\n      employee { id employeeCode firstName lastName }\n      successMetric { progressType startValue endValue direction metricName autoUpdate dataSource }\n      keyResults { id name position }\n      history { id progress comment createdAt }\n    }\n  }\n"): typeof import('./graphql').PerformanceGoalsDocument;
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query PerformanceGoal($id: ID!) {\n    goal(id: $id) {\n      id\n      title\n      description\n      target\n      priority\n      startsAt\n      dueAt\n      status\n      progress\n      scope\n      employee { id employeeCode firstName lastName }\n      successMetric { progressType startValue endValue direction metricName autoUpdate dataSource }\n      keyResults { id name position }\n      history { id progress comment createdAt }\n    }\n  }\n"): typeof import('./graphql').PerformanceGoalDocument;
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query PerformanceFeedback($id: ID!) {\n    feedback(id: $id) {\n      id\n      category\n      visibility\n      message\n      createdAt\n      sender { id firstName lastName }\n      recipient { id firstName lastName }\n    }\n  }\n"): typeof import('./graphql').PerformanceFeedbackDocument;
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query PerformanceFeedbackHistory($employeeId: ID) {\n    feedbackHistory(employeeId: $employeeId) {\n      id\n      category\n      visibility\n      message\n      createdAt\n      sender { id firstName lastName }\n      recipient { id firstName lastName }\n    }\n  }\n"): typeof import('./graphql').PerformanceFeedbackHistoryDocument;
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation CreatePerformanceGoal($input: PerformanceGoalInput!) {\n    createGoal(input: $input) { id }\n  }\n"): typeof import('./graphql').CreatePerformanceGoalDocument;
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation UpdatePerformanceGoal($id: ID!, $input: PerformanceGoalUpdateInput!) {\n    updateGoal(id: $id, input: $input) { id }\n  }\n"): typeof import('./graphql').UpdatePerformanceGoalDocument;
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation DeletePerformanceGoal($id: ID!) {\n    deleteGoal(id: $id)\n  }\n"): typeof import('./graphql').DeletePerformanceGoalDocument;
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation UpdatePerformanceGoalProgress($id: ID!, $progress: Int!, $comment: String) {\n    updateGoalProgress(id: $id, progress: $progress, comment: $comment) { id progress }\n  }\n"): typeof import('./graphql').UpdatePerformanceGoalProgressDocument;
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation CreatePerformanceFeedback($input: PerformanceFeedbackInput!) {\n    createFeedback(input: $input) { id }\n  }\n"): typeof import('./graphql').CreatePerformanceFeedbackDocument;
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

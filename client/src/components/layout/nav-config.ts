@@ -155,7 +155,7 @@ export const ME_TABS = [
 
 export const ME_PERFORMANCE_TAB = {
   label: "Performance",
-  href: "/me/performance/objectives",
+  href: "/me/performance",
   match: "/me/performance",
 } as const;
 
