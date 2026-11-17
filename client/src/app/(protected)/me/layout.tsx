@@ -7,7 +7,7 @@ import { ME_TABS } from "@/components/layout/nav-config";
 
 const ME_NAV_TABS = [
   ...ME_TABS.map((t) => ({ label: t.label.toUpperCase(), href: t.href })),
-  { label: "PERFORMANCE", href: "#/me/performance" },
+  { label: "PERFORMANCE", href: "/me/performance/objectives" },
 ];
 
 export default function MeLayout({ children }: { children: React.ReactNode }) {
@@ -15,6 +15,7 @@ export default function MeLayout({ children }: { children: React.ReactNode }) {
   const isLeave = pathname.startsWith("/me/leave");
   const isAttendance = pathname.startsWith("/me/attendance");
   const isTimesheet = pathname.startsWith("/me/timesheet");
+  const isPerformance = pathname.startsWith("/me/performance");
 
   return (
     <div className="flex min-h-[calc(100vh-60px)] flex-col bg-background text-foreground">
@@ -26,7 +27,8 @@ export default function MeLayout({ children }: { children: React.ReactNode }) {
               const active =
                 (tab.label === "LEAVE" && isLeave) ||
                 (tab.label === "ATTENDANCE" && isAttendance) ||
-                (tab.label === "TIMESHEET" && isTimesheet);
+                (tab.label === "TIMESHEET" && isTimesheet) ||
+                (tab.label === "PERFORMANCE" && isPerformance);
 
               return (
                 <Link
@@ -57,16 +59,29 @@ export default function MeLayout({ children }: { children: React.ReactNode }) {
           </nav>
         </div>
 
-        {/* Secondary Subtab row (Summary) for Leave */}
-        {isLeave && (
+        {(isLeave || isPerformance) && (
           <div className="border-t border-border bg-background px-4 sm:px-6 lg:px-8">
             <div className="flex h-10 items-center space-x-6">
-              <button
-                type="button"
-                className="relative flex h-10 items-center border-b-2 border-[#8b5cf6] text-xs font-medium text-foreground transition-colors sm:text-sm"
-              >
-                Summary
-              </button>
+              {isLeave ? (
+                <button
+                  type="button"
+                  className="relative flex h-10 items-center border-b-2 border-primary text-xs font-medium text-foreground transition-colors sm:text-sm"
+                >
+                  Summary
+                </button>
+              ) : (
+                <Link
+                  href="/me/performance/objectives"
+                  className={cn(
+                    "relative flex h-10 items-center text-xs font-medium transition-colors sm:text-sm",
+                    pathname.startsWith("/me/performance/objectives")
+                      ? "border-b-2 border-primary text-foreground"
+                      : "text-muted-foreground hover:text-foreground"
+                  )}
+                >
+                  Objectives
+                </Link>
+              )}
             </div>
           </div>
         )}
