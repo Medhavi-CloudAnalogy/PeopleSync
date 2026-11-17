@@ -321,10 +321,66 @@ enum EntryStatus {
   SUBMITTED
 }
 
+enum FeedbackCategory {
+  COLLABORATION
+  IMPROVEMENT
+  RECOGNITION
+  STRENGTH
+}
+
+enum FeedbackVisibility {
+  PRIVATE
+  SHARED
+}
+
 enum Gender {
   FEMALE
   MALE
   OTHER
+}
+
+enum GoalDataSource {
+  GITHUB
+  JIRA
+  SALESFORCE
+}
+
+type GoalHistory {
+  actor: PerformanceEmployee
+  comment: String
+  createdAt: String!
+  id: ID!
+  progress: Int!
+  status: PerformanceGoalStatus!
+}
+
+type GoalKeyResult {
+  id: ID!
+  name: String!
+  position: Int!
+}
+
+enum GoalPriority {
+  CRITICAL
+  HIGH
+  LOW
+  MEDIUM
+}
+
+enum GoalProgressDirection {
+  DECREASE_FROM
+  INCREASE_FROM
+}
+
+enum GoalProgressType {
+  CURRENCY
+  NUMBER
+  PERCENTAGE
+}
+
+enum GoalScope {
+  INDIVIDUAL
+  ORGANIZATION
 }
 
 enum HalfDayPart {
@@ -504,12 +560,15 @@ type Mutation {
   createDepartment(name: String!, parentId: ID): Department!
   createDesignation(level: Int, title: String!): Designation!
   createEmployee(input: CreateEmployeeInput!): Employee!
+  createFeedback(input: PerformanceFeedbackInput!): PerformanceFeedback!
+  createGoal(input: PerformanceGoalInput!): PerformanceGoal!
   createLeaveType(input: LeaveTypeInput!): LeaveType!
   createLocation(address: String, city: String, country: String, name: String!): Location!
   createProject(input: ProjectInput!): Project!
   createProjectTask(input: ProjectTaskInput!, projectId: ID!): Project!
   createShift(input: ShiftInput!): Shift!
   createTeam(departmentId: ID!, name: String!): Team!
+  deleteGoal(id: ID!): Boolean!
   exitEmployee(exitedAt: String!, id: ID!): Employee!
   markAllNotificationsRead: Int!
   markNotificationRead(id: ID!): Notification!
@@ -532,6 +591,8 @@ type Mutation {
   updateDepartment(id: ID!, name: String!): Department!
   updateDesignation(id: ID!, level: Int, title: String!): Designation!
   updateEmployee(id: ID!, input: UpdateEmployeeInput!): Employee!
+  updateGoal(id: ID!, input: PerformanceGoalUpdateInput!): PerformanceGoal!
+  updateGoalProgress(comment: String, id: ID!, progress: Int!): PerformanceGoal!
   updateLeaveType(id: ID!, input: LeaveTypeUpdateInput!): LeaveType!
   updateLocation(address: String, city: String, country: String, id: ID!, name: String!): Location!
   updateProject(id: ID!, input: ProjectInput!): Project!
@@ -608,6 +669,83 @@ type PastDueWeek {
   reason: PastDueReason!
   weekEnd: String!
   weekStart: String!
+}
+
+type PerformanceEmployee {
+  departmentId: ID!
+  employeeCode: String!
+  firstName: String!
+  id: ID!
+  lastName: String!
+  managerId: ID
+}
+
+type PerformanceFeedback {
+  category: FeedbackCategory!
+  createdAt: String!
+  id: ID!
+  message: String!
+  recipient: PerformanceEmployee!
+  sender: PerformanceEmployee!
+  visibility: FeedbackVisibility!
+}
+
+input PerformanceFeedbackInput {
+  category: FeedbackCategory!
+  message: String!
+  recipientId: ID!
+  visibility: FeedbackVisibility
+}
+
+type PerformanceGoal {
+  createdAt: String!
+  description: String
+  dueAt: String!
+  employee: PerformanceEmployee
+  history: [GoalHistory!]!
+  id: ID!
+  keyResults: [GoalKeyResult!]!
+  priority: GoalPriority!
+  progress: Int!
+  scope: GoalScope!
+  startsAt: String!
+  status: PerformanceGoalStatus!
+  successMetric: SuccessMetric
+  target: String!
+  title: String!
+  updatedAt: String!
+}
+
+input PerformanceGoalInput {
+  description: String
+  dueAt: String!
+  employeeId: ID
+  keyResults: [String!]
+  priority: GoalPriority!
+  scope: GoalScope
+  startsAt: String!
+  successMetric: SuccessMetricInput
+  target: String!
+  title: String!
+}
+
+enum PerformanceGoalStatus {
+  CANCELLED
+  COMPLETED
+  IN_PROGRESS
+  NOT_STARTED
+}
+
+input PerformanceGoalUpdateInput {
+  description: String
+  dueAt: String
+  keyResults: [String!]
+  priority: GoalPriority
+  startsAt: String
+  status: PerformanceGoalStatus
+  successMetric: SuccessMetricInput
+  target: String
+  title: String
 }
 
 type Project {
@@ -717,6 +855,10 @@ type Query {
   employeeLeaveBalances(employeeId: ID!, year: Int): [LeaveBalance!]!
   employeeTimesheet(employeeId: ID!, weekStart: String!): Timesheet!
   employees(departmentId: ID, page: Int, pageSize: Int, search: String, status: EmploymentStatus): EmployeePage!
+  feedback(id: ID!): PerformanceFeedback!
+  feedbackHistory(employeeId: ID): [PerformanceFeedback!]!
+  goal(id: ID!): PerformanceGoal!
+  goals(employeeId: ID): [PerformanceGoal!]!
   leaveCalendar(from: String!, scope: LeaveCalendarScope, to: String!): [LeaveRequest!]!
   leaveQueue(page: Int, pageSize: Int, status: LeaveStatus): LeaveRequestPage!
   leaveRequest(id: ID!): LeaveRequest!
@@ -726,6 +868,7 @@ type Query {
   myAllocatedProjects(search: String): [AllocatedProject!]!
   myAttendanceLog(from: String!, to: String!): [AttendanceLogDay!]!
   myAttendanceToday: Attendance
+  myGoals: [PerformanceGoal!]!
   myLeaveBalances(year: Int): [LeaveBalance!]!
   myLeaveGender: Gender
   myLeaveRequests(page: Int, pageSize: Int, search: String, status: LeaveStatus, year: Int): LeaveRequestList!
@@ -865,6 +1008,26 @@ enum StatsPeriod {
   LAST_MONTH
   LAST_WEEK
   THIS_MONTH
+}
+
+type SuccessMetric {
+  autoUpdate: Boolean!
+  dataSource: GoalDataSource
+  direction: GoalProgressDirection!
+  endValue: Float!
+  metricName: String
+  progressType: GoalProgressType!
+  startValue: Float!
+}
+
+input SuccessMetricInput {
+  autoUpdate: Boolean!
+  dataSource: GoalDataSource
+  direction: GoalProgressDirection!
+  endValue: Float!
+  metricName: String
+  progressType: GoalProgressType!
+  startValue: Float!
 }
 
 enum TaskKind {

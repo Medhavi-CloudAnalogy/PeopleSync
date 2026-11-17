@@ -8,6 +8,7 @@ import { organizationTypeDefs } from "./organization.schema";
 import { projectTypeDefs } from "./projects.schema";
 import { timesheetTypeDefs } from "./timesheet.schema";
 import { notificationTypeDefs } from "./notifications.schema";
+import { performanceTypeDefs } from "./performance.schema";
 
 export const typeDefs = [
   commonTypeDefs,
@@ -20,4 +21,5 @@ export const typeDefs = [
   projectTypeDefs,
   timesheetTypeDefs,
   notificationTypeDefs,
+  performanceTypeDefs,
 ];

@@ -17,6 +17,8 @@ import { leaveResolvers } from "./leave/leave.resolver";
 import { projectResolvers } from "./projects/project.resolver";
 import { timesheetResolvers } from "./timesheet/timesheet.resolver";
 import { notificationResolvers } from "./system/notification.resolver";
+import { performanceGoalResolvers } from "./performance/goals.resolver";
+import { performanceFeedbackResolvers } from "./performance/feedback.resolver";
 export const resolvers = {
   Employee: {
     ...employeeResolvers.Employee,
@@ -42,6 +44,8 @@ export const resolvers = {
     ...projectResolvers.Query,
     ...timesheetResolvers.Query,
     ...notificationResolvers.Query,
+    ...performanceGoalResolvers.Query,
+    ...performanceFeedbackResolvers.Query,
   },
   Mutation: {
     ...companyResolvers.Mutation,
@@ -59,5 +63,7 @@ export const resolvers = {
     ...projectResolvers.Mutation,
     ...timesheetResolvers.Mutation,
     ...notificationResolvers.Mutation,
+    ...performanceGoalResolvers.Mutation,
+    ...performanceFeedbackResolvers.Mutation,
   },
 };

@@ -355,10 +355,61 @@ export type EntryStatus =
   | 'REJECTED'
   | 'SUBMITTED';
 
+export type FeedbackCategory =
+  | 'COLLABORATION'
+  | 'IMPROVEMENT'
+  | 'RECOGNITION'
+  | 'STRENGTH';
+
+export type FeedbackVisibility =
+  | 'PRIVATE'
+  | 'SHARED';
+
 export type Gender =
   | 'FEMALE'
   | 'MALE'
   | 'OTHER';
+
+export type GoalDataSource =
+  | 'GITHUB'
+  | 'JIRA'
+  | 'SALESFORCE';
+
+export type GoalHistory = {
+  __typename?: 'GoalHistory';
+  actor?: Maybe<PerformanceEmployee>;
+  comment?: Maybe<Scalars['String']['output']>;
+  createdAt: Scalars['String']['output'];
+  id: Scalars['ID']['output'];
+  progress: Scalars['Int']['output'];
+  status: PerformanceGoalStatus;
+};
+
+export type GoalKeyResult = {
+  __typename?: 'GoalKeyResult';
+  id: Scalars['ID']['output'];
+  name: Scalars['String']['output'];
+  position: Scalars['Int']['output'];
+};
+
+export type GoalPriority =
+  | 'CRITICAL'
+  | 'HIGH'
+  | 'LOW'
+  | 'MEDIUM';
+
+export type GoalProgressDirection =
+  | 'DECREASE_FROM'
+  | 'INCREASE_FROM';
+
+export type GoalProgressType =
+  | 'CURRENCY'
+  | 'NUMBER'
+  | 'PERCENTAGE';
+
+export type GoalScope =
+  | 'INDIVIDUAL'
+  | 'ORGANIZATION';
 
 export type HalfDayPart =
   | 'FIRST_HALF'
@@ -541,12 +592,15 @@ export type Mutation = {
   createDepartment: Department;
   createDesignation: Designation;
   createEmployee: Employee;
+  createFeedback: PerformanceFeedback;
+  createGoal: PerformanceGoal;
   createLeaveType: LeaveType;
   createLocation: Location;
   createProject: Project;
   createProjectTask: Project;
   createShift: Shift;
   createTeam: Team;
+  deleteGoal: Scalars['Boolean']['output'];
   exitEmployee: Employee;
   markAllNotificationsRead: Scalars['Int']['output'];
   markNotificationRead: Notification;
@@ -569,6 +623,8 @@ export type Mutation = {
   updateDepartment: Department;
   updateDesignation: Designation;
   updateEmployee: Employee;
+  updateGoal: PerformanceGoal;
+  updateGoalProgress: PerformanceGoal;
   updateLeaveType: LeaveType;
   updateLocation: Location;
   updateProject: Project;
@@ -644,6 +700,16 @@ export type MutationCreateEmployeeArgs = {
 };
 
 
+export type MutationCreateFeedbackArgs = {
+  input: PerformanceFeedbackInput;
+};
+
+
+export type MutationCreateGoalArgs = {
+  input: PerformanceGoalInput;
+};
+
+
 export type MutationCreateLeaveTypeArgs = {
   input: LeaveTypeInput;
 };
@@ -676,6 +742,11 @@ export type MutationCreateShiftArgs = {
 export type MutationCreateTeamArgs = {
   departmentId: Scalars['ID']['input'];
   name: Scalars['String']['input'];
+};
+
+
+export type MutationDeleteGoalArgs = {
+  id: Scalars['ID']['input'];
 };
 
 
@@ -809,6 +880,19 @@ export type MutationUpdateEmployeeArgs = {
 };
 
 
+export type MutationUpdateGoalArgs = {
+  id: Scalars['ID']['input'];
+  input: PerformanceGoalUpdateInput;
+};
+
+
+export type MutationUpdateGoalProgressArgs = {
+  comment?: InputMaybe<Scalars['String']['input']>;
+  id: Scalars['ID']['input'];
+  progress: Scalars['Int']['input'];
+};
+
+
 export type MutationUpdateLeaveTypeArgs = {
   id: Scalars['ID']['input'];
   input: LeaveTypeUpdateInput;
@@ -920,6 +1004,85 @@ export type PastDueWeek = {
   reason: PastDueReason;
   weekEnd: Scalars['String']['output'];
   weekStart: Scalars['String']['output'];
+};
+
+export type PerformanceEmployee = {
+  __typename?: 'PerformanceEmployee';
+  departmentId: Scalars['ID']['output'];
+  employeeCode: Scalars['String']['output'];
+  firstName: Scalars['String']['output'];
+  id: Scalars['ID']['output'];
+  lastName: Scalars['String']['output'];
+  managerId?: Maybe<Scalars['ID']['output']>;
+};
+
+export type PerformanceFeedback = {
+  __typename?: 'PerformanceFeedback';
+  category: FeedbackCategory;
+  createdAt: Scalars['String']['output'];
+  id: Scalars['ID']['output'];
+  message: Scalars['String']['output'];
+  recipient: PerformanceEmployee;
+  sender: PerformanceEmployee;
+  visibility: FeedbackVisibility;
+};
+
+export type PerformanceFeedbackInput = {
+  category: FeedbackCategory;
+  message: Scalars['String']['input'];
+  recipientId: Scalars['ID']['input'];
+  visibility?: InputMaybe<FeedbackVisibility>;
+};
+
+export type PerformanceGoal = {
+  __typename?: 'PerformanceGoal';
+  createdAt: Scalars['String']['output'];
+  description?: Maybe<Scalars['String']['output']>;
+  dueAt: Scalars['String']['output'];
+  employee?: Maybe<PerformanceEmployee>;
+  history: Array<GoalHistory>;
+  id: Scalars['ID']['output'];
+  keyResults: Array<GoalKeyResult>;
+  priority: GoalPriority;
+  progress: Scalars['Int']['output'];
+  scope: GoalScope;
+  startsAt: Scalars['String']['output'];
+  status: PerformanceGoalStatus;
+  successMetric?: Maybe<SuccessMetric>;
+  target: Scalars['String']['output'];
+  title: Scalars['String']['output'];
+  updatedAt: Scalars['String']['output'];
+};
+
+export type PerformanceGoalInput = {
+  description?: InputMaybe<Scalars['String']['input']>;
+  dueAt: Scalars['String']['input'];
+  employeeId?: InputMaybe<Scalars['ID']['input']>;
+  keyResults?: InputMaybe<Array<Scalars['String']['input']>>;
+  priority: GoalPriority;
+  scope?: InputMaybe<GoalScope>;
+  startsAt: Scalars['String']['input'];
+  successMetric?: InputMaybe<SuccessMetricInput>;
+  target: Scalars['String']['input'];
+  title: Scalars['String']['input'];
+};
+
+export type PerformanceGoalStatus =
+  | 'CANCELLED'
+  | 'COMPLETED'
+  | 'IN_PROGRESS'
+  | 'NOT_STARTED';
+
+export type PerformanceGoalUpdateInput = {
+  description?: InputMaybe<Scalars['String']['input']>;
+  dueAt?: InputMaybe<Scalars['String']['input']>;
+  keyResults?: InputMaybe<Array<Scalars['String']['input']>>;
+  priority?: InputMaybe<GoalPriority>;
+  startsAt?: InputMaybe<Scalars['String']['input']>;
+  status?: InputMaybe<PerformanceGoalStatus>;
+  successMetric?: InputMaybe<SuccessMetricInput>;
+  target?: InputMaybe<Scalars['String']['input']>;
+  title?: InputMaybe<Scalars['String']['input']>;
 };
 
 export type Project = {
@@ -1036,6 +1199,10 @@ export type Query = {
   employeeLeaveBalances: Array<LeaveBalance>;
   employeeTimesheet: Timesheet;
   employees: EmployeePage;
+  feedback: PerformanceFeedback;
+  feedbackHistory: Array<PerformanceFeedback>;
+  goal: PerformanceGoal;
+  goals: Array<PerformanceGoal>;
   leaveCalendar: Array<LeaveRequest>;
   leaveQueue: LeaveRequestPage;
   leaveRequest: LeaveRequest;
@@ -1045,6 +1212,7 @@ export type Query = {
   myAllocatedProjects: Array<AllocatedProject>;
   myAttendanceLog: Array<AttendanceLogDay>;
   myAttendanceToday?: Maybe<Attendance>;
+  myGoals: Array<PerformanceGoal>;
   myLeaveBalances: Array<LeaveBalance>;
   myLeaveGender?: Maybe<Gender>;
   myLeaveRequests: LeaveRequestList;
@@ -1167,6 +1335,26 @@ export type QueryEmployeesArgs = {
   pageSize?: InputMaybe<Scalars['Int']['input']>;
   search?: InputMaybe<Scalars['String']['input']>;
   status?: InputMaybe<EmploymentStatus>;
+};
+
+
+export type QueryFeedbackArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+export type QueryFeedbackHistoryArgs = {
+  employeeId?: InputMaybe<Scalars['ID']['input']>;
+};
+
+
+export type QueryGoalArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+export type QueryGoalsArgs = {
+  employeeId?: InputMaybe<Scalars['ID']['input']>;
 };
 
 
@@ -1447,6 +1635,27 @@ export type StatsPeriod =
   | 'LAST_MONTH'
   | 'LAST_WEEK'
   | 'THIS_MONTH';
+
+export type SuccessMetric = {
+  __typename?: 'SuccessMetric';
+  autoUpdate: Scalars['Boolean']['output'];
+  dataSource?: Maybe<GoalDataSource>;
+  direction: GoalProgressDirection;
+  endValue: Scalars['Float']['output'];
+  metricName?: Maybe<Scalars['String']['output']>;
+  progressType: GoalProgressType;
+  startValue: Scalars['Float']['output'];
+};
+
+export type SuccessMetricInput = {
+  autoUpdate: Scalars['Boolean']['input'];
+  dataSource?: InputMaybe<GoalDataSource>;
+  direction: GoalProgressDirection;
+  endValue: Scalars['Float']['input'];
+  metricName?: InputMaybe<Scalars['String']['input']>;
+  progressType: GoalProgressType;
+  startValue: Scalars['Float']['input'];
+};
 
 export type TaskKind =
   | 'BILLABLE'
@@ -1744,8 +1953,17 @@ export type ResolversTypes = {
   EmploymentStatus: EmploymentStatus;
   EmploymentType: EmploymentType;
   EntryStatus: EntryStatus;
+  FeedbackCategory: FeedbackCategory;
+  FeedbackVisibility: FeedbackVisibility;
   Float: ResolverTypeWrapper<Scalars['Float']['output']>;
   Gender: Gender;
+  GoalDataSource: GoalDataSource;
+  GoalHistory: ResolverTypeWrapper<GoalHistory>;
+  GoalKeyResult: ResolverTypeWrapper<GoalKeyResult>;
+  GoalPriority: GoalPriority;
+  GoalProgressDirection: GoalProgressDirection;
+  GoalProgressType: GoalProgressType;
+  GoalScope: GoalScope;
   HalfDayPart: HalfDayPart;
   ID: ResolverTypeWrapper<Scalars['ID']['output']>;
   Int: ResolverTypeWrapper<Scalars['Int']['output']>;
@@ -1774,6 +1992,13 @@ export type ResolversTypes = {
   OrgNode: ResolverTypeWrapper<OrgNode>;
   PastDueReason: PastDueReason;
   PastDueWeek: ResolverTypeWrapper<PastDueWeek>;
+  PerformanceEmployee: ResolverTypeWrapper<PerformanceEmployee>;
+  PerformanceFeedback: ResolverTypeWrapper<PerformanceFeedback>;
+  PerformanceFeedbackInput: PerformanceFeedbackInput;
+  PerformanceGoal: ResolverTypeWrapper<PerformanceGoal>;
+  PerformanceGoalInput: PerformanceGoalInput;
+  PerformanceGoalStatus: PerformanceGoalStatus;
+  PerformanceGoalUpdateInput: PerformanceGoalUpdateInput;
   Project: ResolverTypeWrapper<Project>;
   ProjectInput: ProjectInput;
   ProjectMember: ResolverTypeWrapper<ProjectMember>;
@@ -1802,6 +2027,8 @@ export type ResolversTypes = {
   ShiftInput: ShiftInput;
   StatsPeriod: StatsPeriod;
   String: ResolverTypeWrapper<Scalars['String']['output']>;
+  SuccessMetric: ResolverTypeWrapper<SuccessMetric>;
+  SuccessMetricInput: SuccessMetricInput;
   TaskKind: TaskKind;
   TaskRef: ResolverTypeWrapper<TaskRef>;
   TaskTime: ResolverTypeWrapper<TaskTime>;
@@ -1861,6 +2088,8 @@ export type ResolversParentTypes = {
   EmployeePage: EmployeePage;
   EmployeeRef: EmployeeRef;
   Float: Scalars['Float']['output'];
+  GoalHistory: GoalHistory;
+  GoalKeyResult: GoalKeyResult;
   ID: Scalars['ID']['output'];
   Int: Scalars['Int']['output'];
   LeaveBalance: LeaveBalance;
@@ -1881,6 +2110,12 @@ export type ResolversParentTypes = {
   OnLeaveToday: OnLeaveToday;
   OrgNode: OrgNode;
   PastDueWeek: PastDueWeek;
+  PerformanceEmployee: PerformanceEmployee;
+  PerformanceFeedback: PerformanceFeedback;
+  PerformanceFeedbackInput: PerformanceFeedbackInput;
+  PerformanceGoal: PerformanceGoal;
+  PerformanceGoalInput: PerformanceGoalInput;
+  PerformanceGoalUpdateInput: PerformanceGoalUpdateInput;
   Project: Project;
   ProjectInput: ProjectInput;
   ProjectMember: ProjectMember;
@@ -1903,6 +2138,8 @@ export type ResolversParentTypes = {
   Shift: Shift;
   ShiftInput: ShiftInput;
   String: Scalars['String']['output'];
+  SuccessMetric: SuccessMetric;
+  SuccessMetricInput: SuccessMetricInput;
   TaskRef: TaskRef;
   TaskTime: TaskTime;
   Team: Team;
@@ -2159,6 +2396,21 @@ export type EmployeeRefResolvers<ContextType = GraphQLContext, ParentType extend
   lastName?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
 };
 
+export type GoalHistoryResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['GoalHistory'] = ResolversParentTypes['GoalHistory']> = {
+  actor?: Resolver<Maybe<ResolversTypes['PerformanceEmployee']>, ParentType, ContextType>;
+  comment?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  createdAt?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  progress?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+  status?: Resolver<ResolversTypes['PerformanceGoalStatus'], ParentType, ContextType>;
+};
+
+export type GoalKeyResultResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['GoalKeyResult'] = ResolversParentTypes['GoalKeyResult']> = {
+  id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  name?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  position?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+};
+
 export type LeaveBalanceResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['LeaveBalance'] = ResolversParentTypes['LeaveBalance']> = {
   accruedSoFar?: Resolver<ResolversTypes['Float'], ParentType, ContextType>;
   allocated?: Resolver<ResolversTypes['Float'], ParentType, ContextType>;
@@ -2265,12 +2517,15 @@ export type MutationResolvers<ContextType = GraphQLContext, ParentType extends R
   createDepartment?: Resolver<ResolversTypes['Department'], ParentType, ContextType, RequireFields<MutationCreateDepartmentArgs, 'name'>>;
   createDesignation?: Resolver<ResolversTypes['Designation'], ParentType, ContextType, RequireFields<MutationCreateDesignationArgs, 'title'>>;
   createEmployee?: Resolver<ResolversTypes['Employee'], ParentType, ContextType, RequireFields<MutationCreateEmployeeArgs, 'input'>>;
+  createFeedback?: Resolver<ResolversTypes['PerformanceFeedback'], ParentType, ContextType, RequireFields<MutationCreateFeedbackArgs, 'input'>>;
+  createGoal?: Resolver<ResolversTypes['PerformanceGoal'], ParentType, ContextType, RequireFields<MutationCreateGoalArgs, 'input'>>;
   createLeaveType?: Resolver<ResolversTypes['LeaveType'], ParentType, ContextType, RequireFields<MutationCreateLeaveTypeArgs, 'input'>>;
   createLocation?: Resolver<ResolversTypes['Location'], ParentType, ContextType, RequireFields<MutationCreateLocationArgs, 'name'>>;
   createProject?: Resolver<ResolversTypes['Project'], ParentType, ContextType, RequireFields<MutationCreateProjectArgs, 'input'>>;
   createProjectTask?: Resolver<ResolversTypes['Project'], ParentType, ContextType, RequireFields<MutationCreateProjectTaskArgs, 'input' | 'projectId'>>;
   createShift?: Resolver<ResolversTypes['Shift'], ParentType, ContextType, RequireFields<MutationCreateShiftArgs, 'input'>>;
   createTeam?: Resolver<ResolversTypes['Team'], ParentType, ContextType, RequireFields<MutationCreateTeamArgs, 'departmentId' | 'name'>>;
+  deleteGoal?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationDeleteGoalArgs, 'id'>>;
   exitEmployee?: Resolver<ResolversTypes['Employee'], ParentType, ContextType, RequireFields<MutationExitEmployeeArgs, 'exitedAt' | 'id'>>;
   markAllNotificationsRead?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
   markNotificationRead?: Resolver<ResolversTypes['Notification'], ParentType, ContextType, RequireFields<MutationMarkNotificationReadArgs, 'id'>>;
@@ -2293,6 +2548,8 @@ export type MutationResolvers<ContextType = GraphQLContext, ParentType extends R
   updateDepartment?: Resolver<ResolversTypes['Department'], ParentType, ContextType, RequireFields<MutationUpdateDepartmentArgs, 'id' | 'name'>>;
   updateDesignation?: Resolver<ResolversTypes['Designation'], ParentType, ContextType, RequireFields<MutationUpdateDesignationArgs, 'id' | 'title'>>;
   updateEmployee?: Resolver<ResolversTypes['Employee'], ParentType, ContextType, RequireFields<MutationUpdateEmployeeArgs, 'id' | 'input'>>;
+  updateGoal?: Resolver<ResolversTypes['PerformanceGoal'], ParentType, ContextType, RequireFields<MutationUpdateGoalArgs, 'id' | 'input'>>;
+  updateGoalProgress?: Resolver<ResolversTypes['PerformanceGoal'], ParentType, ContextType, RequireFields<MutationUpdateGoalProgressArgs, 'id' | 'progress'>>;
   updateLeaveType?: Resolver<ResolversTypes['LeaveType'], ParentType, ContextType, RequireFields<MutationUpdateLeaveTypeArgs, 'id' | 'input'>>;
   updateLocation?: Resolver<ResolversTypes['Location'], ParentType, ContextType, RequireFields<MutationUpdateLocationArgs, 'id' | 'name'>>;
   updateProject?: Resolver<ResolversTypes['Project'], ParentType, ContextType, RequireFields<MutationUpdateProjectArgs, 'id' | 'input'>>;
@@ -2346,6 +2603,44 @@ export type PastDueWeekResolvers<ContextType = GraphQLContext, ParentType extend
   reason?: Resolver<ResolversTypes['PastDueReason'], ParentType, ContextType>;
   weekEnd?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   weekStart?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+};
+
+export type PerformanceEmployeeResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['PerformanceEmployee'] = ResolversParentTypes['PerformanceEmployee']> = {
+  departmentId?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  employeeCode?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  firstName?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  lastName?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  managerId?: Resolver<Maybe<ResolversTypes['ID']>, ParentType, ContextType>;
+};
+
+export type PerformanceFeedbackResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['PerformanceFeedback'] = ResolversParentTypes['PerformanceFeedback']> = {
+  category?: Resolver<ResolversTypes['FeedbackCategory'], ParentType, ContextType>;
+  createdAt?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  message?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  recipient?: Resolver<ResolversTypes['PerformanceEmployee'], ParentType, ContextType>;
+  sender?: Resolver<ResolversTypes['PerformanceEmployee'], ParentType, ContextType>;
+  visibility?: Resolver<ResolversTypes['FeedbackVisibility'], ParentType, ContextType>;
+};
+
+export type PerformanceGoalResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['PerformanceGoal'] = ResolversParentTypes['PerformanceGoal']> = {
+  createdAt?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  description?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  dueAt?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  employee?: Resolver<Maybe<ResolversTypes['PerformanceEmployee']>, ParentType, ContextType>;
+  history?: Resolver<Array<ResolversTypes['GoalHistory']>, ParentType, ContextType>;
+  id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  keyResults?: Resolver<Array<ResolversTypes['GoalKeyResult']>, ParentType, ContextType>;
+  priority?: Resolver<ResolversTypes['GoalPriority'], ParentType, ContextType>;
+  progress?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+  scope?: Resolver<ResolversTypes['GoalScope'], ParentType, ContextType>;
+  startsAt?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  status?: Resolver<ResolversTypes['PerformanceGoalStatus'], ParentType, ContextType>;
+  successMetric?: Resolver<Maybe<ResolversTypes['SuccessMetric']>, ParentType, ContextType>;
+  target?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  title?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  updatedAt?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
 };
 
 export type ProjectResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['Project'] = ResolversParentTypes['Project']> = {
@@ -2432,6 +2727,10 @@ export type QueryResolvers<ContextType = GraphQLContext, ParentType extends Reso
   employeeLeaveBalances?: Resolver<Array<ResolversTypes['LeaveBalance']>, ParentType, ContextType, RequireFields<QueryEmployeeLeaveBalancesArgs, 'employeeId'>>;
   employeeTimesheet?: Resolver<ResolversTypes['Timesheet'], ParentType, ContextType, RequireFields<QueryEmployeeTimesheetArgs, 'employeeId' | 'weekStart'>>;
   employees?: Resolver<ResolversTypes['EmployeePage'], ParentType, ContextType, Partial<QueryEmployeesArgs>>;
+  feedback?: Resolver<ResolversTypes['PerformanceFeedback'], ParentType, ContextType, RequireFields<QueryFeedbackArgs, 'id'>>;
+  feedbackHistory?: Resolver<Array<ResolversTypes['PerformanceFeedback']>, ParentType, ContextType, Partial<QueryFeedbackHistoryArgs>>;
+  goal?: Resolver<ResolversTypes['PerformanceGoal'], ParentType, ContextType, RequireFields<QueryGoalArgs, 'id'>>;
+  goals?: Resolver<Array<ResolversTypes['PerformanceGoal']>, ParentType, ContextType, Partial<QueryGoalsArgs>>;
   leaveCalendar?: Resolver<Array<ResolversTypes['LeaveRequest']>, ParentType, ContextType, RequireFields<QueryLeaveCalendarArgs, 'from' | 'to'>>;
   leaveQueue?: Resolver<ResolversTypes['LeaveRequestPage'], ParentType, ContextType, Partial<QueryLeaveQueueArgs>>;
   leaveRequest?: Resolver<ResolversTypes['LeaveRequest'], ParentType, ContextType, RequireFields<QueryLeaveRequestArgs, 'id'>>;
@@ -2441,6 +2740,7 @@ export type QueryResolvers<ContextType = GraphQLContext, ParentType extends Reso
   myAllocatedProjects?: Resolver<Array<ResolversTypes['AllocatedProject']>, ParentType, ContextType, Partial<QueryMyAllocatedProjectsArgs>>;
   myAttendanceLog?: Resolver<Array<ResolversTypes['AttendanceLogDay']>, ParentType, ContextType, RequireFields<QueryMyAttendanceLogArgs, 'from' | 'to'>>;
   myAttendanceToday?: Resolver<Maybe<ResolversTypes['Attendance']>, ParentType, ContextType>;
+  myGoals?: Resolver<Array<ResolversTypes['PerformanceGoal']>, ParentType, ContextType>;
   myLeaveBalances?: Resolver<Array<ResolversTypes['LeaveBalance']>, ParentType, ContextType, Partial<QueryMyLeaveBalancesArgs>>;
   myLeaveGender?: Resolver<Maybe<ResolversTypes['Gender']>, ParentType, ContextType>;
   myLeaveRequests?: Resolver<ResolversTypes['LeaveRequestList'], ParentType, ContextType, Partial<QueryMyLeaveRequestsArgs>>;
@@ -2529,6 +2829,16 @@ export type ShiftResolvers<ContextType = GraphQLContext, ParentType extends Reso
   isDefault?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType>;
   name?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   startTime?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+};
+
+export type SuccessMetricResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['SuccessMetric'] = ResolversParentTypes['SuccessMetric']> = {
+  autoUpdate?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType>;
+  dataSource?: Resolver<Maybe<ResolversTypes['GoalDataSource']>, ParentType, ContextType>;
+  direction?: Resolver<ResolversTypes['GoalProgressDirection'], ParentType, ContextType>;
+  endValue?: Resolver<ResolversTypes['Float'], ParentType, ContextType>;
+  metricName?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  progressType?: Resolver<ResolversTypes['GoalProgressType'], ParentType, ContextType>;
+  startValue?: Resolver<ResolversTypes['Float'], ParentType, ContextType>;
 };
 
 export type TaskRefResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['TaskRef'] = ResolversParentTypes['TaskRef']> = {
@@ -2685,6 +2995,8 @@ export type Resolvers<ContextType = GraphQLContext> = {
   Employee?: EmployeeResolvers<ContextType>;
   EmployeePage?: EmployeePageResolvers<ContextType>;
   EmployeeRef?: EmployeeRefResolvers<ContextType>;
+  GoalHistory?: GoalHistoryResolvers<ContextType>;
+  GoalKeyResult?: GoalKeyResultResolvers<ContextType>;
   LeaveBalance?: LeaveBalanceResolvers<ContextType>;
   LeaveEmployee?: LeaveEmployeeResolvers<ContextType>;
   LeaveRequest?: LeaveRequestResolvers<ContextType>;
@@ -2701,6 +3013,9 @@ export type Resolvers<ContextType = GraphQLContext> = {
   OnLeaveToday?: OnLeaveTodayResolvers<ContextType>;
   OrgNode?: OrgNodeResolvers<ContextType>;
   PastDueWeek?: PastDueWeekResolvers<ContextType>;
+  PerformanceEmployee?: PerformanceEmployeeResolvers<ContextType>;
+  PerformanceFeedback?: PerformanceFeedbackResolvers<ContextType>;
+  PerformanceGoal?: PerformanceGoalResolvers<ContextType>;
   Project?: ProjectResolvers<ContextType>;
   ProjectMember?: ProjectMemberResolvers<ContextType>;
   ProjectPage?: ProjectPageResolvers<ContextType>;
@@ -2717,6 +3032,7 @@ export type Resolvers<ContextType = GraphQLContext> = {
   RejectedTimesheet?: RejectedTimesheetResolvers<ContextType>;
   RejectedTimesheetPage?: RejectedTimesheetPageResolvers<ContextType>;
   Shift?: ShiftResolvers<ContextType>;
+  SuccessMetric?: SuccessMetricResolvers<ContextType>;
   TaskRef?: TaskRefResolvers<ContextType>;
   TaskTime?: TaskTimeResolvers<ContextType>;
   Team?: TeamResolvers<ContextType>;
