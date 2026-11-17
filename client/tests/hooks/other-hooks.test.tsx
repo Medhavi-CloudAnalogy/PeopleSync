@@ -3,7 +3,7 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/firebase", () => ({ auth: { currentUser: null } }));
+vi.mock("@/lib/firebase", () => ({ auth: { currentUser: null, authStateReady: async () => undefined } }));
 
 import { useAuditLogs } from "@/hooks/audit/useAuditLogs";
 import { useAssignShift, useCreateShift, useSetDefaultShift, useSetShiftActive, useShifts, useUpdateShift } from "@/hooks/attendance/useShifts";
@@ -27,8 +27,8 @@ import {
 } from "@/hooks/projects/useProjects";
 
 const fetchMock = vi.fn();
-const respond = (data: unknown) => fetchMock.mockResolvedValue({ json: async () => ({ data }) });
-const fail = (message: string) => fetchMock.mockResolvedValue({ json: async () => ({ errors: [{ message }] }) });
+const respond = (data: unknown) => fetchMock.mockResolvedValue({ ok: true, status: 200, json: async () => ({ data }) });
+const fail = (message: string) => fetchMock.mockResolvedValue({ ok: true, status: 200, json: async () => ({ errors: [{ message }] }) });
 const lastBody = () => JSON.parse(fetchMock.mock.calls.at(-1)![1].body as string) as { query: string; variables: Record<string, unknown> };
 
 function setup() {

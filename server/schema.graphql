@@ -201,6 +201,52 @@ type DesignationPage {
   total: Int!
 }
 
+type DirectoryEmployee {
+  department: String!
+  designation: String!
+  employeeCode: String!
+  employmentType: EmploymentType!
+  firstName: String!
+  fullName: String!
+  id: ID!
+  joinedAt: String!
+  lastName: String!
+  location: String!
+  manager: DirectoryPerson
+  phone: String
+  reportsCount: Int!
+  status: EmploymentStatus!
+  team: String
+  workEmail: String!
+}
+
+type DirectoryPage {
+  items: [DirectoryEmployee!]!
+  page: Int!
+  pageSize: Int!
+  total: Int!
+}
+
+type DirectoryPerson {
+  designation: String!
+  employeeCode: String!
+  firstName: String!
+  fullName: String!
+  id: ID!
+  lastName: String!
+}
+
+enum DirectorySortDirection {
+  ASC
+  DESC
+}
+
+enum DirectorySortField {
+  CODE
+  JOINED_AT
+  NAME
+}
+
 type EmergencyContact {
   id: ID!
   isPrimary: Boolean!
@@ -545,6 +591,12 @@ type OnLeaveToday {
   leaveType: String!
 }
 
+type OrgNode {
+  children: [OrgNode!]!
+  employee: DirectoryEmployee!
+  reportsCount: Int!
+}
+
 enum PastDueReason {
   MISSING
   UNSUBMITTED
@@ -658,7 +710,10 @@ type Query {
   dashboardStats: DashboardStats!
   departments(page: Int, pageSize: Int, search: String): DepartmentPage!
   designations(page: Int, pageSize: Int, search: String): DesignationPage!
+  directReports(employeeId: ID, page: Int, pageSize: Int, search: String): DirectoryPage!
   employee(id: ID!): Employee
+  employeeCard(employeeId: ID!): DirectoryEmployee
+  employeeDirectory(departmentId: ID, designationId: ID, employmentType: EmploymentType, locationId: ID, managerId: ID, page: Int, pageSize: Int, search: String, sortBy: DirectorySortField, sortDir: DirectorySortDirection, status: EmploymentStatus, teamId: ID): DirectoryPage!
   employeeLeaveBalances(employeeId: ID!, year: Int): [LeaveBalance!]!
   employeeTimesheet(employeeId: ID!, weekStart: String!): Timesheet!
   employees(departmentId: ID, page: Int, pageSize: Int, search: String, status: EmploymentStatus): EmployeePage!
@@ -674,6 +729,7 @@ type Query {
   myLeaveBalances(year: Int): [LeaveBalance!]!
   myLeaveGender: Gender
   myLeaveRequests(page: Int, pageSize: Int, search: String, status: LeaveStatus, year: Int): LeaveRequestList!
+  myManager: DirectoryEmployee
   myPastDueTimesheets: [PastDueWeek!]!
   myProjectTime(from: String!, to: String!): [ProjectTime!]!
   myProjectTimesheets(from: String!, projectId: ID!, to: String!): ProjectTimesheets!
@@ -685,12 +741,14 @@ type Query {
   myTimesheetActivity(weekStart: String!): [TimesheetActivityItem!]!
   notifications(page: Int, pageSize: Int, unreadOnly: Boolean): NotificationPage!
   onLeaveToday: [OnLeaveToday!]!
+  orgTree(depth: Int, rootId: ID): [OrgNode!]!
   pendingApprovalsCount: Int!
   pendingLeaveApprovals(page: Int, pageSize: Int, search: String): LeaveRequestList!
   project(id: ID!): Project
   projects(page: Int, pageSize: Int, search: String, status: ProjectStatus): ProjectPage!
   regularizationQueue(page: Int, pageSize: Int, status: RegularizationStatus): RegularizationPage!
   remoteToday: [EmployeeRef!]!
+  reportingChain(employeeId: ID): [DirectoryEmployee!]!
   shifts: [Shift!]!
   teamTimesheets(page: Int, pageSize: Int, search: String, weekStart: String!): TeamTimesheetPage!
   teams(departmentId: ID, page: Int, pageSize: Int, search: String): TeamPage!

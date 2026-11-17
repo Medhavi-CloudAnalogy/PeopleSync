@@ -4,6 +4,26 @@ type Exact<T extends { [key: string]: unknown }> = { [K in keyof T]: T[K] };
 /** Internal type. DO NOT USE DIRECTLY. */
 export type Incremental<T> = T | { [P in keyof T]?: P extends ' $fragmentName' | '__typename' ? T[P] : never };
 import type { DocumentTypeDecoration } from '@graphql-typed-document-node/core';
+export type DirectorySortDirection =
+  | 'ASC'
+  | 'DESC';
+
+export type DirectorySortField =
+  | 'CODE'
+  | 'JOINED_AT'
+  | 'NAME';
+
+export type EmploymentStatus =
+  | 'ACTIVE'
+  | 'EXITED'
+  | 'ON_NOTICE';
+
+export type EmploymentType =
+  | 'CONTRACT'
+  | 'FULL_TIME'
+  | 'INTERN'
+  | 'PART_TIME';
+
 export type EntryStatus =
   | 'APPROVED'
   | 'DRAFT'
@@ -38,6 +58,69 @@ export type TimesheetStatus =
   | 'PARTIALLY_APPROVED'
   | 'REJECTED'
   | 'SUBMITTED';
+
+export type DirectoryPersonFieldsFragment = { id: string, employeeCode: string, firstName: string, lastName: string, fullName: string, designation: string };
+
+export type DirectoryEmployeeFieldsFragment = { id: string, employeeCode: string, firstName: string, lastName: string, fullName: string, workEmail: string, phone: string | null, designation: string, department: string, team: string | null, location: string, employmentType: EmploymentType, status: EmploymentStatus, joinedAt: string, reportsCount: number, manager: { id: string, employeeCode: string, firstName: string, lastName: string, fullName: string, designation: string } | null };
+
+export type DirectoryListQueryVariables = Exact<{
+  page?: number | null | undefined;
+  pageSize?: number | null | undefined;
+  search?: string | null | undefined;
+  departmentId?: string | number | null | undefined;
+  designationId?: string | number | null | undefined;
+  locationId?: string | number | null | undefined;
+  teamId?: string | number | null | undefined;
+  managerId?: string | number | null | undefined;
+  status?: EmploymentStatus | null | undefined;
+  employmentType?: EmploymentType | null | undefined;
+  sortBy?: DirectorySortField | null | undefined;
+  sortDir?: DirectorySortDirection | null | undefined;
+}>;
+
+
+export type DirectoryListQuery = { employeeDirectory: { total: number, page: number, pageSize: number, items: Array<{ id: string, employeeCode: string, firstName: string, lastName: string, fullName: string, workEmail: string, phone: string | null, designation: string, department: string, team: string | null, location: string, employmentType: EmploymentType, status: EmploymentStatus, joinedAt: string, reportsCount: number, manager: { id: string, employeeCode: string, firstName: string, lastName: string, fullName: string, designation: string } | null }> } };
+
+export type DirectoryCardQueryVariables = Exact<{
+  employeeId: string | number;
+}>;
+
+
+export type DirectoryCardQuery = { employeeCard: { id: string, employeeCode: string, firstName: string, lastName: string, fullName: string, workEmail: string, phone: string | null, designation: string, department: string, team: string | null, location: string, employmentType: EmploymentType, status: EmploymentStatus, joinedAt: string, reportsCount: number, manager: { id: string, employeeCode: string, firstName: string, lastName: string, fullName: string, designation: string } | null } | null };
+
+export type DirectoryMyManagerQueryVariables = Exact<{ [key: string]: never; }>;
+
+
+export type DirectoryMyManagerQuery = { myManager: { id: string, employeeCode: string, firstName: string, lastName: string, fullName: string, workEmail: string, phone: string | null, designation: string, department: string, team: string | null, location: string, employmentType: EmploymentType, status: EmploymentStatus, joinedAt: string, reportsCount: number, manager: { id: string, employeeCode: string, firstName: string, lastName: string, fullName: string, designation: string } | null } | null };
+
+export type DirectoryReportingChainQueryVariables = Exact<{
+  employeeId?: string | number | null | undefined;
+}>;
+
+
+export type DirectoryReportingChainQuery = { reportingChain: Array<{ id: string, employeeCode: string, firstName: string, lastName: string, fullName: string, workEmail: string, phone: string | null, designation: string, department: string, team: string | null, location: string, employmentType: EmploymentType, status: EmploymentStatus, joinedAt: string, reportsCount: number, manager: { id: string, employeeCode: string, firstName: string, lastName: string, fullName: string, designation: string } | null }> };
+
+export type DirectoryDirectReportsQueryVariables = Exact<{
+  employeeId?: string | number | null | undefined;
+  page?: number | null | undefined;
+  pageSize?: number | null | undefined;
+  search?: string | null | undefined;
+}>;
+
+
+export type DirectoryDirectReportsQuery = { directReports: { total: number, page: number, pageSize: number, items: Array<{ id: string, employeeCode: string, firstName: string, lastName: string, fullName: string, workEmail: string, phone: string | null, designation: string, department: string, team: string | null, location: string, employmentType: EmploymentType, status: EmploymentStatus, joinedAt: string, reportsCount: number, manager: { id: string, employeeCode: string, firstName: string, lastName: string, fullName: string, designation: string } | null }> } };
+
+export type DirectoryOrgRootsQueryVariables = Exact<{ [key: string]: never; }>;
+
+
+export type DirectoryOrgRootsQuery = { orgTree: Array<{ reportsCount: number, employee: { id: string, employeeCode: string, firstName: string, lastName: string, fullName: string, workEmail: string, phone: string | null, designation: string, department: string, team: string | null, location: string, employmentType: EmploymentType, status: EmploymentStatus, joinedAt: string, reportsCount: number, manager: { id: string, employeeCode: string, firstName: string, lastName: string, fullName: string, designation: string } | null }, children: Array<{ reportsCount: number, employee: { id: string, employeeCode: string, firstName: string, lastName: string, fullName: string, workEmail: string, phone: string | null, designation: string, department: string, team: string | null, location: string, employmentType: EmploymentType, status: EmploymentStatus, joinedAt: string, reportsCount: number, manager: { id: string, employeeCode: string, firstName: string, lastName: string, fullName: string, designation: string } | null } }> }> };
+
+export type DirectoryOrgChildrenQueryVariables = Exact<{
+  rootId?: string | number | null | undefined;
+}>;
+
+
+export type DirectoryOrgChildrenQuery = { orgTree: Array<{ children: Array<{ reportsCount: number, employee: { id: string, employeeCode: string, firstName: string, lastName: string, fullName: string, workEmail: string, phone: string | null, designation: string, department: string, team: string | null, location: string, employmentType: EmploymentType, status: EmploymentStatus, joinedAt: string, reportsCount: number, manager: { id: string, employeeCode: string, firstName: string, lastName: string, fullName: string, designation: string } | null } }> }> };
 
 export type TimesheetEntryFieldsFragment = { id: string, date: string, minutes: number, comment: string | null, status: EntryStatus, reviewNote: string | null, reviewedAt: string | null, reviewedBy: { id: string, firstName: string, lastName: string } | null };
 
@@ -168,6 +251,45 @@ export class TypedDocumentString<TResult, TVariables>
     return this.value;
   }
 }
+export const DirectoryPersonFieldsFragmentDoc = new TypedDocumentString(`
+    fragment DirectoryPersonFields on DirectoryPerson {
+  id
+  employeeCode
+  firstName
+  lastName
+  fullName
+  designation
+}
+    `, {"fragmentName":"DirectoryPersonFields"}) as unknown as TypedDocumentString<DirectoryPersonFieldsFragment, unknown>;
+export const DirectoryEmployeeFieldsFragmentDoc = new TypedDocumentString(`
+    fragment DirectoryEmployeeFields on DirectoryEmployee {
+  id
+  employeeCode
+  firstName
+  lastName
+  fullName
+  workEmail
+  phone
+  designation
+  department
+  team
+  location
+  employmentType
+  status
+  joinedAt
+  reportsCount
+  manager {
+    ...DirectoryPersonFields
+  }
+}
+    fragment DirectoryPersonFields on DirectoryPerson {
+  id
+  employeeCode
+  firstName
+  lastName
+  fullName
+  designation
+}`, {"fragmentName":"DirectoryEmployeeFields"}) as unknown as TypedDocumentString<DirectoryEmployeeFieldsFragment, unknown>;
 export const TaskFieldsFragmentDoc = new TypedDocumentString(`
     fragment TaskFields on TaskRef {
   id
@@ -252,6 +374,286 @@ fragment TaskFields on TaskRef {
     clientName
   }
 }`, {"fragmentName":"TimesheetFields"}) as unknown as TypedDocumentString<TimesheetFieldsFragment, unknown>;
+export const DirectoryListDocument = new TypedDocumentString(`
+    query DirectoryList($page: Int, $pageSize: Int, $search: String, $departmentId: ID, $designationId: ID, $locationId: ID, $teamId: ID, $managerId: ID, $status: EmploymentStatus, $employmentType: EmploymentType, $sortBy: DirectorySortField, $sortDir: DirectorySortDirection) {
+  employeeDirectory(
+    page: $page
+    pageSize: $pageSize
+    search: $search
+    departmentId: $departmentId
+    designationId: $designationId
+    locationId: $locationId
+    teamId: $teamId
+    managerId: $managerId
+    status: $status
+    employmentType: $employmentType
+    sortBy: $sortBy
+    sortDir: $sortDir
+  ) {
+    total
+    page
+    pageSize
+    items {
+      ...DirectoryEmployeeFields
+    }
+  }
+}
+    fragment DirectoryPersonFields on DirectoryPerson {
+  id
+  employeeCode
+  firstName
+  lastName
+  fullName
+  designation
+}
+fragment DirectoryEmployeeFields on DirectoryEmployee {
+  id
+  employeeCode
+  firstName
+  lastName
+  fullName
+  workEmail
+  phone
+  designation
+  department
+  team
+  location
+  employmentType
+  status
+  joinedAt
+  reportsCount
+  manager {
+    ...DirectoryPersonFields
+  }
+}`) as unknown as TypedDocumentString<DirectoryListQuery, DirectoryListQueryVariables>;
+export const DirectoryCardDocument = new TypedDocumentString(`
+    query DirectoryCard($employeeId: ID!) {
+  employeeCard(employeeId: $employeeId) {
+    ...DirectoryEmployeeFields
+  }
+}
+    fragment DirectoryPersonFields on DirectoryPerson {
+  id
+  employeeCode
+  firstName
+  lastName
+  fullName
+  designation
+}
+fragment DirectoryEmployeeFields on DirectoryEmployee {
+  id
+  employeeCode
+  firstName
+  lastName
+  fullName
+  workEmail
+  phone
+  designation
+  department
+  team
+  location
+  employmentType
+  status
+  joinedAt
+  reportsCount
+  manager {
+    ...DirectoryPersonFields
+  }
+}`) as unknown as TypedDocumentString<DirectoryCardQuery, DirectoryCardQueryVariables>;
+export const DirectoryMyManagerDocument = new TypedDocumentString(`
+    query DirectoryMyManager {
+  myManager {
+    ...DirectoryEmployeeFields
+  }
+}
+    fragment DirectoryPersonFields on DirectoryPerson {
+  id
+  employeeCode
+  firstName
+  lastName
+  fullName
+  designation
+}
+fragment DirectoryEmployeeFields on DirectoryEmployee {
+  id
+  employeeCode
+  firstName
+  lastName
+  fullName
+  workEmail
+  phone
+  designation
+  department
+  team
+  location
+  employmentType
+  status
+  joinedAt
+  reportsCount
+  manager {
+    ...DirectoryPersonFields
+  }
+}`) as unknown as TypedDocumentString<DirectoryMyManagerQuery, DirectoryMyManagerQueryVariables>;
+export const DirectoryReportingChainDocument = new TypedDocumentString(`
+    query DirectoryReportingChain($employeeId: ID) {
+  reportingChain(employeeId: $employeeId) {
+    ...DirectoryEmployeeFields
+  }
+}
+    fragment DirectoryPersonFields on DirectoryPerson {
+  id
+  employeeCode
+  firstName
+  lastName
+  fullName
+  designation
+}
+fragment DirectoryEmployeeFields on DirectoryEmployee {
+  id
+  employeeCode
+  firstName
+  lastName
+  fullName
+  workEmail
+  phone
+  designation
+  department
+  team
+  location
+  employmentType
+  status
+  joinedAt
+  reportsCount
+  manager {
+    ...DirectoryPersonFields
+  }
+}`) as unknown as TypedDocumentString<DirectoryReportingChainQuery, DirectoryReportingChainQueryVariables>;
+export const DirectoryDirectReportsDocument = new TypedDocumentString(`
+    query DirectoryDirectReports($employeeId: ID, $page: Int, $pageSize: Int, $search: String) {
+  directReports(
+    employeeId: $employeeId
+    page: $page
+    pageSize: $pageSize
+    search: $search
+  ) {
+    total
+    page
+    pageSize
+    items {
+      ...DirectoryEmployeeFields
+    }
+  }
+}
+    fragment DirectoryPersonFields on DirectoryPerson {
+  id
+  employeeCode
+  firstName
+  lastName
+  fullName
+  designation
+}
+fragment DirectoryEmployeeFields on DirectoryEmployee {
+  id
+  employeeCode
+  firstName
+  lastName
+  fullName
+  workEmail
+  phone
+  designation
+  department
+  team
+  location
+  employmentType
+  status
+  joinedAt
+  reportsCount
+  manager {
+    ...DirectoryPersonFields
+  }
+}`) as unknown as TypedDocumentString<DirectoryDirectReportsQuery, DirectoryDirectReportsQueryVariables>;
+export const DirectoryOrgRootsDocument = new TypedDocumentString(`
+    query DirectoryOrgRoots {
+  orgTree(depth: 1) {
+    reportsCount
+    employee {
+      ...DirectoryEmployeeFields
+    }
+    children {
+      reportsCount
+      employee {
+        ...DirectoryEmployeeFields
+      }
+    }
+  }
+}
+    fragment DirectoryPersonFields on DirectoryPerson {
+  id
+  employeeCode
+  firstName
+  lastName
+  fullName
+  designation
+}
+fragment DirectoryEmployeeFields on DirectoryEmployee {
+  id
+  employeeCode
+  firstName
+  lastName
+  fullName
+  workEmail
+  phone
+  designation
+  department
+  team
+  location
+  employmentType
+  status
+  joinedAt
+  reportsCount
+  manager {
+    ...DirectoryPersonFields
+  }
+}`) as unknown as TypedDocumentString<DirectoryOrgRootsQuery, DirectoryOrgRootsQueryVariables>;
+export const DirectoryOrgChildrenDocument = new TypedDocumentString(`
+    query DirectoryOrgChildren($rootId: ID) {
+  orgTree(rootId: $rootId, depth: 1) {
+    children {
+      reportsCount
+      employee {
+        ...DirectoryEmployeeFields
+      }
+    }
+  }
+}
+    fragment DirectoryPersonFields on DirectoryPerson {
+  id
+  employeeCode
+  firstName
+  lastName
+  fullName
+  designation
+}
+fragment DirectoryEmployeeFields on DirectoryEmployee {
+  id
+  employeeCode
+  firstName
+  lastName
+  fullName
+  workEmail
+  phone
+  designation
+  department
+  team
+  location
+  employmentType
+  status
+  joinedAt
+  reportsCount
+  manager {
+    ...DirectoryPersonFields
+  }
+}`) as unknown as TypedDocumentString<DirectoryOrgChildrenQuery, DirectoryOrgChildrenQueryVariables>;
 export const MyTimesheetDocument = new TypedDocumentString(`
     query MyTimesheet($weekStart: String!) {
   myTimesheet(weekStart: $weekStart) {

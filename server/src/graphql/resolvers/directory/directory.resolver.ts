@@ -2,7 +2,10 @@ import { z } from "zod";
 import { GraphQLError } from "graphql";
 import type { Prisma, Role } from "@prisma/client";
 import type { GraphQLContext } from "../../context";
-import { pageInput } from "../../../utils/validation";
+import type { Resolvers } from "../../generated/types";
+import { requireAuth } from "../../../utils/guards";
+import { parseInput, pageInput } from "../../../utils/validation";
+import { walkUp } from "../../../utils/hierarchy";
 
 const PRIVILEGED: Role[] = ["SUPER_ADMIN", "ADMIN", "HR"];
 
@@ -98,8 +101,8 @@ const orderByFor = (
   const dir: Prisma.SortOrder = sortDir === "DESC" ? "desc" : "asc";
   const primary: Prisma.EmployeeOrderByWithRelationInput[] =
     sortBy === "CODE" ? [{ employeeCode: dir }]
-    : sortBy === "JOINED_AT" ? [{ joinedAt: dir }]
-    : [{ firstName: dir }, { lastName: dir }];
+      : sortBy === "JOINED_AT" ? [{ joinedAt: dir }]
+        : [{ firstName: dir }, { lastName: dir }];
   return [...primary, { id: "asc" }];
 };
 const nameOrder = orderByFor();
@@ -127,4 +130,124 @@ async function pagedPeople(ctx: GraphQLContext, where: Prisma.EmployeeWhereInput
 
 type OrgNode = { employee: ReturnType<typeof toDirectoryEmployee>; reportsCount: number; children: OrgNode[] };
 
+export const directoryResolvers = {
+  Query: {
+    employeeDirectory: async (_: unknown, args: unknown, ctx: GraphQLContext) => {
+      const user = requireAuth(ctx);
+      const f = parseInput(directoryArgs, args);
+      const v = await viewerContext(ctx, user.role);
+      if (f.status === "EXITED" && !v.privileged) {
+        throw fail("Only HR can list former employees", "FORBIDDEN");
+      }
+      const where: Prisma.EmployeeWhereInput = {
+        AND: [
+          { status: f.status ?? { not: "EXITED" } },
+          ...(f.departmentId ? [{ departmentId: f.departmentId }] : []),
+          ...(f.designationId ? [{ designationId: f.designationId }] : []),
+          ...(f.locationId ? [{ locationId: f.locationId }] : []),
+          ...(f.teamId ? [{ teamId: f.teamId }] : []),
+          ...(f.managerId ? [{ managerId: f.managerId }] : []),
+          ...(f.employmentType ? [{ employmentType: f.employmentType }] : []),
+          ...(f.search ? [searchWhere(f.search)] : []),
+        ]
+      };
+      return pagedPeople(ctx, where, orderByFor(f.sortBy, f.sortDir), f.page, f.pageSize, v.canSeePhone);
+    },
+    employeeCard: async (_: unknown, args: unknown, ctx: GraphQLContext) => {
+      const user = requireAuth(ctx);
+      const { employeeId } = parseInput(cardArgs, args);
+      const v = await viewerContext(ctx, user.role);
+      const row = await ctx.prisma.employee.findUnique({ where: { id: employeeId }, select: directorySelect });
+      if (!row || (row.status === "EXITED" && !v.privileged)) return null;
+      return toDirectoryEmployee(row, v.canSeePhone(row));
+    },
 
+    myManager: async (_: unknown, __: unknown, ctx: GraphQLContext) => {
+      const user = requireAuth(ctx);
+      const v = await viewerContext(ctx, user.role);
+      if (!v.viewerId) return null;
+      const me = await ctx.prisma.employee.findUnique({ where: { id: v.viewerId }, select: { managerId: true } });
+      if (!me?.managerId) return null;
+      const manager = await ctx.prisma.employee.findUnique({ where: { id: me.managerId }, select: directorySelect });
+      return manager ? toDirectoryEmployee(manager, true) : null;
+
+    },
+
+    reportingChain: async (_: unknown, args: unknown, ctx: GraphQLContext) => {
+      const user = requireAuth(ctx);
+      const { employeeId } = parseInput(optionalEmployeeArgs, args);
+      const v = await viewerContext(ctx, user.role);
+      const startId = employeeId ?? v.viewerId;
+      if (!startId) throw fail("No employee profile is linked to this account", "FORBIDDEN");
+      const start = await ctx.prisma.employee.findUnique({ where: { id: startId }, select: { managerId: true, status: true } });
+      if (!start || (start.status === "EXITED" && !v.privileged)) throw fail("Employee not found", "NOT_FOUND");
+
+      const chain = await walkUp(start.managerId, (id) =>
+        ctx.prisma.employee.findUnique({ where: { id }, select: directorySelect }),
+      );
+      return chain.map((e) => toDirectoryEmployee(e, v.canSeePhone(e)));
+    },
+
+    directReports: async (_: unknown, args: unknown, ctx: GraphQLContext) => {
+      const user = requireAuth(ctx);
+      const { employeeId, page, pageSize, search } = parseInput(reportsArgs, args);
+      const v = await viewerContext(ctx, user.role);
+      const managerId = employeeId ?? v.viewerId;
+      if (!managerId) throw fail("No employee profile is linked to this account", "FORBIDDEN");
+
+      const where: Prisma.EmployeeWhereInput = {
+        AND: [{ managerId, status: { not: "EXITED" } }, ...(search ? [searchWhere(search)] : [])],
+      };
+      return pagedPeople(ctx, where, nameOrder, page, pageSize, v.canSeePhone);
+    },
+
+    // Lazy tree: one query per level (never one per person). The UI expands a node by
+    // calling orgTree(rootId: node, depth: 1) when `reportsCount > 0` and `children` is empty.
+
+    orgTree: async (_: unknown, args: unknown, ctx: GraphQLContext) => {
+      const user = requireAuth(ctx);
+      const { rootId, depth } = parseInput(treeArgs, args);
+      const v = await viewerContext(ctx, user.role);
+      const active: Prisma.EmployeeWhereInput = { status: { not: "EXITED" } };
+
+      const roots = await ctx.prisma.employee.findMany({
+        where: rootId
+          ? { id: rootId, ...active }
+          : {
+              ...active,
+              OR: [{ managerId: null }, { manager: { status: "EXITED" } }],
+            },
+        select: directorySelect,
+        orderBy: nameOrder,
+      });
+      if (rootId && !roots.length) throw fail("Employee not found", "NOT_FOUND");
+      const toNode = (row: DirRow): OrgNode => ({
+        employee: toDirectoryEmployee(row, v.canSeePhone(row)),
+        reportsCount: row._count.reports,
+        children: [],
+      });
+      const rootNodes = roots.map(toNode);
+      const byId = new Map(rootNodes.map((n) => [n.employee.id, n]));
+
+      let level = rootNodes;
+      for (let d = 0; d < (depth ?? 1) && level.length; d++) {
+        const parentIds = level.filter((n) => n.reportsCount > 0).map((n) => n.employee.id);
+        if (!parentIds.length) break;
+        const kids = await ctx.prisma.employee.findMany({
+          where: { managerId: { in: parentIds }, ...active },
+          select: directorySelect,
+          orderBy: nameOrder,
+        });
+        const next: OrgNode[] = [];
+        for (const kid of kids) {
+          const node = toNode(kid);
+          byId.get(kid.managerId!)?.children.push(node);
+          byId.set(kid.id, node);
+          next.push(node);
+        }
+        level = next;
+      }
+      return rootNodes;
+    },
+  },
+} satisfies Resolvers;

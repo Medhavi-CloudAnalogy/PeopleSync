@@ -3,15 +3,15 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/firebase", () => ({ auth: { currentUser: null } }));
+vi.mock("@/lib/firebase", () => ({ auth: { currentUser: null, authStateReady: async () => undefined } }));
 
 import { useCreateEmployee, useChangeEmployeeRole, useEmployee, useEmployees, useExitEmployee, useUpdateEmployee } from "@/hooks/employees/useEmployees";
 import { useCreateTeam, useTeams, useUpdateTeam } from "@/hooks/organization/useTeams";
 import { useCreateDepartment, useDepartments, useUpdateDepartment } from "@/hooks/organization/useDepartments";
 
 const fetchMock = vi.fn();
-const respond = (data: unknown) => fetchMock.mockResolvedValue({ json: async () => ({ data }) });
-const fail = (message: string) => fetchMock.mockResolvedValue({ json: async () => ({ errors: [{ message }] }) });
+const respond = (data: unknown) => fetchMock.mockResolvedValue({ ok: true, status: 200, json: async () => ({ data }) });
+const fail = (message: string) => fetchMock.mockResolvedValue({ ok: true, status: 200, json: async () => ({ errors: [{ message }] }) });
 const lastBody = () => JSON.parse(fetchMock.mock.calls.at(-1)![1].body as string) as { query: string; variables: Record<string, unknown> };
 
 function setup() {
@@ -117,16 +117,16 @@ describe("employee mutations", () => {
     const input = { firstName: "A" } as never;
     await act(() => result.current.mutateAsync(input));
     expect(lastBody().variables).toEqual({ input });
-    expect(invalidatedKeys(invalidate)).toEqual(["employees"]);
+    expect(invalidatedKeys(invalidate)).toEqual(["employees", "directory"]);
   });
 
   it("updateEmployee sends id and input, then refreshes detail and list", async () => {
     respond({ updateEmployee: { id: "e1" } });
     const { wrapper, invalidate } = setup();
     const { result } = renderHook(() => useUpdateEmployee("e1"), { wrapper });
-    await act(() => result.current.mutateAsync({ firstName: "B" } as never));
-    expect(lastBody().variables).toEqual({ id: "e1", input: { firstName: "B" } });
-    expect(invalidatedKeys(invalidate)).toEqual(["employee", "employees"]);
+    await act(() => result.current.mutateAsync({ firstName: "B", managerId: "m2" } as never));
+    expect(lastBody().variables).toEqual({ id: "e1", input: { firstName: "B", managerId: "m2" } });
+    expect(invalidatedKeys(invalidate)).toEqual(["employee", "employees", "directory"]);
   });
 
   it("exitEmployee sends the exit date", async () => {
@@ -135,7 +135,7 @@ describe("employee mutations", () => {
     const { result } = renderHook(() => useExitEmployee("e1"), { wrapper });
     await act(() => result.current.mutateAsync("2026-10-01"));
     expect(lastBody().variables).toEqual({ id: "e1", exitedAt: "2026-10-01" });
-    expect(invalidatedKeys(invalidate)).toEqual(["employee", "employees"]);
+    expect(invalidatedKeys(invalidate)).toEqual(["employee", "employees", "directory"]);
   });
 
   it("changeEmployeeRole sends the role", async () => {
@@ -144,6 +144,6 @@ describe("employee mutations", () => {
     const { result } = renderHook(() => useChangeEmployeeRole("e1"), { wrapper });
     await act(() => result.current.mutateAsync("HR"));
     expect(lastBody().variables).toEqual({ id: "e1", role: "HR" });
-    expect(invalidatedKeys(invalidate)).toEqual(["employee", "employees"]);
+    expect(invalidatedKeys(invalidate)).toEqual(["employee", "employees", "directory"]);
   });
 });
