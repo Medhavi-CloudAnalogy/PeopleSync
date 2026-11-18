@@ -1,4 +1,17 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("../../../../src/config", () => ({
+  default: {
+    bankEncryptionKey: Buffer.alloc(32).toString("base64"),
+    projectMembershipNotifications: false,
+  },
+}));
+vi.mock("../../../../src/utils/firebase-users", () => ({
+  ensureFirebaseUser: vi.fn(),
+  deleteFirebaseUser: vi.fn(),
+  setFirebaseUserDisabled: vi.fn(),
+}));
+
 import { typeDefs } from "../../../../src/graphql/schema";
 import { resolvers } from "../../../../src/graphql/resolvers";
 import { directoryResolvers } from "../../../../src/graphql/resolvers/directory/directory.resolver";
