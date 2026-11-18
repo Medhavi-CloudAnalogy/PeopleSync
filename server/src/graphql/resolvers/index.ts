@@ -19,6 +19,7 @@ import { timesheetResolvers } from "./timesheet/timesheet.resolver";
 import { notificationResolvers } from "./system/notification.resolver";
 import { performanceGoalResolvers } from "./performance/goals.resolver";
 import { performanceFeedbackResolvers } from "./performance/feedback.resolver";
+import { organizationManagementResolvers } from "./org/organization-management.resolver";
 export const resolvers = {
   Employee: {
     ...employeeResolvers.Employee,
@@ -26,6 +27,12 @@ export const resolvers = {
     ...bankAccountResolvers.Employee,
   },
   BankAccount: bankAccountResolvers.BankAccount,
+  Department: organizationManagementResolvers.Department!,
+  Designation: organizationManagementResolvers.Designation!,
+  Location: organizationManagementResolvers.Location!,
+  Team: organizationManagementResolvers.Team!,
+  CostCentre: organizationManagementResolvers.CostCentre!,
+  BusinessUnit: organizationManagementResolvers.BusinessUnit!,
   Query: {
     ...userResolvers.Query,
     ...companyResolvers.Query,
@@ -46,6 +53,7 @@ export const resolvers = {
     ...notificationResolvers.Query,
     ...performanceGoalResolvers.Query,
     ...performanceFeedbackResolvers.Query,
+    ...organizationManagementResolvers.Query,
   },
   Mutation: {
     ...companyResolvers.Mutation,
@@ -65,5 +73,6 @@ export const resolvers = {
     ...notificationResolvers.Mutation,
     ...performanceGoalResolvers.Mutation,
     ...performanceFeedbackResolvers.Mutation,
+    ...organizationManagementResolvers.Mutation,
   },
 };

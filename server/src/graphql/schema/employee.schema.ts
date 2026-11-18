@@ -19,6 +19,9 @@ export const employeeTypeDefs = `#graphql
     location: Location!
     team: Team
     manager: EmployeeRef
+    secondaryManager: EmployeeRef
+    costCentre: CostCentre
+    businessUnit: BusinessUnit
     emergencyContacts: [EmergencyContact!]!
     bankAccount: BankAccount
     phone: String
@@ -68,6 +71,9 @@ export const employeeTypeDefs = `#graphql
     locationId: ID!
     teamId: ID
     managerId: ID
+    secondaryManagerId: ID
+    costCentreId: ID
+    businessUnitId: ID
     employmentType: EmploymentType
     joinedAt: String!
     probationEndsAt: String
@@ -85,8 +91,13 @@ export const employeeTypeDefs = `#graphql
     locationId: ID
     teamId: ID
     managerId: ID
+    secondaryManagerId: ID
+    costCentreId: ID
+    businessUnitId: ID
     employmentType: EmploymentType
     probationEndsAt: String
+    effectiveAt: String
+    reason: String
   }
 
   input EmergencyContactInput {

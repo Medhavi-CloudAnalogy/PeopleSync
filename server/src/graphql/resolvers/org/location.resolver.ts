@@ -22,10 +22,13 @@ export const locationResolvers = {
   Query: {
     locations: async (_: unknown, args: unknown, ctx: GraphQLContext) => {
       requireAuth(ctx);
-      const { page, pageSize, search } = parseInput(pageInput, args);
+      const { page, pageSize, search, isActive, sort } = parseInput(pageInput.extend({
+        isActive: z.boolean().nullish(),
+        sort: z.enum(["name_asc", "name_desc", "created_desc"]).nullish(),
+      }), args);
 
       const where: Prisma.LocationWhereInput = {
-        isActive: true,
+        isActive: isActive ?? true,
         ...(search && {
           OR: [
             { name: { contains: search, mode: "insensitive" } },
@@ -37,7 +40,7 @@ export const locationResolvers = {
       const [items, total] = await ctx.prisma.$transaction([
         ctx.prisma.location.findMany({
           where,
-          orderBy: { name: "asc" },
+          orderBy: sort === "created_desc" ? { createdAt: "desc" } : { name: sort === "name_desc" ? "desc" : "asc" },
           skip: (page - 1) * pageSize,
           take: pageSize,
         }),
