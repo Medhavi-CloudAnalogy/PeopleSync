@@ -1,9 +1,10 @@
 import { GraphQLError } from "graphql";
-import type { PrismaClient } from "@prisma/client";
-
 // Walks the manager chain from candidateManagerId upward. Throws if it ever reaches employeeId.
 export async function assertNoManagerCycle(
-  prisma: PrismaClient,
+  prisma: { employee: { findUnique: (args: {
+    where: { id: string };
+    select: { managerId: true };
+  }) => PromiseLike<{ managerId: string | null } | null> } },
   employeeId: string,
   candidateManagerId: string
 ) {

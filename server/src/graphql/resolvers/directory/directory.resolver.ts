@@ -28,7 +28,13 @@ const directoryArgs = pageInput.extend({
 const optionalEmployeeArgs = z.object({ employeeId: idStr.nullish() });
 const reportsArgs = pageInput.extend({ employeeId: idStr.nullish() });
 const cardArgs = z.object({ employeeId: idStr });
-const treeArgs = z.object({ rootId: idStr.nullish(), depth: z.number().int().min(1).max(3).nullish() });
+const treeArgs = z.object({
+  rootId: idStr.nullish(),
+  depth: z.number().int().min(1).max(3).nullish(),
+  departmentId: idStr.nullish(),
+  locationId: idStr.nullish(),
+  teamId: idStr.nullish(),
+});
 
 const directorySelect = {
   id: true, employeeCode: true, firstName: true, lastName: true, phone: true,
@@ -39,6 +45,9 @@ const directorySelect = {
   team: { select: { name: true } },
   location: { select: { name: true } },
   manager: {
+    select: { id: true, employeeCode: true, firstName: true, lastName: true, designation: { select: { title: true } } },
+  },
+  secondaryManager: {
     select: { id: true, employeeCode: true, firstName: true, lastName: true, designation: { select: { title: true } } },
   },
   _count: { select: { reports: { where: { status: { not: "EXITED" } } } } },
@@ -71,6 +80,16 @@ const toDirectoryEmployee = (e: DirRow, showPhone: boolean) => ({
       lastName: e.manager.lastName,
       fullName: fullName(e.manager),
       designation: e.manager.designation.title,
+    }
+    : null,
+  secondaryManager: e.secondaryManager
+    ? {
+      id: e.secondaryManager.id,
+      employeeCode: e.secondaryManager.employeeCode,
+      firstName: e.secondaryManager.firstName,
+      lastName: e.secondaryManager.lastName,
+      fullName: fullName(e.secondaryManager),
+      designation: e.secondaryManager.designation.title,
     }
     : null,
   reportsCount: e._count.reports,
@@ -168,7 +187,19 @@ export const directoryResolvers = {
       if (!v.viewerId) return null;
       const me = await ctx.prisma.employee.findUnique({ where: { id: v.viewerId }, select: { managerId: true } });
       if (!me?.managerId) return null;
-      const manager = await ctx.prisma.employee.findUnique({ where: { id: me.managerId }, select: directorySelect });
+      let managerId: string | null = me.managerId;
+      let manager: DirRow | null = null;
+      const seen = new Set<string>();
+      while (managerId && !seen.has(managerId)) {
+        seen.add(managerId);
+        const candidate: DirRow | null = await ctx.prisma.employee.findUnique({ where: { id: managerId }, select: directorySelect });
+        if (!candidate) break;
+        if (candidate.status !== "EXITED") {
+          manager = candidate;
+          break;
+        }
+        managerId = candidate.managerId;
+      }
       return manager ? toDirectoryEmployee(manager, true) : null;
 
     },
@@ -185,7 +216,7 @@ export const directoryResolvers = {
       const chain = await walkUp(start.managerId, (id) =>
         ctx.prisma.employee.findUnique({ where: { id }, select: directorySelect }),
       );
-      return chain.map((e) => toDirectoryEmployee(e, v.canSeePhone(e)));
+      return chain.filter((e) => e.status !== "EXITED").map((e) => toDirectoryEmployee(e, v.canSeePhone(e)));
     },
 
     directReports: async (_: unknown, args: unknown, ctx: GraphQLContext) => {
@@ -194,6 +225,10 @@ export const directoryResolvers = {
       const v = await viewerContext(ctx, user.role);
       const managerId = employeeId ?? v.viewerId;
       if (!managerId) throw fail("No employee profile is linked to this account", "FORBIDDEN");
+      if (!v.privileged && managerId !== v.viewerId) {
+        const related = await ctx.prisma.employee.findFirst({ where: { id: managerId, managerId: v.viewerId } });
+        if (!related) throw fail("You may only view direct reports in your reporting relationships", "FORBIDDEN");
+      }
 
       const where: Prisma.EmployeeWhereInput = {
         AND: [{ managerId, status: { not: "EXITED" } }, ...(search ? [searchWhere(search)] : [])],
@@ -206,17 +241,21 @@ export const directoryResolvers = {
 
     orgTree: async (_: unknown, args: unknown, ctx: GraphQLContext) => {
       const user = requireAuth(ctx);
-      const { rootId, depth } = parseInput(treeArgs, args);
+      const { rootId, depth, departmentId, locationId, teamId } = parseInput(treeArgs, args);
       const v = await viewerContext(ctx, user.role);
-      const active: Prisma.EmployeeWhereInput = { status: { not: "EXITED" } };
+      const active: Prisma.EmployeeWhereInput = {
+        status: { not: "EXITED" },
+        ...(departmentId && { departmentId }),
+        ...(locationId && { locationId }),
+        ...(teamId && { teamId }),
+      };
 
+      const scoped = !!(departmentId || locationId || teamId);
       const roots = await ctx.prisma.employee.findMany({
-        where: rootId
-          ? { id: rootId, ...active }
-          : {
-              ...active,
-              OR: [{ managerId: null }, { manager: { status: "EXITED" } }],
-            },
+        where: rootId ? { id: rootId, ...active } : scoped ? active : {
+          ...active,
+          OR: [{ managerId: null }, { manager: { status: "EXITED" } }],
+        },
         select: directorySelect,
         orderBy: nameOrder,
       });
@@ -227,9 +266,12 @@ export const directoryResolvers = {
         children: [],
       });
       const rootNodes = roots.map(toNode);
+      const scopedRootNodes = rootId || !scoped
+        ? rootNodes
+        : rootNodes.filter((node) => !node.employee.manager || !rootNodes.some((candidate) => candidate.employee.id === node.employee.manager?.id));
       const byId = new Map(rootNodes.map((n) => [n.employee.id, n]));
 
-      let level = rootNodes;
+      let level = scopedRootNodes;
       for (let d = 0; d < (depth ?? 1) && level.length; d++) {
         const parentIds = level.filter((n) => n.reportsCount > 0).map((n) => n.employee.id);
         if (!parentIds.length) break;
@@ -247,7 +289,7 @@ export const directoryResolvers = {
         }
         level = next;
       }
-      return rootNodes;
+      return scopedRootNodes;
     },
   },
 } satisfies Resolvers;

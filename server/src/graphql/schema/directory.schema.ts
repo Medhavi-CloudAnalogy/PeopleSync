@@ -28,6 +28,7 @@ export const directoryTypeDefs = `#graphql
     joinedAt: String!
     manager: DirectoryPerson
     reportsCount: Int!
+    secondaryManager: DirectoryPerson
   }
 
   type DirectoryPage { items: [DirectoryEmployee!]!, total: Int!, page: Int!, pageSize: Int! }
@@ -44,6 +45,9 @@ export const directoryTypeDefs = `#graphql
     myManager: DirectoryEmployee
     reportingChain(employeeId: ID): [DirectoryEmployee!]!
     directReports(employeeId: ID, page: Int, pageSize: Int, search: String): DirectoryPage!
-    orgTree(rootId: ID, depth: Int): [OrgNode!]!
+    orgTree(
+      rootId: ID, depth: Int
+      departmentId: ID, locationId: ID, teamId: ID
+    ): [OrgNode!]!
   }
 `;

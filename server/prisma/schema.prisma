@@ -180,19 +180,20 @@ model Company {
 }
 
 model User {
-  id                  String        @id @default(cuid())
-  firebaseUid         String?       @unique
-  email               String        @unique
-  role                Role          @default(EMPLOYEE)
-  isActive            Boolean       @default(true)
-  createdAt           DateTime      @default(now())
-  updatedAt           DateTime      @updatedAt
+  id                  String                        @id @default(cuid())
+  firebaseUid         String?                       @unique
+  email               String                        @unique
+  role                Role                          @default(EMPLOYEE)
+  isActive            Boolean                       @default(true)
+  createdAt           DateTime                      @default(now())
+  updatedAt           DateTime                      @updatedAt
   auditLogs           AuditLog[]
+  organizationChanges EmployeeOrganizationHistory[]
   employee            Employee?
-  projectsCreated     Project[]     @relation("ProjectCreator")
-  projectsUpdated     Project[]     @relation("ProjectUpdater")
-  projectTasksCreated ProjectTask[] @relation("ProjectTaskCreator")
-  projectTasksUpdated ProjectTask[] @relation("ProjectTaskUpdater")
+  projectsCreated     Project[]                     @relation("ProjectCreator")
+  projectsUpdated     Project[]                     @relation("ProjectUpdater")
+  projectTasksCreated ProjectTask[]                 @relation("ProjectTaskCreator")
+  projectTasksUpdated ProjectTask[]                 @relation("ProjectTaskUpdater")
 }
 
 model AuditLog {
@@ -249,12 +250,15 @@ model Department {
   updatedAt DateTime     @updatedAt
   teams     Team[]
   employees Employee[]
+  headId    String?
+  head      Employee?    @relation("DepartmentHead", fields: [headId], references: [id])
 }
 
 model Designation {
   id        String     @id @default(cuid())
   title     String     @unique
   level     Int?
+  grade     String?
   isActive  Boolean    @default(true)
   createdAt DateTime   @default(now())
   updatedAt DateTime   @updatedAt
@@ -270,8 +274,30 @@ model Team {
   createdAt    DateTime   @default(now())
   updatedAt    DateTime   @updatedAt
   employees    Employee[]
+  leadId       String?
+  lead         Employee?  @relation("TeamLead", fields: [leadId], references: [id])
 
   @@unique([departmentId, name])
+}
+
+model CostCentre {
+  id        String     @id @default(cuid())
+  name      String     @unique
+  code      String     @unique
+  isActive  Boolean    @default(true)
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  employees Employee[]
+}
+
+model BusinessUnit {
+  id        String     @id @default(cuid())
+  name      String     @unique
+  code      String     @unique
+  isActive  Boolean    @default(true)
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  employees Employee[]
 }
 
 model Employee {
@@ -287,18 +313,28 @@ model Employee {
   dateOfBirth   DateTime? @db.Date
   gender        Gender?
 
-  departmentId  String
-  department    Department  @relation(fields: [departmentId], references: [id])
-  designationId String
-  designation   Designation @relation(fields: [designationId], references: [id])
-  locationId    String
-  location      Location    @relation(fields: [locationId], references: [id])
-  teamId        String?
-  team          Team?       @relation(fields: [teamId], references: [id])
+  departmentId   String
+  department     Department    @relation(fields: [departmentId], references: [id])
+  designationId  String
+  designation    Designation   @relation(fields: [designationId], references: [id])
+  locationId     String
+  location       Location      @relation(fields: [locationId], references: [id])
+  teamId         String?
+  team           Team?         @relation(fields: [teamId], references: [id])
+  costCentreId   String?
+  costCentre     CostCentre?   @relation(fields: [costCentreId], references: [id])
+  businessUnitId String?
+  businessUnit   BusinessUnit? @relation(fields: [businessUnitId], references: [id])
 
-  managerId String?
-  manager   Employee?  @relation("ReportingLine", fields: [managerId], references: [id])
-  reports   Employee[] @relation("ReportingLine")
+  managerId           String?
+  manager             Employee?                     @relation("ReportingLine", fields: [managerId], references: [id])
+  reports             Employee[]                    @relation("ReportingLine")
+  secondaryManagerId  String?
+  secondaryManager    Employee?                     @relation("SecondaryReportingLine", fields: [secondaryManagerId], references: [id])
+  secondaryReports    Employee[]                    @relation("SecondaryReportingLine")
+  headedDepartments   Department[]                  @relation("DepartmentHead")
+  ledTeams            Team[]                        @relation("TeamLead")
+  organizationHistory EmployeeOrganizationHistory[]
 
   employmentType  EmploymentType   @default(FULL_TIME)
   status          EmploymentStatus @default(ACTIVE)
@@ -336,8 +372,29 @@ model Employee {
   @@index([locationId])
   @@index([teamId])
   @@index([managerId])
+  @@index([secondaryManagerId])
+  @@index([costCentreId])
+  @@index([businessUnitId])
   @@index([status])
   @@index([shiftId])
+}
+
+model EmployeeOrganizationHistory {
+  id          String   @id @default(cuid())
+  employeeId  String
+  employee    Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  field       String
+  oldValue    String?
+  newValue    String?
+  effectiveAt DateTime @db.Date
+  reason      String?
+  changedById String
+  changedBy   User     @relation(fields: [changedById], references: [id])
+  createdAt   DateTime @default(now())
+
+  @@index([employeeId, effectiveAt])
+  @@index([changedById])
+  @@index([field])
 }
 
 model EmergencyContact {
