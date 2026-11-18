@@ -82,7 +82,7 @@ export const MY_SPACE: NavItem[] = [
   },
   soon("My Team", Users),
   soon("My Finances", CircleDollarSign),
-  soon("Org", Building2),
+  { label: "Org", href: "/organization", icon: Building2 },
   soon("Engage", MessageCircleMore),
   soon("Helpdesk", Headset),
   soon("Performance", TrendingUp),
@@ -94,6 +94,7 @@ export const ADMIN: NavSection[] = [
     items: [
       { label: "Employees", href: "/employees", icon: Users2, roles: HR_ROLES },
       { label: "Teams", href: "/teams", icon: Users, roles: HR_ROLES },
+      { label: "Org chart", href: "/organization/chart", icon: Users2 },
     ],
   },
   {
@@ -112,6 +113,8 @@ export const ADMIN: NavSection[] = [
         roles: HR_ROLES,
       },
       { label: "Locations", href: "/locations", icon: MapPin, roles: HR_ROLES },
+      { label: "Cost centres", href: "/cost-centres", icon: CircleDollarSign, roles: HR_ROLES },
+      { label: "Business units", href: "/business-units", icon: Building2, roles: HR_ROLES },
     ],
   },
   {

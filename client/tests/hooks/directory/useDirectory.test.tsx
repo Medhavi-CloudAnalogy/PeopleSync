@@ -48,6 +48,7 @@ const person = (id: string): DirectoryEmployee => ({
   status: "ACTIVE",
   joinedAt: "2024-01-02",
   manager: null,
+  secondaryManager: null,
   reportsCount: 0,
 });
 
@@ -75,7 +76,9 @@ describe("directory hooks", () => {
     const { result } = renderHook(() => useOrgRoots(), { wrapper: setup().wrapper });
 
     await waitFor(() => expect(result.current.data).toEqual(roots));
-    expect(sentBody().query).toContain("orgTree(depth: 1)");
+    expect(sentBody().query).toContain("orgTree(");
+    expect(sentBody().query).toContain("depth: 1");
+    expect(sentBody().variables).toEqual({});
   });
 
   it("fetches one node's children by root id", async () => {

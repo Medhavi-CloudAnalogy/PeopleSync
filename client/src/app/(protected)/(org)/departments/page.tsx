@@ -12,14 +12,19 @@ import PageHeader from "@/components/common/PageHeader";
 import { useCreateDepartment, useDepartments, useUpdateDepartment } from "@/hooks/organization/useDepartments";
 import { NativeSelect } from "@/components/ui/native-select";
 import { ListSkeleton } from "@/components/common/LoadingSkeleton";
+import { useEmployeeDirectory } from "@/hooks/directory/useDirectory";
+import OrganizationLifecycleButton from "@/components/organization/OrganizationLifecycleButton";
 
 // Keep department management consistent with the shared organization workspace layout.
 export default function DepartmentsPage() {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [search, setSearch] = useState("");
-  const list = useDepartments({ page, pageSize, search: search || undefined });
-  const options = useDepartments({ pageSize: 100 }); // parent dropdown and parent-name lookup
+  const [active, setActive] = useState("active");
+  const [sort, setSort] = useState("name_asc");
+  const list = useDepartments({ page, pageSize, search: search || undefined, isActive: active === "active", sort });
+  const options = useDepartments({ pageSize: 100, isActive: true });
+  const people = useEmployeeDirectory({ pageSize: 100, status: "ACTIVE" });
   const createMutation = useCreateDepartment();
   const updateMutation = useUpdateDepartment();
 
@@ -27,6 +32,7 @@ export default function DepartmentsPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [parentId, setParentId] = useState("");
+  const [headId, setHeadId] = useState("");
   const create = editingId ? updateMutation : createMutation;
 
   const nameById = new Map(options.data?.items.map((d) => [d.id, d.name]));
@@ -34,24 +40,26 @@ export default function DepartmentsPage() {
   function reset() {
     setName("");
     setParentId("");
+    setHeadId("");
     setEditingId(null);
     createMutation.reset();
     updateMutation.reset();
   }
 
-  function openEdit(d: { id: string; name: string; parentId: string | null }) {
+  function openEdit(d: { id: string; name: string; parentId: string | null; headId: string | null }) {
     reset();
     setEditingId(d.id);
     setName(d.name);
     setParentId(d.parentId ?? "");
+    setHeadId(d.headId ?? "");
     setOpen(true);
   }
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     const onSuccess = () => { setOpen(false); reset(); };
-    if (editingId) updateMutation.mutate({ id: editingId, name: name.trim() }, { onSuccess });
-    else createMutation.mutate({ name: name.trim(), parentId: parentId || undefined }, { onSuccess });
+    if (editingId) updateMutation.mutate({ id: editingId, name: name.trim(), parentId: parentId || null, headId: headId || null }, { onSuccess });
+    else createMutation.mutate({ name: name.trim(), parentId: parentId || undefined, headId: headId || undefined }, { onSuccess });
   }
 
   return (
@@ -65,6 +73,13 @@ export default function DepartmentsPage() {
             value={search}
             onChange={(e) => { setSearch(e.target.value); setPage(1); }}
           />
+          <NativeSelect aria-label="Filter by active status" value={active} onChange={(e) => { setActive(e.target.value); setPage(1); }}>
+            <option value="active">Active</option>
+            <option value="inactive">Inactive</option>
+          </NativeSelect>
+          <NativeSelect aria-label="Sort departments" value={sort} onChange={(e) => { setSort(e.target.value); setPage(1); }}>
+            <option value="name_asc">Name A–Z</option><option value="name_desc">Name Z–A</option><option value="created_desc">Newest</option>
+          </NativeSelect>
           <RoleGate allow={["SUPER_ADMIN", "ADMIN", "HR"]}>
             <Dialog open={open} onOpenChange={(v) => { setOpen(v); reset(); }}>
               <DialogTrigger asChild>
@@ -84,13 +99,21 @@ export default function DepartmentsPage() {
                     <NativeSelect
                       id="parent"
                       value={parentId}
-                      disabled={!!editingId}
                       onChange={(e) => setParentId(e.target.value)}
                       className="w-full"
                     >
                       <option value="">None</option>
-                      {options.data?.items.map((d) => (
+                      {options.data?.items.filter((d) => d.id !== editingId).map((d) => (
                         <option key={d.id} value={d.id}>{d.name}</option>
+                      ))}
+                    </NativeSelect>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="head">Department head</Label>
+                    <NativeSelect id="head" value={headId} onChange={(e) => setHeadId(e.target.value)} className="w-full">
+                      <option value="">Not assigned</option>
+                      {people.data?.items.map((employee) => (
+                        <option key={employee.id} value={employee.id}>{employee.fullName} · {employee.designation}</option>
                       ))}
                     </NativeSelect>
                   </div>
@@ -114,6 +137,7 @@ export default function DepartmentsPage() {
               <TableRow>
                 <TableHead>Name</TableHead>
                 <TableHead>Parent</TableHead>
+                <TableHead>Headcount</TableHead>
                 <RoleGate allow={["SUPER_ADMIN", "ADMIN", "HR"]}><TableHead className="w-24 text-right">Actions</TableHead></RoleGate>
               </TableRow>
             </TableHeader>
@@ -127,9 +151,11 @@ export default function DepartmentsPage() {
                 <TableRow key={d.id}>
                   <TableCell>{d.name}</TableCell>
                   <TableCell>{d.parentId ? nameById.get(d.parentId) ?? "-" : "-"}</TableCell>
+                  <TableCell>{d.employeeCount}</TableCell>
                   <RoleGate allow={["SUPER_ADMIN", "ADMIN", "HR"]}>
                     <TableCell className="text-right">
                       <Button variant="outline" size="sm" onClick={() => openEdit(d)}>Edit</Button>
+                      <OrganizationLifecycleButton entity="Department" id={d.id} isActive={d.isActive} />
                     </TableCell>
                   </RoleGate>
                 </TableRow>

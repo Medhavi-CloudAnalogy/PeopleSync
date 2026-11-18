@@ -21,7 +21,13 @@ export type CreateEmployeeInput = {
     joinedAt: string;
     probationEndsAt?: string;
 };
-export type UpdateEmployeeInput = Partial<Omit<CreateEmployeeInput, "email">>;
+export type UpdateEmployeeInput = Partial<Omit<CreateEmployeeInput, "email">> & {
+  secondaryManagerId?: string | null;
+  costCentreId?: string | null;
+  businessUnitId?: string | null;
+  effectiveAt?: string;
+  reason?: string;
+};
 
 
 export type EmployeeListItem = {
@@ -37,6 +43,9 @@ export type EmployeeListItem = {
     location: { id: string; name: string };
     team: { id: string; name: string } | null;
     manager: { id: string; employeeCode: string; firstName: string; lastName: string } | null;
+    secondaryManager: { id: string; employeeCode: string; firstName: string; lastName: string } | null;
+    costCentre: { id: string; name: string; code: string } | null;
+    businessUnit: { id: string; name: string; code: string } | null;
 };
 
 export type Employee = EmployeeListItem & {
@@ -71,6 +80,9 @@ const LIST_FIELDS = `
   location { id name }
   team { id name }
   manager { id employeeCode firstName lastName }
+  secondaryManager { id employeeCode firstName lastName }
+  costCentre { id name code }
+  businessUnit { id name code }
 `;
 
 export function useEmployees(params: ListParams = {}) {

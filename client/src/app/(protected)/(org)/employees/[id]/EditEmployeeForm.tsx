@@ -10,6 +10,7 @@ import { useDesignations } from "@/hooks/organization/useDesignations";
 import { useLocations } from "@/hooks/organization/useLocations";
 import { useTeams } from "@/hooks/organization/useTeams";
 import { NativeSelect } from "@/components/ui/native-select";
+import { useOrganizationUnits } from "@/hooks/organization/useOrganization";
 
 function fromEmployee(e: Employee) {
   return {
@@ -24,8 +25,13 @@ function fromEmployee(e: Employee) {
     locationId: e.location.id,
     teamId: e.team?.id ?? "",
     managerId: e.manager?.id ?? "",
+    secondaryManagerId: e.secondaryManager?.id ?? "",
+    costCentreId: e.costCentre?.id ?? "",
+    businessUnitId: e.businessUnit?.id ?? "",
     employmentType: e.employmentType ?? "FULL_TIME",
     probationEndsAt: e.probationEndsAt ?? "",
+    effectiveAt: "",
+    reason: "",
   };
 }
 
@@ -34,7 +40,7 @@ function diff(original: ReturnType<typeof fromEmployee>, form: ReturnType<typeof
   const out: UpdateEmployeeInput = {};
   for (const key of Object.keys(form) as (keyof typeof form)[]) {
     if (form[key] === original[key]) continue;
-    if (key === "teamId" || key === "managerId") {
+    if (key === "teamId" || key === "managerId" || key === "secondaryManagerId" || key === "costCentreId" || key === "businessUnitId") {
       out[key] = form[key]; // "" is sent as-is so the backend can clear the relation
     } else {
       out[key as keyof UpdateEmployeeInput] = (form[key] || undefined) as never;
@@ -59,6 +65,8 @@ export default function EditEmployeeForm({
   const locations = useLocations({ pageSize: 100 });
   const teams = useTeams({ pageSize: 100, departmentId: form.departmentId || undefined });
   const managers = useEmployees({ pageSize: 100 });
+  const costCentres = useOrganizationUnits("costCentres", { pageSize: 100 });
+  const businessUnits = useOrganizationUnits("businessUnits", { pageSize: 100 });
 
   const set = <K extends keyof typeof original>(key: K) =>
     (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
@@ -81,6 +89,39 @@ export default function EditEmployeeForm({
         <div className="space-y-2">
           <Label htmlFor="edit-firstName">First name</Label>
           <Input id="edit-firstName" required value={form.firstName} onChange={set("firstName")} />
+        </div>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="space-y-2">
+            <Label htmlFor="edit-secondary-manager">Dotted-line manager</Label>
+            <NativeSelect id="edit-secondary-manager" value={form.secondaryManagerId} onChange={set("secondaryManagerId")} className="w-full">
+              <option value="">None</option>
+              {managers.data?.items.filter((manager) => manager.id !== employee.id && manager.id !== form.managerId).map((manager) => (
+                <option key={manager.id} value={manager.id}>{manager.firstName} {manager.lastName}</option>
+              ))}
+            </NativeSelect>
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="edit-cost-centre">Cost centre</Label>
+            <NativeSelect id="edit-cost-centre" value={form.costCentreId} onChange={set("costCentreId")} className="w-full">
+              <option value="">None</option>
+              {costCentres.data?.items.map((item) => <option key={item.id} value={item.id}>{item.code} · {item.name}</option>)}
+            </NativeSelect>
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="edit-business-unit">Business unit</Label>
+            <NativeSelect id="edit-business-unit" value={form.businessUnitId} onChange={set("businessUnitId")} className="w-full">
+              <option value="">None</option>
+              {businessUnits.data?.items.map((item) => <option key={item.id} value={item.id}>{item.code} · {item.name}</option>)}
+            </NativeSelect>
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="edit-effective">Effective date</Label>
+            <Input id="edit-effective" type="date" value={form.effectiveAt} onChange={set("effectiveAt")} />
+          </div>
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="edit-reason">Change reason</Label>
+          <Input id="edit-reason" maxLength={500} value={form.reason} onChange={set("reason")} />
         </div>
         <div className="space-y-2">
           <Label htmlFor="edit-lastName">Last name</Label>

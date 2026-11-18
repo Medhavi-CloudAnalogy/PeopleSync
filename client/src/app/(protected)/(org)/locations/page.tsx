@@ -11,6 +11,8 @@ import Pagination from "@/components/common/Pagination";
 import PageHeader from "@/components/common/PageHeader";
 import { useCreateLocation, useLocations, useUpdateLocation } from "@/hooks/organization/useLocations";
 import { ListSkeleton } from "@/components/common/LoadingSkeleton";
+import { NativeSelect } from "@/components/ui/native-select";
+import OrganizationLifecycleButton from "@/components/organization/OrganizationLifecycleButton";
 
 const empty = { name: "", address: "", city: "", country: "" };
 
@@ -19,7 +21,9 @@ export default function LocationsPage() {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [search, setSearch] = useState("");
-  const { data, isLoading, isError } = useLocations({ page, pageSize, search: search || undefined });
+  const [active, setActive] = useState("active");
+  const [sort, setSort] = useState("name_asc");
+  const { data, isLoading, isError } = useLocations({ page, pageSize, search: search || undefined, isActive: active === "active", sort });
   const createMutation = useCreateLocation();
   const updateMutation = useUpdateLocation();
 
@@ -69,6 +73,13 @@ export default function LocationsPage() {
             value={search}
             onChange={(e) => { setSearch(e.target.value); setPage(1); }}
           />
+          <NativeSelect aria-label="Filter location status" value={active} onChange={(e) => { setActive(e.target.value); setPage(1); }}>
+            <option value="active">Active</option>
+            <option value="inactive">Inactive</option>
+          </NativeSelect>
+          <NativeSelect aria-label="Sort locations" value={sort} onChange={(event) => { setSort(event.target.value); setPage(1); }}>
+            <option value="name_asc">Name A–Z</option><option value="name_desc">Name Z–A</option><option value="created_desc">Newest</option>
+          </NativeSelect>
           <RoleGate allow={["SUPER_ADMIN", "ADMIN", "HR"]}>
             <Dialog open={open} onOpenChange={(v) => { setOpen(v); reset(); }}>
               <DialogTrigger asChild>
@@ -118,6 +129,7 @@ export default function LocationsPage() {
                 <TableHead>Name</TableHead>
                 <TableHead>City</TableHead>
                 <TableHead>Country</TableHead>
+                <TableHead>Headcount</TableHead>
                 <RoleGate allow={["SUPER_ADMIN", "ADMIN", "HR"]}><TableHead className="w-24 text-right">Actions</TableHead></RoleGate>
               </TableRow>
             </TableHeader>
@@ -132,9 +144,11 @@ export default function LocationsPage() {
                   <TableCell>{l.name}</TableCell>
                   <TableCell>{l.city ?? "-"}</TableCell>
                   <TableCell>{l.country ?? "-"}</TableCell>
+                  <TableCell>{l.employeeCount}</TableCell>
                   <RoleGate allow={["SUPER_ADMIN", "ADMIN", "HR"]}>
                     <TableCell className="text-right">
                       <Button variant="outline" size="sm" onClick={() => openEdit(l)}>Edit</Button>
+                      <OrganizationLifecycleButton entity="Location" id={l.id} isActive={l.isActive} />
                     </TableCell>
                   </RoleGate>
                 </TableRow>
