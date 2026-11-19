@@ -435,9 +435,15 @@ export type GoalHistory = {
 
 export type GoalKeyResult = {
   __typename?: 'GoalKeyResult';
+  completed: Scalars['Boolean']['output'];
   id: Scalars['ID']['output'];
   name: Scalars['String']['output'];
   position: Scalars['Int']['output'];
+};
+
+export type GoalKeyResultUpdateInput = {
+  completed?: InputMaybe<Scalars['Boolean']['input']>;
+  name?: InputMaybe<Scalars['String']['input']>;
 };
 
 export type GoalPriority =
@@ -654,6 +660,7 @@ export type Mutation = {
   createShift: Shift;
   createTeam: Team;
   deleteGoal: Scalars['Boolean']['output'];
+  deleteGoalKeyResult: Scalars['Boolean']['output'];
   exitEmployee: Employee;
   markAllNotificationsRead: Scalars['Int']['output'];
   markNotificationRead: Notification;
@@ -681,6 +688,7 @@ export type Mutation = {
   updateDesignation: Designation;
   updateEmployee: Employee;
   updateGoal: PerformanceGoal;
+  updateGoalKeyResult: GoalKeyResult;
   updateGoalProgress: PerformanceGoal;
   updateLeaveType: LeaveType;
   updateLocation: Location;
@@ -829,6 +837,12 @@ export type MutationCreateTeamArgs = {
 
 export type MutationDeleteGoalArgs = {
   id: Scalars['ID']['input'];
+};
+
+
+export type MutationDeleteGoalKeyResultArgs = {
+  goalId: Scalars['ID']['input'];
+  keyResultId: Scalars['ID']['input'];
 };
 
 
@@ -998,6 +1012,13 @@ export type MutationUpdateEmployeeArgs = {
 export type MutationUpdateGoalArgs = {
   id: Scalars['ID']['input'];
   input: PerformanceGoalUpdateInput;
+};
+
+
+export type MutationUpdateGoalKeyResultArgs = {
+  goalId: Scalars['ID']['input'];
+  input: GoalKeyResultUpdateInput;
+  keyResultId: Scalars['ID']['input'];
 };
 
 
@@ -2174,6 +2195,7 @@ export type ResolversTypes = {
   GoalDataSource: GoalDataSource;
   GoalHistory: ResolverTypeWrapper<GoalHistory>;
   GoalKeyResult: ResolverTypeWrapper<GoalKeyResult>;
+  GoalKeyResultUpdateInput: GoalKeyResultUpdateInput;
   GoalPriority: GoalPriority;
   GoalProgressDirection: GoalProgressDirection;
   GoalProgressType: GoalProgressType;
@@ -2312,6 +2334,7 @@ export type ResolversParentTypes = {
   Float: Scalars['Float']['output'];
   GoalHistory: GoalHistory;
   GoalKeyResult: GoalKeyResult;
+  GoalKeyResultUpdateInput: GoalKeyResultUpdateInput;
   ID: Scalars['ID']['output'];
   Int: Scalars['Int']['output'];
   LeaveBalance: LeaveBalance;
@@ -2673,6 +2696,7 @@ export type GoalHistoryResolvers<ContextType = GraphQLContext, ParentType extend
 };
 
 export type GoalKeyResultResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['GoalKeyResult'] = ResolversParentTypes['GoalKeyResult']> = {
+  completed?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType>;
   id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
   name?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   position?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
@@ -2798,6 +2822,7 @@ export type MutationResolvers<ContextType = GraphQLContext, ParentType extends R
   createShift?: Resolver<ResolversTypes['Shift'], ParentType, ContextType, RequireFields<MutationCreateShiftArgs, 'input'>>;
   createTeam?: Resolver<ResolversTypes['Team'], ParentType, ContextType, RequireFields<MutationCreateTeamArgs, 'departmentId' | 'name'>>;
   deleteGoal?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationDeleteGoalArgs, 'id'>>;
+  deleteGoalKeyResult?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationDeleteGoalKeyResultArgs, 'goalId' | 'keyResultId'>>;
   exitEmployee?: Resolver<ResolversTypes['Employee'], ParentType, ContextType, RequireFields<MutationExitEmployeeArgs, 'exitedAt' | 'id'>>;
   markAllNotificationsRead?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
   markNotificationRead?: Resolver<ResolversTypes['Notification'], ParentType, ContextType, RequireFields<MutationMarkNotificationReadArgs, 'id'>>;
@@ -2825,6 +2850,7 @@ export type MutationResolvers<ContextType = GraphQLContext, ParentType extends R
   updateDesignation?: Resolver<ResolversTypes['Designation'], ParentType, ContextType, RequireFields<MutationUpdateDesignationArgs, 'id' | 'title'>>;
   updateEmployee?: Resolver<ResolversTypes['Employee'], ParentType, ContextType, RequireFields<MutationUpdateEmployeeArgs, 'id' | 'input'>>;
   updateGoal?: Resolver<ResolversTypes['PerformanceGoal'], ParentType, ContextType, RequireFields<MutationUpdateGoalArgs, 'id' | 'input'>>;
+  updateGoalKeyResult?: Resolver<ResolversTypes['GoalKeyResult'], ParentType, ContextType, RequireFields<MutationUpdateGoalKeyResultArgs, 'goalId' | 'input' | 'keyResultId'>>;
   updateGoalProgress?: Resolver<ResolversTypes['PerformanceGoal'], ParentType, ContextType, RequireFields<MutationUpdateGoalProgressArgs, 'id' | 'progress'>>;
   updateLeaveType?: Resolver<ResolversTypes['LeaveType'], ParentType, ContextType, RequireFields<MutationUpdateLeaveTypeArgs, 'id' | 'input'>>;
   updateLocation?: Resolver<ResolversTypes['Location'], ParentType, ContextType, RequireFields<MutationUpdateLocationArgs, 'id' | 'name'>>;

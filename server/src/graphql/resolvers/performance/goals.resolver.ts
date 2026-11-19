@@ -60,6 +60,10 @@ const goalUpdateInput = z.object({
   successMetric: successMetricInput.nullish(),
   keyResults: keyResultsInput.nullish(),
 }).refine((value) => Object.keys(value).length > 0);
+const goalKeyResultUpdateInput = z.object({
+  name: z.string().trim().min(1).max(200).optional(),
+  completed: z.boolean().optional(),
+}).refine((value) => Object.keys(value).length > 0);
 
 const goalInclude = {
   employee: { select: employeeSelect },
@@ -68,7 +72,38 @@ const goalInclude = {
   history: { include: { actor: { select: employeeSelect } }, orderBy: { createdAt: "asc" as const } },
 } satisfies Prisma.PerformanceGoalInclude;
 
+async function assertGoalKeyResultAccess(ctx: GraphQLContext, goalId: string, keyResultId: string) {
+  const actor = requireAuth(ctx);
+  const allowed = await allowedEmployeeIds(ctx);
+  const goal = await ctx.prisma.performanceGoal.findFirst({
+    where: { id: goalId, OR: [{ employeeId: { in: allowed } }, { scope: "ORGANIZATION" }] },
+    select: { id: true, scope: true },
+  });
+  if (!goal) throw fail("Goal not found", "NOT_FOUND");
+  if (goal.scope === "ORGANIZATION" && !isHr(actor.role)) throw fail("Only HR can manage organization-wide goals", "FORBIDDEN");
+  const keyResult = await ctx.prisma.goalKeyResult.findFirst({
+    where: { id: keyResultId, goalId: goal.id },
+    select: { id: true },
+  });
+  if (!keyResult) throw fail("Sub-objective not found", "NOT_FOUND");
+  return actor;
+}
+
 export const performanceGoalResolvers = {
+  GoalHistory: {
+    createdAt: (entry: { createdAt: Date | string }) =>
+      entry.createdAt instanceof Date ? entry.createdAt.toISOString() : new Date(entry.createdAt).toISOString(),
+  },
+  PerformanceGoal: {
+    startsAt: (goal: { startsAt: Date | string }) =>
+      isoDate(goal.startsAt instanceof Date ? goal.startsAt : new Date(goal.startsAt)),
+    dueAt: (goal: { dueAt: Date | string }) =>
+      isoDate(goal.dueAt instanceof Date ? goal.dueAt : new Date(goal.dueAt)),
+    createdAt: (goal: { createdAt: Date | string }) =>
+      goal.createdAt instanceof Date ? goal.createdAt.toISOString() : new Date(goal.createdAt).toISOString(),
+    updatedAt: (goal: { updatedAt: Date | string }) =>
+      goal.updatedAt instanceof Date ? goal.updatedAt.toISOString() : new Date(goal.updatedAt).toISOString(),
+  },
   Query: {
     myGoals: async (_: unknown, __: unknown, ctx: GraphQLContext) => {
       requireAuth(ctx);
@@ -153,9 +188,11 @@ export const performanceGoalResolvers = {
         const startsAt = input.startsAt ? parseDate(input.startsAt) : existing.startsAt;
         const dueAt = input.dueAt ? parseDate(input.dueAt) : existing.dueAt;
         if (dueAt < startsAt) throw fail("Goal due date must be on or after its start date");
-        if (dueAt < new Date(new Date().toISOString().slice(0, 10))) throw fail("A goal's due date cannot be in the past");
         const status = input.status ?? existing.status;
-        if (status === "COMPLETED" && existing.progress !== 100) throw fail("Set progress to 100 before completing a goal");
+        const closing = status === "COMPLETED";
+        const progress = closing ? 100 : existing.progress;
+        if (!closing && dueAt < new Date(new Date().toISOString().slice(0, 10))) throw fail("A goal's due date cannot be in the past");
+        if (status === "COMPLETED" && progress !== 100) throw fail("Set progress to 100 before completing a goal");
         if (status === "NOT_STARTED" && existing.progress !== 0) throw fail("A goal with progress cannot return to NOT_STARTED");
         if (status === "IN_PROGRESS" && existing.progress === 100) throw fail("Set progress below 100 to keep a goal IN_PROGRESS");
         const goal = await tx.performanceGoal.update({
@@ -165,7 +202,7 @@ export const performanceGoalResolvers = {
             ...(input.description !== undefined ? { description: input.description } : {}),
             ...(input.target !== undefined ? { target: input.target } : {}),
             ...(input.priority !== undefined ? { priority: input.priority } : {}),
-            startsAt, dueAt, status,
+            startsAt, dueAt, status, progress,
           },
           include: goalInclude,
         });
@@ -181,12 +218,29 @@ export const performanceGoalResolvers = {
           }
         }
         if (input.keyResults !== undefined) {
+          const existingKeyResults = await tx.goalKeyResult.findMany({
+            where: { goalId: goal.id },
+            orderBy: { position: "asc" },
+            select: { name: true, completed: true },
+          });
+          const completionByName = new Map<string, boolean[]>();
+          for (const result of existingKeyResults) {
+            const values = completionByName.get(result.name) ?? [];
+            values.push(result.completed);
+            completionByName.set(result.name, values);
+          }
           await tx.goalKeyResult.deleteMany({ where: { goalId: goal.id } });
           if (input.keyResults?.length) {
-            await tx.goalKeyResult.createMany({ data: input.keyResults.map((name, position) => ({ goalId: goal.id, name, position })) });
+            await tx.goalKeyResult.createMany({
+              data: input.keyResults.map((name, position) => {
+                const completionValues = completionByName.get(name);
+                const completed = completionValues?.shift() ?? false;
+                return { goalId: goal.id, name, position, completed };
+              }),
+            });
           }
         }
-        if (status !== existing.status) await tx.goalHistory.create({ data: { goalId: goal.id, actorId: await ctx.getViewerEmployeeId(), progress: existing.progress, status, comment: "Goal status updated" } });
+        if (status !== existing.status) await tx.goalHistory.create({ data: { goalId: goal.id, actorId: await ctx.getViewerEmployeeId(), progress, status, comment: closing ? "Objective closed" : "Goal status updated" } });
         await writeAudit(tx, actor.id, { action: "performance.goal.update", entity: "PerformanceGoal", entityId: goal.id, changes: { ...input } as Prisma.InputJsonValue });
         return tx.performanceGoal.findUnique({ where: { id: goal.id }, include: goalInclude });
       });
@@ -213,6 +267,44 @@ export const performanceGoalResolvers = {
           changes: { employeeId: goal.employeeId, scope: goal.scope, status: goal.status },
         });
         await tx.performanceGoal.delete({ where: { id: goal.id } });
+        return true;
+      });
+    },
+    updateGoalKeyResult: async (
+      _: unknown,
+      args: { goalId: string; keyResultId: string; input: z.infer<typeof goalKeyResultUpdateInput> },
+      ctx: GraphQLContext,
+    ) => {
+      const actor = await assertGoalKeyResultAccess(ctx, args.goalId, args.keyResultId);
+      const input = parseInput(goalKeyResultUpdateInput, args.input);
+      return ctx.prisma.$transaction(async (tx) => {
+        const keyResult = await tx.goalKeyResult.update({
+          where: { id: args.keyResultId },
+          data: input,
+        });
+        await writeAudit(tx, actor.id, {
+          action: "performance.goal.key-result.update",
+          entity: "GoalKeyResult",
+          entityId: keyResult.id,
+          changes: input as Prisma.InputJsonValue,
+        });
+        return keyResult;
+      });
+    },
+    deleteGoalKeyResult: async (
+      _: unknown,
+      args: { goalId: string; keyResultId: string },
+      ctx: GraphQLContext,
+    ) => {
+      const actor = await assertGoalKeyResultAccess(ctx, args.goalId, args.keyResultId);
+      return ctx.prisma.$transaction(async (tx) => {
+        await tx.goalKeyResult.delete({ where: { id: args.keyResultId } });
+        await writeAudit(tx, actor.id, {
+          action: "performance.goal.key-result.delete",
+          entity: "GoalKeyResult",
+          entityId: args.keyResultId,
+          changes: { goalId: args.goalId },
+        });
         return true;
       });
     },

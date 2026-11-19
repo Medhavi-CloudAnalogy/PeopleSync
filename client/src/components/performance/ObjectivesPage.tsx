@@ -4,14 +4,23 @@ import { useMemo, useState, type FormEvent } from "react";
 import {
   CalendarDays,
   Check,
+  Activity,
+  CheckCircle2,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ClipboardList,
+  Copy,
   FilterX,
   Info,
+  ListChecks,
+  MapPin,
+  MoreVertical,
+  Pencil,
   Plus,
   Search,
   Target,
+  Trash2,
   UserRound,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -35,9 +44,11 @@ import type {
 } from "@/gql/graphql";
 import {
   useCreateGoal,
+  useDeleteGoalKeyResult,
   useDeleteGoal,
   useMyGoals,
   useUpdateGoal,
+  useUpdateGoalKeyResult,
   useUpdateGoalProgress,
 } from "@/hooks/performance/usePerformance";
 import { PerformanceEmpty, PerformanceError, PerformanceLoading } from "./PerformancePageStates";
@@ -46,6 +57,8 @@ import { useMe } from "@/hooks/auth/useMe";
 type Goal = MyPerformanceGoalsQuery["myGoals"][number];
 type StatusLabel = "On track" | "Needs attention" | "At risk" | "Closed" | "Cancelled" | "Not started";
 type GoalTypeFilter = "All types" | "Individual" | "Organization";
+
+const OBJECTIVE_ROW_COLUMNS = "grid-cols-[minmax(240px,1fr)_112px_180px_140px_180px_32px]";
 
 const STATUS_TONES: Record<StatusLabel, string> = {
   "On track": "bg-success/10 text-success",
@@ -86,9 +99,16 @@ function quarterRange(label: string) {
 }
 
 function formatDate(value: string) {
-  const date = value.slice(0, 10);
+  const timestamp = /^\d{10,13}$/.test(value)
+    ? Number(value) * (value.length === 10 ? 1000 : 1)
+    : Number.NaN;
+  const date = Number.isFinite(timestamp)
+    ? new Date(timestamp).toISOString().slice(0, 10)
+    : value.slice(0, 10);
+  const parsedDate = new Date(`${date}T00:00:00`);
+  if (!Number.isFinite(parsedDate.getTime())) return "Invalid date";
   return new Intl.DateTimeFormat("en", { day: "2-digit", month: "short", year: "numeric" }).format(
-    new Date(`${date}T00:00:00`)
+    parsedDate
   );
 }
 
@@ -105,12 +125,21 @@ function progressTypeLabel(value: GoalProgressType) {
   return value === "PERCENTAGE" ? "Percentage" : value === "CURRENCY" ? "Currency" : "Number";
 }
 
-function progressDirectionLabel(value: GoalProgressDirection) {
-  return value === "INCREASE_FROM" ? "Increase from" : "Decrease from";
-}
-
 function goalScopeLabel(scope: GoalScope) {
   return scope === "ORGANIZATION" ? "Organization" : "Individual";
+}
+
+function progressChartPoints(goal: Goal) {
+  const values = goal.history.map((entry) => entry.progress);
+  if (!values.length || values[values.length - 1] !== goal.progress) values.push(goal.progress);
+  const left = 48;
+  const right = 590;
+  const top = 20;
+  const bottom = 184;
+  return values.map((value, index) => ({
+    x: values.length === 1 ? right : left + (index / (values.length - 1)) * (right - left),
+    y: bottom - (value / 100) * (bottom - top),
+  }));
 }
 
 export default function ObjectivesPage() {
@@ -118,9 +147,30 @@ export default function ObjectivesPage() {
   const goalsQuery = useMyGoals();
   const createGoal = useCreateGoal();
   const updateGoal = useUpdateGoal();
+  const updateGoalKeyResult = useUpdateGoalKeyResult();
+  const deleteGoalKeyResult = useDeleteGoalKeyResult();
   const deleteGoal = useDeleteGoal();
   const updateProgress = useUpdateGoalProgress();
   const goals = useMemo(() => goalsQuery.data ?? [], [goalsQuery.data]);
+  const [selectedSubTopicId, setSelectedSubTopicId] = useState<{ goalId: string; keyResultId: string } | null>(null);
+  const [subTopicTab, setSubTopicTab] = useState<"Progress" | "Activity">("Progress");
+  const [activityNote, setActivityNote] = useState("");
+  const [openSubTopicMenuId, setOpenSubTopicMenuId] = useState<string | null>(null);
+  const [editingSubTopicId, setEditingSubTopicId] = useState<{ goalId: string; keyResultId: string } | null>(null);
+  const [subTopicEditName, setSubTopicEditName] = useState("");
+  const [deleteSubTopicTarget, setDeleteSubTopicTarget] = useState<{ goalId: string; keyResultId: string; name: string } | null>(null);
+  const selectedSubTopic = useMemo(() => {
+    if (!selectedSubTopicId) return null;
+    const goal = goals.find((item) => item.id === selectedSubTopicId.goalId);
+    const result = goal?.keyResults.find((item) => item.id === selectedSubTopicId.keyResultId);
+    return goal && result ? { goal, result } : null;
+  }, [goals, selectedSubTopicId]);
+  const editingSubTopic = useMemo(() => {
+    if (!editingSubTopicId) return null;
+    const goal = goals.find((item) => item.id === editingSubTopicId.goalId);
+    const result = goal?.keyResults.find((item) => item.id === editingSubTopicId.keyResultId);
+    return goal && result ? { goal, result } : null;
+  }, [goals, editingSubTopicId]);
   const [selectedTimeframes, setSelectedTimeframes] = useState<string[]>([CURRENT_QUARTER]);
   const [objectiveTimeframe, setObjectiveTimeframe] = useState(CURRENT_QUARTER);
   const [timeframeMenuOpen, setTimeframeMenuOpen] = useState(false);
@@ -132,9 +182,11 @@ export default function ObjectivesPage() {
   const [statusFilter, setStatusFilter] = useState<"All statuses" | StatusLabel>("All statuses");
   const [search, setSearch] = useState("");
   const [expanded, setExpanded] = useState<string[]>([]);
+  const [openGoalMenuId, setOpenGoalMenuId] = useState<string | null>(null);
   const [addOpen, setAddOpen] = useState(false);
   const [addStep, setAddStep] = useState(1);
   const [addError, setAddError] = useState<string | null>(null);
+  const [addedKeyResultLabel, setAddedKeyResultLabel] = useState<"Sub-objective" | "Key result" | "Task" | null>(null);
   const [progressGoal, setProgressGoal] = useState<Goal | null>(null);
   const [progressValue, setProgressValue] = useState(0);
   const [progressComment, setProgressComment] = useState("");
@@ -226,11 +278,11 @@ export default function ObjectivesPage() {
     { "On track": 0, "Needs attention": 0, "At risk": 0, Closed: 0, Cancelled: 0, "Not started": 0 }
   );
 
-  const resetForm = () => {
-    const dates = quarterRange(CURRENT_QUARTER);
+  const resetForm = (quarter = CURRENT_QUARTER) => {
+    const dates = quarterRange(quarter);
     setTitle("");
     setDescription("");
-    setObjectiveTimeframe(CURRENT_QUARTER);
+    setObjectiveTimeframe(quarter);
     setScope("INDIVIDUAL");
     setPriority("MEDIUM");
     setStartDate(dates.start);
@@ -248,11 +300,12 @@ export default function ObjectivesPage() {
     setShowTags(false);
     setTags("");
     setAddError(null);
+    setAddedKeyResultLabel(null);
     setAddStep(1);
   };
 
-  const openAddDrawer = () => {
-    resetForm();
+  const openAddDrawer = (quarter?: string) => {
+    resetForm(quarter ?? selectedTimeframes[0] ?? CURRENT_QUARTER);
     setAddOpen(true);
   };
 
@@ -263,17 +316,19 @@ export default function ObjectivesPage() {
   };
 
   const openProgressDialog = (goal: Goal) => {
+    setSelectedSubTopicId(null);
     setProgressGoal(goal);
     setProgressValue(goal.progress);
     setProgressComment("");
   };
 
-  const openEditDrawer = (goal: Goal) => {
+  const openEditDrawer = (goal: Goal, addItemLabel?: "Sub-objective" | "Key result" | "Task") => {
     setEditingGoal(goal);
     setTitle(goal.title);
     setDescription(goal.description ?? "");
     setScope(goal.scope);
     setPriority(goal.priority);
+    setObjectiveTimeframe(getQuarterLabel(goal.startsAt));
     setStartDate(goal.startsAt.slice(0, 10));
     setDueDate(goal.dueAt.slice(0, 10));
     setProgressType(goal.successMetric?.progressType ?? "PERCENTAGE");
@@ -283,13 +338,22 @@ export default function ObjectivesPage() {
     setMetricName(goal.successMetric?.metricName ?? "");
     setAutoUpdate(goal.successMetric?.autoUpdate ?? false);
     setDataSource(goal.successMetric?.dataSource ?? "");
-    setKeyResults(goal.keyResults.map((result) => result.name));
+    setKeyResults([
+      ...goal.keyResults.map((result) => result.name),
+      ...(addItemLabel ? [""] : []),
+    ]);
+    setAddedKeyResultLabel(addItemLabel ?? null);
     setShowDescription(Boolean(goal.description));
     setShowTags(false);
     setIncludeInReviews(true);
-    setAddStep(1);
+    setAddStep(addItemLabel ? 2 : 1);
     setAddError(null);
     setAddOpen(true);
+  };
+
+  const addChildItem = (goal: Goal, label: "Sub-objective" | "Key result" | "Task") => {
+    setOpenGoalMenuId(null);
+    openEditDrawer(goal, label);
   };
 
   const goToMeasurement = () => {
@@ -350,6 +414,9 @@ export default function ObjectivesPage() {
       };
       if (editingGoal) {
         await updateGoal.mutateAsync({ id: editingGoal.id, input });
+        if (addedKeyResultLabel) {
+          setExpanded((current) => current.includes(editingGoal.id) ? current : [...current, editingGoal.id]);
+        }
         toast.success("Objective updated.");
       } else {
         await createGoal.mutateAsync({ input: { ...input, scope } });
@@ -372,6 +439,124 @@ export default function ObjectivesPage() {
       setProgressComment("");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Unable to update objective progress.");
+    }
+  };
+
+  const closeObjective = async (goal: Goal) => {
+    setOpenGoalMenuId(null);
+    try {
+      await updateGoal.mutateAsync({ id: goal.id, input: { status: "COMPLETED" } });
+      toast.success("Objective closed.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Unable to close objective.");
+    }
+  };
+
+  const saveSubTopicNote = async (event?: FormEvent<HTMLFormElement>) => {
+    event?.preventDefault();
+    if (!selectedSubTopic) return;
+    const comment = activityNote.trim();
+    if (!comment) return;
+    try {
+      await updateProgress.mutateAsync({
+        id: selectedSubTopic.goal.id,
+        progress: selectedSubTopic.goal.progress,
+        comment,
+      });
+      setActivityNote("");
+      toast.success("Activity note added.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Unable to add activity note.");
+    }
+  };
+
+  const openSubTopicEdit = (goal: Goal, result: Goal["keyResults"][number]) => {
+    setOpenSubTopicMenuId(null);
+    setEditingSubTopicId({ goalId: goal.id, keyResultId: result.id });
+    setSubTopicEditName(result.name);
+  };
+
+  const saveSubTopicEdit = async (event?: FormEvent<HTMLFormElement>) => {
+    event?.preventDefault();
+    if (!editingSubTopic || !subTopicEditName.trim()) return;
+    try {
+      await updateGoalKeyResult.mutateAsync({
+        goalId: editingSubTopic.goal.id,
+        keyResultId: editingSubTopic.result.id,
+        input: { name: subTopicEditName.trim() },
+      });
+      setEditingSubTopicId(null);
+      toast.success("Sub-objective updated.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Unable to update sub-objective.");
+    }
+  };
+
+  const closeSubTopic = async (goal: Goal, result: Goal["keyResults"][number]) => {
+    setOpenSubTopicMenuId(null);
+    try {
+      await updateGoalKeyResult.mutateAsync({
+        goalId: goal.id,
+        keyResultId: result.id,
+        input: { completed: true },
+      });
+      toast.success("Sub-objective closed.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Unable to close sub-objective.");
+    }
+  };
+
+  const confirmDeleteSubTopic = async () => {
+    if (!deleteSubTopicTarget) return;
+    try {
+      await deleteGoalKeyResult.mutateAsync({
+        goalId: deleteSubTopicTarget.goalId,
+        keyResultId: deleteSubTopicTarget.keyResultId,
+      });
+      if (selectedSubTopicId?.keyResultId === deleteSubTopicTarget.keyResultId) setSelectedSubTopicId(null);
+      setDeleteSubTopicTarget(null);
+      toast.success("Sub-objective deleted.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Unable to delete sub-objective.");
+    }
+  };
+
+  const cloneObjective = async (goal: Goal) => {
+    setOpenGoalMenuId(null);
+    const dates = goal.dueAt.slice(0, 10) < new Date().toISOString().slice(0, 10)
+      ? quarterRange(CURRENT_QUARTER)
+      : { start: goal.startsAt.slice(0, 10), end: goal.dueAt.slice(0, 10) };
+    const quarter = getQuarterLabel(dates.start);
+    try {
+      await createGoal.mutateAsync({
+        input: {
+          title: `${goal.title.slice(0, 153)} (copy)`,
+          target: goal.target,
+          description: goal.description ?? undefined,
+          priority: goal.priority,
+          startsAt: dates.start,
+          dueAt: dates.end,
+          scope: goal.scope === "ORGANIZATION" ? "INDIVIDUAL" : goal.scope,
+          successMetric: goal.successMetric
+            ? {
+                progressType: goal.successMetric.progressType,
+                startValue: goal.successMetric.startValue,
+                endValue: goal.successMetric.endValue,
+                direction: goal.successMetric.direction,
+                metricName: goal.successMetric.metricName,
+                autoUpdate: goal.successMetric.autoUpdate,
+                dataSource: goal.successMetric.dataSource,
+              }
+            : undefined,
+          keyResults: goal.keyResults.map((result) => result.name),
+        },
+      });
+      setSelectedTimeframes([quarter]);
+      setTimeframeCategory(quarter === CURRENT_QUARTER ? "Active" : "Selected");
+      setExpandedTimeframes([quarter]);
+      toast.success("Objective cloned.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Unable to clone objective.");
     }
   };
 
@@ -505,7 +690,7 @@ export default function ObjectivesPage() {
             )}
           </div>
         </div>
-        <Button onClick={openAddDrawer} className="gap-1.5">
+        <Button onClick={() => openAddDrawer()} className="gap-1.5">
           <Plus aria-hidden="true" />
           Add objective
           <ChevronDown aria-hidden="true" className="ml-1 size-4" />
@@ -594,7 +779,7 @@ export default function ObjectivesPage() {
                 <Info aria-hidden="true" className="size-3.5 text-muted-foreground" />
               </div>
               {quarterExpanded && (
-                <div className="overflow-hidden rounded-md border border-border bg-card">
+                <div className="overflow-visible rounded-md border border-border bg-card">
                   {quarterVisibleGoals.length > 0 ? (
                     <ul className="divide-y divide-border">
                       {quarterVisibleGoals.map((goal) => {
@@ -602,7 +787,7 @@ export default function ObjectivesPage() {
                         const status = goalStatus(goal);
                         return (
                           <li key={goal.id}>
-                            <div className="grid min-h-[58px] grid-cols-[minmax(240px,1fr)_112px_132px_72px_180px] items-center gap-3 px-4 py-2">
+                            <div className={`grid min-h-[58px] ${OBJECTIVE_ROW_COLUMNS} items-center gap-3 px-4 py-2`}>
                               <div className="flex min-w-0 items-center gap-2">
                                 <Button variant="ghost" size="icon-xs" aria-label={`${isExpanded ? "Collapse" : "Expand"} ${goal.title}`} onClick={() => setExpanded((current) => isExpanded ? current.filter((id) => id !== goal.id) : [...current, goal.id])}>
                                   {isExpanded ? <ChevronDown aria-hidden="true" /> : <ChevronRight aria-hidden="true" />}
@@ -610,45 +795,100 @@ export default function ObjectivesPage() {
                                 <Target aria-hidden="true" className="size-4 shrink-0 text-primary" />
                                 <span className="truncate font-medium">{goal.title}</span>
                                 <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] ${STATUS_TONES[status]}`}>{status}</span>
+                                <Button type="button" variant="ghost" size="icon-xs" aria-label={`Add sub-objective to ${goal.title}`} title="Add sub-objective" onClick={() => addChildItem(goal, "Sub-objective")}>
+                                  <Plus aria-hidden="true" />
+                                </Button>
                               </div>
                               <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground"><UserRound aria-hidden="true" className="size-3.5" />{goalScopeLabel(goal.scope)}</span>
                               <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground"><CalendarDays aria-hidden="true" className="size-3.5" />Due {formatDate(goal.dueAt)}</span>
                               <span className="text-xs text-muted-foreground">{goal.employee ? `${goal.employee.firstName} ${goal.employee.lastName}` : "Organization"}</span>
-                              <div className="flex items-center gap-2">
-                                <div className="h-1.5 w-20 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary" style={{ width: `${goal.progress}%` }} /></div>
-                                <span className="w-9 text-right text-xs font-semibold tabular-nums">{goal.progress}%</span>
+                              <div className="flex justify-center">
+                                <button
+                                  type="button"
+                                  aria-label={`Update progress for ${goal.title}`}
+                                  onClick={() => openProgressDialog(goal)}
+                                  disabled={goal.status === "COMPLETED" || goal.status === "CANCELLED"}
+                                  className="flex flex-col items-center gap-1 disabled:opacity-50"
+                                >
+                                  <span className="flex items-center gap-2">
+                                    <span className="h-1.5 w-20 overflow-hidden rounded-full bg-muted"><span className="block h-full rounded-full bg-primary" style={{ width: `${goal.progress}%` }} /></span>
+                                    <span className="w-9 text-right text-xs font-semibold tabular-nums">{goal.progress}%</span>
+                                  </span>
+                                </button>
+                              </div>
+                              <div className="relative flex justify-end">
+                                <Button type="button" variant="ghost" size="icon-xs" aria-label={`Actions for ${goal.title}`} aria-haspopup="menu" aria-expanded={openGoalMenuId === goal.id} onClick={() => setOpenGoalMenuId((current) => current === goal.id ? null : goal.id)}>
+                                  <MoreVertical aria-hidden="true" />
+                                </Button>
+                                {openGoalMenuId === goal.id && (
+                                  <div role="menu" aria-label={`${goal.title} actions`} className="absolute right-0 top-full z-30 mt-1 w-44 rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-lg">
+                                    <button type="button" role="menuitem" onClick={() => addChildItem(goal, "Key result")} className="flex w-full items-center gap-2 rounded-sm px-3 py-2 text-left text-sm hover:bg-accent"><ListChecks aria-hidden="true" className="size-4" />Add key result</button>
+                                    <button type="button" role="menuitem" onClick={() => addChildItem(goal, "Task")} className="flex w-full items-center gap-2 rounded-sm px-3 py-2 text-left text-sm hover:bg-accent"><ClipboardList aria-hidden="true" className="size-4" />Add task</button>
+                                    <button type="button" role="menuitem" disabled={goal.status === "COMPLETED" || goal.status === "CANCELLED"} onClick={() => void closeObjective(goal)} className="flex w-full items-center gap-2 rounded-sm px-3 py-2 text-left text-sm hover:bg-accent disabled:opacity-50"><CheckCircle2 aria-hidden="true" className="size-4" />Close</button>
+                                    <button type="button" role="menuitem" onClick={() => void cloneObjective(goal)} className="flex w-full items-center gap-2 rounded-sm px-3 py-2 text-left text-sm hover:bg-accent"><Copy aria-hidden="true" className="size-4" />Clone</button>
+                                    <button type="button" role="menuitem" onClick={() => { setOpenGoalMenuId(null); openEditDrawer(goal); }} className="flex w-full items-center gap-2 rounded-sm px-3 py-2 text-left text-sm hover:bg-accent"><Pencil aria-hidden="true" className="size-4" />Edit</button>
+                                    <button type="button" role="menuitem" onClick={() => { setOpenGoalMenuId(null); setDeleteTarget(goal); }} className="flex w-full items-center gap-2 rounded-sm px-3 py-2 text-left text-sm text-destructive hover:bg-accent"><Trash2 aria-hidden="true" className="size-4" />Delete</button>
+                                  </div>
+                                )}
                               </div>
                             </div>
-                            {isExpanded && (
-                              <div className="flex flex-wrap items-start justify-between gap-4 border-t border-border bg-muted/30 px-14 py-3 text-xs">
-                                <div>
-                                  <p className="text-muted-foreground">{goal.description || "No description provided."}</p>
-                                  <p className="mt-2"><span className="font-medium">Target:</span> {goal.target}</p>
-                                  {goal.successMetric && (
-                                    <p className="mt-2">
-                                      <span className="font-medium">Success metric:</span>{" "}
-                                      {goal.successMetric.metricName || progressTypeLabel(goal.successMetric.progressType)}
-                                      {" · "}{goal.successMetric.startValue} to {goal.successMetric.endValue}
-                                      {" · "}{progressDirectionLabel(goal.successMetric.direction).toLowerCase()}
-                                      {goal.successMetric.autoUpdate && goal.successMetric.dataSource ? ` · Auto-updated from ${goal.successMetric.dataSource}` : ""}
-                                    </p>
-                                  )}
-                                  {goal.keyResults.length > 0 && <ul className="mt-2 list-inside list-disc">{goal.keyResults.map((result) => <li key={result.id}>{result.name}</li>)}</ul>}
-                                  {goal.history.length > 0 && (
-                                    <div className="mt-3">
-                                      <p className="font-medium">Progress history</p>
-                                      <ul className="mt-1 space-y-1">
-                                        {goal.history.map((entry) => <li key={entry.id}>{entry.progress}% · {formatDate(entry.createdAt)}{entry.comment ? ` · ${entry.comment}` : ""}</li>)}
-                                      </ul>
+                            {isExpanded && goal.keyResults.length > 0 && (
+                              <ul aria-label={`${goal.title} sub-objectives`}>
+                                {goal.keyResults.map((result) => (
+                                  <li key={result.id} className={`grid min-h-14 ${OBJECTIVE_ROW_COLUMNS} items-center gap-3 border-t border-border px-4 py-2 text-sm`}>
+                                    <button
+                                      type="button"
+                                      aria-label={`Open subtopic ${result.name}`}
+                                      onClick={() => {
+                                        setSelectedSubTopicId({ goalId: goal.id, keyResultId: result.id });
+                                        setSubTopicTab("Progress");
+                                        setActivityNote("");
+                                      }}
+                                      className="flex min-w-0 items-center gap-3 pl-8 text-left hover:text-primary"
+                                    >
+                                      <ListChecks aria-hidden="true" className="size-4 shrink-0 text-primary" />
+                                      <span className={`truncate ${result.completed ? "text-muted-foreground line-through" : ""}`}>{result.name}</span>
+                                    </button>
+                                    <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground"><UserRound aria-hidden="true" className="size-3.5" />{goalScopeLabel(goal.scope)}</span>
+                                    <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground"><CalendarDays aria-hidden="true" className="size-3.5" />Due {formatDate(goal.dueAt)}</span>
+                                    <span className="text-xs text-muted-foreground">{goal.employee ? `${goal.employee.firstName} ${goal.employee.lastName}` : "Organization"}</span>
+                                    <div className="flex justify-center">
+                                      <button
+                                        type="button"
+                                        aria-label={`Update progress for sub-objective ${result.name}`}
+                                        onClick={() => openProgressDialog(goal)}
+                                        disabled={result.completed || goal.status === "COMPLETED" || goal.status === "CANCELLED"}
+                                        className="flex flex-col items-center gap-1 disabled:opacity-50"
+                                      >
+                                        <span className="flex items-center gap-2">
+                                          <span className="h-1.5 w-20 overflow-hidden rounded-full bg-muted"><span className="block h-full rounded-full bg-success" style={{ width: `${goal.progress}%` }} /></span>
+                                          <span className="w-9 text-right text-xs font-semibold tabular-nums">{goal.progress}%</span>
+                                        </span>
+                                      </button>
                                     </div>
-                                  )}
-                                </div>
-                                <div className="flex items-center gap-2">
-                                  <Button size="sm" variant="outline" onClick={() => openEditDrawer(goal)}>Edit</Button>
-                                  <Button size="sm" variant="outline" onClick={() => openProgressDialog(goal)}>Update progress</Button>
-                                  <Button size="sm" variant="ghost" onClick={() => setDeleteTarget(goal)}>Delete</Button>
-                                </div>
-                              </div>
+                                    <div className="relative flex justify-end">
+                                      <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="icon-xs"
+                                        aria-label={`Actions for sub-objective ${result.name}`}
+                                        aria-haspopup="menu"
+                                        aria-expanded={openSubTopicMenuId === result.id}
+                                        onClick={() => setOpenSubTopicMenuId((current) => current === result.id ? null : result.id)}
+                                      >
+                                        <MoreVertical aria-hidden="true" />
+                                      </Button>
+                                      {openSubTopicMenuId === result.id && (
+                                        <div role="menu" aria-label={`Sub-objective ${result.name} actions`} className="absolute right-0 top-full z-30 mt-1 w-36 rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-lg">
+                                          <button type="button" role="menuitem" onClick={() => openSubTopicEdit(goal, result)} className="flex w-full items-center gap-2 rounded-sm px-3 py-2 text-left text-sm hover:bg-accent"><Pencil aria-hidden="true" className="size-4" />Edit</button>
+                                          <button type="button" role="menuitem" disabled={result.completed} onClick={() => void closeSubTopic(goal, result)} className="flex w-full items-center gap-2 rounded-sm px-3 py-2 text-left text-sm hover:bg-accent disabled:opacity-50"><CheckCircle2 aria-hidden="true" className="size-4" />Close</button>
+                                          <button type="button" role="menuitem" onClick={() => { setOpenSubTopicMenuId(null); setDeleteSubTopicTarget({ goalId: goal.id, keyResultId: result.id, name: result.name }); }} className="flex w-full items-center gap-2 rounded-sm px-3 py-2 text-left text-sm text-destructive hover:bg-accent"><Trash2 aria-hidden="true" className="size-4" />Delete</button>
+                                        </div>
+                                      )}
+                                    </div>
+                                  </li>
+                                ))}
+                              </ul>
                             )}
                           </li>
                         );
@@ -659,7 +899,7 @@ export default function ObjectivesPage() {
                   ) : (
                     <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm">
                       <p className="flex items-center gap-2"><Target aria-hidden="true" className="size-5 text-muted-foreground" />There are no objectives added in this timeframe.</p>
-                      <Button type="button" size="sm" variant="outline" onClick={openAddDrawer}><Plus aria-hidden="true" />Add Objectives</Button>
+                      <Button type="button" size="sm" variant="outline" onClick={() => openAddDrawer(quarter)}><Plus aria-hidden="true" />Add Objectives</Button>
                     </div>
                   )}
                 </div>
@@ -722,7 +962,7 @@ export default function ObjectivesPage() {
                   <fieldset className="space-y-2 text-sm">
                     <legend className="font-medium">Start and end date</legend>
                     <div className="grid grid-cols-2 gap-2">
-                      <input aria-label="Start date" type="date" value={startDate} onChange={(event) => setStartDate(event.target.value)} className="h-9 min-w-0 rounded-md border border-input bg-background px-2" />
+                      <input aria-label="Start date" type="date" value={startDate} onChange={(event) => { setStartDate(event.target.value); if (event.target.value) setObjectiveTimeframe(getQuarterLabel(event.target.value)); }} className="h-9 min-w-0 rounded-md border border-input bg-background px-2" />
                       <input aria-label="End date" type="date" value={dueDate} onChange={(event) => setDueDate(event.target.value)} className="h-9 min-w-0 rounded-md border border-input bg-background px-2" />
                     </div>
                   </fieldset>
@@ -755,7 +995,12 @@ export default function ObjectivesPage() {
                 </section>
                 <section aria-labelledby="key-results-heading">
                   <h3 id="key-results-heading" className="sr-only">Key results</h3>
-                  <div className="space-y-2">{keyResults.map((result, index) => <label key={index} className="flex gap-2"><span className="sr-only">Key result {index + 1}</span><input aria-label={`Key result ${index + 1}`} value={result} onChange={(event) => setKeyResults((current) => current.map((item, itemIndex) => itemIndex === index ? event.target.value : item))} placeholder="Add a key result" className="h-9 min-w-0 flex-1 rounded-md border border-input bg-background px-3" /><Button type="button" size="sm" variant="ghost" onClick={() => setKeyResults((current) => current.filter((_, itemIndex) => itemIndex !== index))}>Remove</Button></label>)}</div>
+                  <div className="space-y-2">{keyResults.map((result, index) => {
+                    const itemLabel = addedKeyResultLabel && index === keyResults.length - 1
+                      ? addedKeyResultLabel
+                      : `Key result ${index + 1}`;
+                    return <label key={index} className="flex gap-2"><span className="sr-only">{itemLabel}</span><input aria-label={itemLabel} value={result} onChange={(event) => setKeyResults((current) => current.map((item, itemIndex) => itemIndex === index ? event.target.value : item))} placeholder={`Add ${itemLabel.toLowerCase()}`} className="h-9 min-w-0 flex-1 rounded-md border border-input bg-background px-3" /><Button type="button" size="sm" variant="ghost" onClick={() => setKeyResults((current) => current.filter((_, itemIndex) => itemIndex !== index))}>Remove</Button></label>;
+                  })}</div>
                   <Button type="button" variant="ghost" size="sm" className="mt-2 px-0 text-primary" onClick={() => setKeyResults((current) => [...current, ""])}> <Plus aria-hidden="true" className="size-4" />Add key result</Button>
                 </section>
               </div>
@@ -764,6 +1009,129 @@ export default function ObjectivesPage() {
           </form>
         </div>
       </SideDrawer>
+
+      <SideDrawer
+        open={Boolean(selectedSubTopic)}
+        title={selectedSubTopic ? <><ListChecks aria-hidden="true" className="size-5" /><span className="truncate">{selectedSubTopic.result.name}</span></> : "Subtopic"}
+        onClose={() => setSelectedSubTopicId(null)}
+        maxWidthClass="data-[side=right]:sm:max-w-[920px]"
+      >
+        {selectedSubTopic && (() => {
+          const { goal, result } = selectedSubTopic;
+          const chartPoints = progressChartPoints(goal);
+          const currentPoint = chartPoints[chartPoints.length - 1];
+          const subTopicStatus = result.completed ? "Closed" : goalStatus(goal);
+          const owner = goal.employee
+            ? `${goal.employee.firstName} ${goal.employee.lastName}`.trim()
+            : "Organization";
+          return (
+            <div className="-mx-6 -my-5">
+              <section className="grid gap-5 border-b border-border bg-muted/20 p-5 sm:grid-cols-2 lg:grid-cols-4">
+                <div><p className="text-xs text-muted-foreground">Owner</p><p className="mt-1 font-medium">{owner}</p></div>
+                <div><p className="text-xs text-muted-foreground">Target</p><p className="mt-1 font-medium">{goal.successMetric ? `${progressTypeLabel(goal.successMetric.progressType)} (${goal.successMetric.startValue} - ${goal.successMetric.endValue})` : goal.target}</p></div>
+                <div><p className="text-xs text-muted-foreground">Timeframe</p><p className="mt-1 font-medium">{getQuarterLabel(goal.startsAt)} ({formatDate(goal.startsAt)} - {formatDate(goal.dueAt)})</p></div>
+                <div>
+                  <p className="text-xs text-muted-foreground">Description</p>
+                  {goal.description
+                    ? <p className="mt-1 font-medium">{goal.description}</p>
+                    : <Button type="button" variant="ghost" size="sm" className="mt-1 px-0 text-primary" onClick={() => { setSelectedSubTopicId(null); openEditDrawer(goal); }}><Plus aria-hidden="true" />Add description</Button>}
+                </div>
+                <div className="sm:col-span-2 lg:col-span-4">
+                  <p className="text-xs text-muted-foreground">Attachments</p>
+                  <p className="mt-1 text-sm text-muted-foreground">Attachments are not available for key results yet.</p>
+                </div>
+              </section>
+
+              <div role="tablist" aria-label="Subtopic details" className="flex border-b border-border px-5">
+                <button type="button" role="tab" aria-selected={subTopicTab === "Progress"} onClick={() => setSubTopicTab("Progress")} className={`flex items-center gap-2 border-b-2 px-4 py-3 text-sm ${subTopicTab === "Progress" ? "border-primary text-foreground" : "border-transparent text-muted-foreground"}`}><Activity aria-hidden="true" className="size-4" />Progress</button>
+                <button type="button" role="tab" aria-selected={subTopicTab === "Activity"} onClick={() => setSubTopicTab("Activity")} className={`flex items-center gap-2 border-b-2 px-4 py-3 text-sm ${subTopicTab === "Activity" ? "border-primary text-foreground" : "border-transparent text-muted-foreground"}`}><CalendarDays aria-hidden="true" className="size-4" />Activity</button>
+              </div>
+
+              {subTopicTab === "Progress" ? (
+                <section role="tabpanel" aria-label="Progress" className="space-y-5 p-5">
+                  <div className="flex flex-wrap items-center justify-between gap-4">
+                    <h2 className="text-lg font-semibold">Progress</h2>
+                    <div className="flex items-center gap-3">
+                      <div className="h-2 w-32 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-success" style={{ width: `${goal.progress}%` }} /></div>
+                      <span className="text-sm font-semibold tabular-nums">{goal.progress}%</span>
+                      <span className={`rounded-full px-2.5 py-1 text-xs ${STATUS_TONES[subTopicStatus]}`}>{subTopicStatus}</span>
+                      <Button type="button" onClick={() => openProgressDialog(goal)} disabled={result.completed || goal.status === "COMPLETED" || goal.status === "CANCELLED"}><MapPin aria-hidden="true" />Check-in</Button>
+                    </div>
+                  </div>
+                  <div role="img" aria-label={`${result.name} progress history`} className="rounded-md border border-border bg-background p-3">
+                    <svg viewBox="0 0 620 220" className="h-56 w-full" preserveAspectRatio="none">
+                      {[20, 102, 184].map((y, index) => (
+                        <g key={y}>
+                          <text x="4" y={y + 4} className="fill-muted-foreground text-[11px]">{100 - index * 50}</text>
+                          <line x1="48" y1={y} x2="600" y2={y} className="stroke-border" />
+                        </g>
+                      ))}
+                      <line x1="48" y1="184" x2="590" y2="20" className="stroke-muted-foreground" strokeDasharray="4 4" />
+                      <polyline points={chartPoints.map((point) => `${point.x},${point.y}`).join(" ")} fill="none" className="stroke-primary" strokeWidth="2" />
+                      <circle cx={currentPoint.x} cy={currentPoint.y} r="4" className="fill-primary" />
+                    </svg>
+                    <div className="flex justify-end gap-4 text-xs text-muted-foreground"><span>● Current progress</span><span className="text-muted-foreground/60">● Target progress</span></div>
+                  </div>
+                </section>
+              ) : (
+                <section role="tabpanel" aria-label="Activity" className="space-y-5 p-5">
+                  <form onSubmit={saveSubTopicNote} className="space-y-2">
+                    <label htmlFor="subtopic-activity-note" className="text-sm font-medium">Add note</label>
+                    <textarea id="subtopic-activity-note" aria-label="Add note" value={activityNote} onChange={(event) => setActivityNote(event.target.value)} rows={4} placeholder="Add note" className="w-full rounded-md border border-input bg-background px-3 py-2" />
+                    <div className="flex justify-end"><Button type="submit" disabled={!activityNote.trim() || updateProgress.isPending}>{updateProgress.isPending ? "Adding..." : "Add note"}</Button></div>
+                  </form>
+                  {goal.history.length ? (
+                    <ol className="space-y-4">
+                      {[...goal.history].reverse().map((entry) => {
+                        const actor = entry.actor ? `${entry.actor.firstName} ${entry.actor.lastName}`.trim() : owner;
+                        const status = entry.status === "COMPLETED" ? "Closed" : entry.status.replace(/_/g, " ").toLowerCase();
+                        return (
+                          <li key={entry.id} className="border-l border-primary/40 pl-4">
+                            <p className="font-medium">{entry.comment || `Progress updated to ${entry.progress}%`} <span className="font-normal text-muted-foreground">by {actor}</span></p>
+                            <p className="mt-1 text-xs text-muted-foreground">{formatDate(entry.createdAt)} · {entry.progress}% · {status}</p>
+                          </li>
+                        );
+                      })}
+                    </ol>
+                  ) : <p className="text-sm text-muted-foreground">No activity yet.</p>}
+                </section>
+              )}
+            </div>
+          );
+        })()}
+      </SideDrawer>
+
+      <Dialog open={Boolean(editingSubTopic)} onOpenChange={(open) => { if (!open) setEditingSubTopicId(null); }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Edit sub-objective</DialogTitle>
+            <DialogDescription>Update the name shown under its parent objective.</DialogDescription>
+          </DialogHeader>
+          <form onSubmit={saveSubTopicEdit} className="space-y-4">
+            <label className="block space-y-2 text-sm">
+              <span className="font-medium">Sub-objective name</span>
+              <input aria-label="Sub-objective name" value={subTopicEditName} onChange={(event) => setSubTopicEditName(event.target.value)} maxLength={200} className="h-10 w-full rounded-md border border-input bg-background px-3" />
+            </label>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setEditingSubTopicId(null)}>Cancel</Button>
+              <Button type="submit" disabled={!subTopicEditName.trim() || updateGoalKeyResult.isPending}>{updateGoalKeyResult.isPending ? "Saving..." : "Save changes"}</Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={Boolean(deleteSubTopicTarget)} onOpenChange={(open) => { if (!open) setDeleteSubTopicTarget(null); }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Delete sub-objective?</DialogTitle>
+            <DialogDescription>This will permanently delete “{deleteSubTopicTarget?.name}” from its parent objective.</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setDeleteSubTopicTarget(null)}>Cancel</Button>
+            <Button type="button" variant="destructive" onClick={() => void confirmDeleteSubTopic()} disabled={deleteGoalKeyResult.isPending}>{deleteGoalKeyResult.isPending ? "Deleting..." : "Delete sub-objective"}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={!!progressGoal} onOpenChange={(open) => { if (!open) { setProgressGoal(null); setProgressComment(""); } }}>
         <DialogContent>

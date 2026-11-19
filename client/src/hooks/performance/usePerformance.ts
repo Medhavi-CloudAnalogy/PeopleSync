@@ -18,8 +18,8 @@ const MY_GOALS = graphql(`
       scope
       employee { id employeeCode firstName lastName }
       successMetric { progressType startValue endValue direction metricName autoUpdate dataSource }
-      keyResults { id name position }
-      history { id progress comment createdAt }
+      keyResults { id name position completed }
+      history { id progress status comment createdAt actor { id firstName lastName } }
     }
   }
 `);
@@ -39,8 +39,8 @@ const GOALS = graphql(`
       scope
       employee { id employeeCode firstName lastName }
       successMetric { progressType startValue endValue direction metricName autoUpdate dataSource }
-      keyResults { id name position }
-      history { id progress comment createdAt }
+      keyResults { id name position completed }
+      history { id progress status comment createdAt actor { id firstName lastName } }
     }
   }
 `);
@@ -60,8 +60,8 @@ const GOAL = graphql(`
       scope
       employee { id employeeCode firstName lastName }
       successMetric { progressType startValue endValue direction metricName autoUpdate dataSource }
-      keyResults { id name position }
-      history { id progress comment createdAt }
+      keyResults { id name position completed }
+      history { id progress status comment createdAt actor { id firstName lastName } }
     }
   }
 `);
@@ -109,9 +109,26 @@ const CREATE_GOAL = graphql(`
       scope
       employee { id employeeCode firstName lastName }
       successMetric { progressType startValue endValue direction metricName autoUpdate dataSource }
-      keyResults { id name position }
-      history { id progress comment createdAt }
+      keyResults { id name position completed }
+      history { id progress status comment createdAt actor { id firstName lastName } }
     }
+  }
+`);
+
+const UPDATE_GOAL_KEY_RESULT = graphql(`
+  mutation UpdatePerformanceGoalKeyResult($goalId: ID!, $keyResultId: ID!, $input: GoalKeyResultUpdateInput!) {
+    updateGoalKeyResult(goalId: $goalId, keyResultId: $keyResultId, input: $input) {
+      id
+      name
+      position
+      completed
+    }
+  }
+`);
+
+const DELETE_GOAL_KEY_RESULT = graphql(`
+  mutation DeletePerformanceGoalKeyResult($goalId: ID!, $keyResultId: ID!) {
+    deleteGoalKeyResult(goalId: $goalId, keyResultId: $keyResultId)
   }
 `);
 
@@ -210,6 +227,8 @@ export const useCreateGoal = () => {
   });
 };
 export const useUpdateGoal = () => usePerformanceMutation(UPDATE_GOAL);
+export const useUpdateGoalKeyResult = () => usePerformanceMutation(UPDATE_GOAL_KEY_RESULT);
+export const useDeleteGoalKeyResult = () => usePerformanceMutation(DELETE_GOAL_KEY_RESULT);
 export const useDeleteGoal = () => usePerformanceMutation(DELETE_GOAL);
 export const useUpdateGoalProgress = () => usePerformanceMutation(UPDATE_GOAL_PROGRESS);
 export const useCreatePerformanceFeedback = () => usePerformanceMutation(CREATE_FEEDBACK);
