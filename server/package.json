@@ -49,7 +49,7 @@
     "zod": "^4.6.5"
   },
   "devDependencies": {
-    "@graphql-codegen/cli": "^7.4.6",
+    "@graphql-codegen/cli": "^8.0.0",
     "@graphql-codegen/schema-ast": "^6.1.1",
     "@graphql-codegen/typescript": "^6.1.2",
     "@graphql-codegen/typescript-resolvers": "^6.1.1",
