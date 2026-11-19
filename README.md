@@ -243,6 +243,7 @@ Open the app at <http://localhost:3000>; GraphQL is at <http://localhost:4000/gr
 | Stop all | `docker compose stop` | Keeps containers and data |
 | Remove containers | `docker compose down` | Keeps database data |
 
+
 Service dependencies are automatic: `api` waits for `db` and a successful `migrate`, and `client` waits for a healthy `api`.
 
 | Service | URL / address |
