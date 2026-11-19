@@ -155,7 +155,8 @@ export const ME_TABS = [
 
 export const ME_PERFORMANCE_TAB = {
   label: "Performance",
-  href: "#/me/performance",
+  href: "/me/performance/objectives",
+  match: "/me/performance",
 } as const;
 
 export const isVisible = (item: NavItem, role?: Role) =>

@@ -85,6 +85,10 @@ PeopleSync provides organizations with a centralized platform to manage their wo
 - The notification stream refreshes leave, regularization, attendance, timesheet, and dashboard data. Silent approval refreshes require the PostgreSQL listener (`DATABASE_DIRECT_URL`); without it, notification polling still delivers saved notifications, and approval changes appear on the next normal refresh.
 - Project assignment, role-change and removal notifications are disabled by default until the database has the new notification enum values. After updating the database schema, set `PROJECT_MEMBERSHIP_NOTIFICATIONS=true` in the server environment and restart the API. Notification links open the employee's allocated-projects page; existing memberships are not notified retroactively.
 
+### Employee directory API
+
+The authenticated GraphQL API provides employee directory search and filters, employee cards, manager/reporting-chain lookups, direct reports, and a depth-limited organization tree. Former employees are limited to HR roles, and phone numbers are only returned to privileged users, the employee, their manager, or their direct reports. After changing server GraphQL schemas, run `npm run codegen` from `server` to refresh the published schema and resolver types.
+
 For a development database, verify `server\.env` points to the intended database, then create and apply the migration yourself:
 
 ```powershell
@@ -410,3 +414,4 @@ Developer → git push → GitHub → webhook → Cloudflare Tunnel → local Je
 - Jenkins doesn't open: check `docker ps`, then `docker logs peoplesync-jenkins-1`.
 - Pipeline fails with `permission denied ... docker.sock`: confirm `user: root` is set on the `jenkins` service.
 - Compose asks for `POSTGRES_PASSWORD`: keep `--no-deps` in the commands above, or set it in the root `.env`.
+

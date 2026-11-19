@@ -15,7 +15,10 @@ const employeeInclude = {
   designation: true,
   location: true,
   team: true,
+  costCentre: true,
+  businessUnit: true,
   manager: { select: { id: true, employeeCode: true, firstName: true, lastName: true } },
+  secondaryManager: { select: { id: true, employeeCode: true, firstName: true, lastName: true } },
 } satisfies Prisma.EmployeeInclude;
 
 type EmployeeRow = Prisma.EmployeeGetPayload<{ include: typeof employeeInclude }>;
@@ -43,6 +46,9 @@ const createEmployeeSchema = z.object({
   locationId: idField,
   teamId: idField.nullish(),
   managerId: idField.nullish(),
+  secondaryManagerId: idField.nullish(),
+  costCentreId: idField.nullish(),
+  businessUnitId: idField.nullish(),
   employmentType: z
     .enum(["FULL_TIME", "PART_TIME", "CONTRACT", "INTERN"])
     .nullish()
@@ -64,8 +70,13 @@ const updateEmployeeSchema = z.object({
   locationId: idField.nullish(),
   teamId: idField.nullish(),
   managerId: idField.nullish(),
+  secondaryManagerId: idField.nullish(),
+  costCentreId: idField.nullish(),
+  businessUnitId: idField.nullish(),
   employmentType: z.enum(["FULL_TIME", "PART_TIME", "CONTRACT", "INTERN"]).optional(),
   probationEndsAt: dateField.nullish(),
+  effectiveAt: dateField.nullish(),
+  reason: z.string().trim().max(500).nullish(),
 });
 
 const exitEmployeeSchema = z.object({ exitedAt: dateField });
@@ -159,7 +170,7 @@ export const employeeResolvers = {
       const actor = requireRole(ctx, ...HR_ROLES);
       const input = parseInput(createEmployeeSchema, args.input);
 
-      const [department, designation, location, team, manager, existingUser, company] =
+      const [department, designation, location, team, manager, secondaryManager, costCentre, businessUnit, existingUser, company] =
         await Promise.all([
           ctx.prisma.department.findFirst({ where: { id: input.departmentId, isActive: true } }),
           ctx.prisma.designation.findFirst({ where: { id: input.designationId, isActive: true } }),
@@ -174,6 +185,15 @@ export const employeeResolvers = {
               where: { id: input.managerId, status: { not: "EXITED" } },
             })
             : null,
+          input.secondaryManagerId
+            ? ctx.prisma.employee.findFirst({ where: { id: input.secondaryManagerId, status: { not: "EXITED" } } })
+            : null,
+          input.costCentreId
+            ? ctx.prisma.costCentre.findFirst({ where: { id: input.costCentreId, isActive: true } })
+            : null,
+          input.businessUnitId
+            ? ctx.prisma.businessUnit.findFirst({ where: { id: input.businessUnitId, isActive: true } })
+            : null,
           ctx.prisma.user.findUnique({ where: { email: input.email } }),
           ctx.prisma.company.findFirst(),
         ]);
@@ -183,6 +203,10 @@ export const employeeResolvers = {
       if (!location) throw badInput("Location not found");
       if (input.teamId && !team) throw badInput("Team not found in that department");
       if (input.managerId && !manager) throw badInput("Reporting manager not found");
+      if (input.secondaryManagerId && !secondaryManager) throw badInput("Secondary manager not found");
+      if (input.secondaryManagerId === input.managerId && input.managerId) throw badInput("Primary and secondary managers must be different");
+      if (input.costCentreId && !costCentre) throw badInput("Cost centre not found");
+      if (input.businessUnitId && !businessUnit) throw badInput("Business unit not found");
       if (existingUser) throw badInput("A user with that email already exists");
       if (!company) throw new GraphQLError("Company is not set up");
 
@@ -216,6 +240,9 @@ export const employeeResolvers = {
               locationId: input.locationId,
               teamId: input.teamId ?? null,
               managerId: input.managerId ?? null,
+              ...(input.secondaryManagerId !== undefined && { secondaryManagerId: input.secondaryManagerId }),
+              ...(input.costCentreId !== undefined && { costCentreId: input.costCentreId }),
+              ...(input.businessUnitId !== undefined && { businessUnitId: input.businessUnitId }),
               employmentType: input.employmentType,
               joinedAt: toDate(input.joinedAt)!,
               probationEndsAt: toDate(input.probationEndsAt),
@@ -237,6 +264,26 @@ export const employeeResolvers = {
               teamId: employee.teamId,
               managerId: employee.managerId,
             },
+          });
+          await tx.employeeOrganizationHistory.createMany({
+            data: ([
+              ["departmentId", employee.departmentId],
+              ["designationId", employee.designationId],
+              ["locationId", employee.locationId],
+              ["teamId", employee.teamId],
+              ["managerId", employee.managerId],
+              ["secondaryManagerId", employee.secondaryManagerId],
+              ["costCentreId", employee.costCentreId],
+              ["businessUnitId", employee.businessUnitId],
+            ] as const).map(([field, newValue]) => ({
+              employeeId: employee.id,
+              field,
+              oldValue: null,
+              newValue,
+              effectiveAt: employee.joinedAt,
+              reason: "Initial assignment",
+              changedById: actor.id,
+            })),
           });
 
           return employee;
@@ -263,7 +310,7 @@ export const employeeResolvers = {
       if (existing.status === "EXITED") throw badInput("Cannot edit an exited employee");
 
       // Validate any changed foreign keys before writing anything.
-      const [department, designation, location, team, manager] = await Promise.all([
+      const [department, designation, location, team, manager, secondaryManager, costCentre, businessUnit] = await Promise.all([
         input.departmentId
           ? ctx.prisma.department.findFirst({ where: { id: input.departmentId, isActive: true } })
           : null,
@@ -285,6 +332,15 @@ export const employeeResolvers = {
         input.managerId
           ? ctx.prisma.employee.findFirst({ where: { id: input.managerId, status: { not: "EXITED" } } })
           : null,
+        input.secondaryManagerId
+          ? ctx.prisma.employee.findFirst({ where: { id: input.secondaryManagerId, status: { not: "EXITED" } } })
+          : null,
+        input.costCentreId
+          ? ctx.prisma.costCentre.findFirst({ where: { id: input.costCentreId, isActive: true } })
+          : null,
+        input.businessUnitId
+          ? ctx.prisma.businessUnit.findFirst({ where: { id: input.businessUnitId, isActive: true } })
+          : null,
       ]);
 
       if (input.departmentId && !department) throw badInput("Department not found");
@@ -294,6 +350,17 @@ export const employeeResolvers = {
       if (input.managerId) {
         if (!manager) throw badInput("Reporting manager not found");
         await assertNoManagerCycle(ctx.prisma, args.id, input.managerId);
+      }
+      if (input.secondaryManagerId && input.secondaryManagerId === args.id) throw badInput("An employee cannot report to themselves");
+      if (input.secondaryManagerId === null && "secondaryManagerId" in raw && !secondaryManager) {
+        // Explicit clearing is allowed.
+      } else if (input.secondaryManagerId && !secondaryManager) {
+        throw badInput("Secondary manager not found");
+      }
+      if (input.costCentreId && !costCentre) throw badInput("Cost centre not found");
+      if (input.businessUnitId && !businessUnit) throw badInput("Business unit not found");
+      if (input.departmentId && existing.teamId && !("teamId" in raw)) {
+        throw badInput("Select or clear a team when transferring departments");
       }
 
       const data: Prisma.EmployeeUpdateInput = {
@@ -318,6 +385,14 @@ export const employeeResolvers = {
           (input.managerId
             ? { manager: { connect: { id: input.managerId } } }
             : { manager: { disconnect: true } })),
+        ...("secondaryManagerId" in raw &&
+          (input.secondaryManagerId
+            ? { secondaryManager: { connect: { id: input.secondaryManagerId } } }
+            : { secondaryManager: { disconnect: true } })),
+        ...(input.costCentreId && { costCentre: { connect: { id: input.costCentreId } } }),
+        ...("costCentreId" in raw && !input.costCentreId && { costCentre: { disconnect: true } }),
+        ...(input.businessUnitId && { businessUnit: { connect: { id: input.businessUnitId } } }),
+        ...("businessUnitId" in raw && !input.businessUnitId && { businessUnit: { disconnect: true } }),
       };
 
       return ctx.prisma.$transaction(async (tx) => {
@@ -326,6 +401,19 @@ export const employeeResolvers = {
           data,
           include: employeeInclude,
         });
+        const tracked = ["departmentId", "designationId", "locationId", "teamId", "managerId", "secondaryManagerId", "costCentreId", "businessUnitId"] as const;
+        const history = tracked
+          .filter((field) => field in raw && existing[field] !== employee[field])
+          .map((field) => ({
+            employeeId: employee.id,
+            field,
+            oldValue: existing[field],
+            newValue: employee[field],
+            effectiveAt: toDate(input.effectiveAt) ?? new Date(),
+            reason: input.reason ?? null,
+            changedById: actor.id,
+          }));
+        if (history.length) await tx.employeeOrganizationHistory.createMany({ data: history });
 
         // Only field names, never values, since some of these are personal data
         await writeAudit(tx, actor.id, {
@@ -358,6 +446,48 @@ export const employeeResolvers = {
           include: employeeInclude,
         });
         await tx.user.update({ where: { id: existing.userId }, data: { isActive: false } });
+        const reports = await tx.employee.findMany({
+          where: { managerId: existing.id, status: { not: "EXITED" } },
+          select: { id: true },
+        });
+        if (reports?.length) {
+          await tx.employee.updateMany({
+            where: { id: { in: reports.map((report) => report.id) } },
+            data: { managerId: existing.managerId },
+          });
+          await tx.employeeOrganizationHistory.createMany({
+            data: reports.map((report) => ({
+              employeeId: report.id,
+              field: "managerId",
+              oldValue: existing.id,
+              newValue: existing.managerId,
+              effectiveAt: toDate(exitedAt)!,
+              reason: "Manager exited; reporting line reassigned",
+              changedById: actor.id,
+            })),
+          });
+        }
+        const dottedReports = (await tx.employee.findMany({
+          where: { secondaryManagerId: existing.id, status: { not: "EXITED" } },
+          select: { id: true },
+        })) ?? [];
+        if (dottedReports.length) {
+          await tx.employee.updateMany({
+            where: { id: { in: dottedReports.map((report) => report.id) } },
+            data: { secondaryManagerId: null },
+          });
+          await tx.employeeOrganizationHistory.createMany({
+            data: dottedReports.map((report) => ({
+              employeeId: report.id,
+              field: "secondaryManagerId",
+              oldValue: existing.id,
+              newValue: null,
+              effectiveAt: toDate(exitedAt)!,
+              reason: "Secondary manager exited; dotted-line relationship removed",
+              changedById: actor.id,
+            })),
+          });
+        }
         await writeAudit(tx, actor.id, {
           action: "employee.exit",
           entity: "Employee",

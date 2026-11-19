@@ -128,6 +128,7 @@ export function useCreateEmployee() {
             ),
         onSuccess: () => {
             void qc.invalidateQueries({ queryKey: ["employees"] });
+            void qc.invalidateQueries({ queryKey: ["directory"] });
         },
     });
 }
@@ -146,6 +147,7 @@ export function useUpdateEmployee(id: string) {
         onSuccess: () => {
             qc.invalidateQueries({ queryKey: ["employee", id] });
             qc.invalidateQueries({ queryKey: ["employees"] });
+            qc.invalidateQueries({ queryKey: ["directory"] });
         },
     });
 }
@@ -163,6 +165,7 @@ export function useExitEmployee(id: string) {
         onSuccess: () => {
             qc.invalidateQueries({ queryKey: ["employee", id] });
             qc.invalidateQueries({ queryKey: ["employees"] });
+            qc.invalidateQueries({ queryKey: ["directory"] });
         },
     });
 }
@@ -180,6 +183,7 @@ export function useChangeEmployeeRole(id: string) {
         onSuccess: () => {
             qc.invalidateQueries({ queryKey: ["employee", id] });
             qc.invalidateQueries({ queryKey: ["employees"] });
+            qc.invalidateQueries({ queryKey: ["directory"] });
         },
     });
 }

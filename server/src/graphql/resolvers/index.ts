@@ -6,6 +6,7 @@ import { locationResolvers } from "./org/location.resolver";
 import { teamResolvers } from "./org/team.resolver";
 import { auditResolvers } from "./system/audit.resolver";
 import { employeeResolvers } from "./employee/employee.resolver";
+import { directoryResolvers } from "./directory/directory.resolver";
 import { emergencyContactResolvers } from "./employee/emergency-contact.resolver";
 import { bankAccountResolvers } from "./employee/bank-account.resolver";
 import { dashboardResolvers } from "./system/dashboard.resolver";
@@ -16,6 +17,9 @@ import { leaveResolvers } from "./leave/leave.resolver";
 import { projectResolvers } from "./projects/project.resolver";
 import { timesheetResolvers } from "./timesheet/timesheet.resolver";
 import { notificationResolvers } from "./system/notification.resolver";
+import { performanceGoalResolvers } from "./performance/goals.resolver";
+import { performanceFeedbackResolvers } from "./performance/feedback.resolver";
+import { organizationManagementResolvers } from "./org/organization-management.resolver";
 export const resolvers = {
   Employee: {
     ...employeeResolvers.Employee,
@@ -23,6 +27,12 @@ export const resolvers = {
     ...bankAccountResolvers.Employee,
   },
   BankAccount: bankAccountResolvers.BankAccount,
+  Department: organizationManagementResolvers.Department!,
+  Designation: organizationManagementResolvers.Designation!,
+  Location: organizationManagementResolvers.Location!,
+  Team: organizationManagementResolvers.Team!,
+  CostCentre: organizationManagementResolvers.CostCentre!,
+  BusinessUnit: organizationManagementResolvers.BusinessUnit!,
   Query: {
     ...userResolvers.Query,
     ...companyResolvers.Query,
@@ -32,6 +42,7 @@ export const resolvers = {
     ...teamResolvers.Query,
     ...auditResolvers.Query,
     ...employeeResolvers.Query,
+    ...directoryResolvers.Query,
     ...dashboardResolvers.Query,
     ...attendanceResolvers.Query,
     ...shiftResolvers.Query,
@@ -40,6 +51,9 @@ export const resolvers = {
     ...projectResolvers.Query,
     ...timesheetResolvers.Query,
     ...notificationResolvers.Query,
+    ...performanceGoalResolvers.Query,
+    ...performanceFeedbackResolvers.Query,
+    ...organizationManagementResolvers.Query,
   },
   Mutation: {
     ...companyResolvers.Mutation,
@@ -57,5 +71,8 @@ export const resolvers = {
     ...projectResolvers.Mutation,
     ...timesheetResolvers.Mutation,
     ...notificationResolvers.Mutation,
+    ...performanceGoalResolvers.Mutation,
+    ...performanceFeedbackResolvers.Mutation,
+    ...organizationManagementResolvers.Mutation,
   },
 };

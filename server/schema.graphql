@@ -136,13 +136,45 @@ type Birthday {
   name: String!
 }
 
+type BusinessUnit {
+  code: String!
+  employeeCount: Int!
+  id: ID!
+  isActive: Boolean!
+  name: String!
+}
+
+type BusinessUnitPage {
+  items: [BusinessUnit!]!
+  page: Int!
+  pageSize: Int!
+  total: Int!
+}
+
 type Company {
   id: ID!
   legalName: String
   name: String!
 }
 
+type CostCentre {
+  code: String!
+  employeeCount: Int!
+  id: ID!
+  isActive: Boolean!
+  name: String!
+}
+
+type CostCentrePage {
+  items: [CostCentre!]!
+  page: Int!
+  pageSize: Int!
+  total: Int!
+}
+
 input CreateEmployeeInput {
+  businessUnitId: ID
+  costCentreId: ID
   dateOfBirth: String
   departmentId: ID!
   designationId: ID!
@@ -157,6 +189,7 @@ input CreateEmployeeInput {
   personalEmail: String
   phone: String
   probationEndsAt: String
+  secondaryManagerId: ID
   teamId: ID
 }
 
@@ -174,6 +207,9 @@ type DashboardStats {
 }
 
 type Department {
+  children: [Department!]!
+  employeeCount: Int!
+  headId: ID
   id: ID!
   isActive: Boolean!
   name: String!
@@ -188,6 +224,8 @@ type DepartmentPage {
 }
 
 type Designation {
+  employeeCount: Int!
+  grade: String
   id: ID!
   isActive: Boolean!
   level: Int
@@ -199,6 +237,53 @@ type DesignationPage {
   page: Int!
   pageSize: Int!
   total: Int!
+}
+
+type DirectoryEmployee {
+  department: String!
+  designation: String!
+  employeeCode: String!
+  employmentType: EmploymentType!
+  firstName: String!
+  fullName: String!
+  id: ID!
+  joinedAt: String!
+  lastName: String!
+  location: String!
+  manager: DirectoryPerson
+  phone: String
+  reportsCount: Int!
+  secondaryManager: DirectoryPerson
+  status: EmploymentStatus!
+  team: String
+  workEmail: String!
+}
+
+type DirectoryPage {
+  items: [DirectoryEmployee!]!
+  page: Int!
+  pageSize: Int!
+  total: Int!
+}
+
+type DirectoryPerson {
+  designation: String!
+  employeeCode: String!
+  firstName: String!
+  fullName: String!
+  id: ID!
+  lastName: String!
+}
+
+enum DirectorySortDirection {
+  ASC
+  DESC
+}
+
+enum DirectorySortField {
+  CODE
+  JOINED_AT
+  NAME
 }
 
 type EmergencyContact {
@@ -218,6 +303,8 @@ input EmergencyContactInput {
 
 type Employee {
   bankAccount: BankAccount
+  businessUnit: BusinessUnit
+  costCentre: CostCentre
   dateOfBirth: String
   department: Department!
   designation: Designation!
@@ -237,6 +324,7 @@ type Employee {
   phone: String
   probationEndsAt: String
   role: Role!
+  secondaryManager: EmployeeRef
   status: EmploymentStatus!
   team: Team
 }
@@ -275,10 +363,66 @@ enum EntryStatus {
   SUBMITTED
 }
 
+enum FeedbackCategory {
+  COLLABORATION
+  IMPROVEMENT
+  RECOGNITION
+  STRENGTH
+}
+
+enum FeedbackVisibility {
+  PRIVATE
+  SHARED
+}
+
 enum Gender {
   FEMALE
   MALE
   OTHER
+}
+
+enum GoalDataSource {
+  GITHUB
+  JIRA
+  SALESFORCE
+}
+
+type GoalHistory {
+  actor: PerformanceEmployee
+  comment: String
+  createdAt: String!
+  id: ID!
+  progress: Int!
+  status: PerformanceGoalStatus!
+}
+
+type GoalKeyResult {
+  id: ID!
+  name: String!
+  position: Int!
+}
+
+enum GoalPriority {
+  CRITICAL
+  HIGH
+  LOW
+  MEDIUM
+}
+
+enum GoalProgressDirection {
+  DECREASE_FROM
+  INCREASE_FROM
+}
+
+enum GoalProgressType {
+  CURRENCY
+  NUMBER
+  PERCENTAGE
+}
+
+enum GoalScope {
+  INDIVIDUAL
+  ORGANIZATION
 }
 
 enum HalfDayPart {
@@ -420,6 +564,7 @@ type Location {
   address: String
   city: String
   country: String
+  employeeCount: Int!
   id: ID!
   isActive: Boolean!
   name: String!
@@ -449,24 +594,32 @@ type Mutation {
   adjustLeaveBalance(input: AdjustLeaveBalanceInput!): LeaveBalance!
   allocateLeaveBalances(year: Int!): Int!
   applyLeave(input: ApplyLeaveInput!): LeaveRequest!
+  assignEmployeeOrganization(input: OrganizationAssignmentInput!): Employee!
   assignShift(employeeId: ID!, shiftId: ID): Boolean!
+  bulkAssignEmployeeOrganization(inputs: [OrganizationAssignmentInput!]!): Int!
   cancelLeave(id: ID!, reason: String): LeaveRequest!
   cancelRegularization(id: ID!): RegularizationRequest!
   changeEmployeeRole(id: ID!, role: Role!): Employee!
   clockIn(remote: Boolean): Attendance!
   clockOut: Attendance!
-  createDepartment(name: String!, parentId: ID): Department!
-  createDesignation(level: Int, title: String!): Designation!
+  createBusinessUnit(code: String!, name: String!): BusinessUnit!
+  createCostCentre(code: String!, name: String!): CostCentre!
+  createDepartment(headId: ID, name: String!, parentId: ID): Department!
+  createDesignation(grade: String, level: Int, title: String!): Designation!
   createEmployee(input: CreateEmployeeInput!): Employee!
+  createFeedback(input: PerformanceFeedbackInput!): PerformanceFeedback!
+  createGoal(input: PerformanceGoalInput!): PerformanceGoal!
   createLeaveType(input: LeaveTypeInput!): LeaveType!
   createLocation(address: String, city: String, country: String, name: String!): Location!
   createProject(input: ProjectInput!): Project!
   createProjectTask(input: ProjectTaskInput!, projectId: ID!): Project!
   createShift(input: ShiftInput!): Shift!
-  createTeam(departmentId: ID!, name: String!): Team!
+  createTeam(departmentId: ID!, leadId: ID, name: String!): Team!
+  deleteGoal(id: ID!): Boolean!
   exitEmployee(exitedAt: String!, id: ID!): Employee!
   markAllNotificationsRead: Int!
   markNotificationRead(id: ID!): Notification!
+  reassignManager(effectiveAt: String, employeeId: ID!, managerId: ID, reason: String, secondaryManagerId: ID): Employee!
   removeEmergencyContact(id: ID!): Boolean!
   removeProjectMember(employeeId: ID!, projectId: ID!): Project!
   requestRegularization(input: RegularizationInput!): RegularizationRequest!
@@ -477,21 +630,26 @@ type Mutation {
   setBankAccount(employeeId: ID!, input: BankAccountInput!): BankAccount!
   setDefaultShift(id: ID!): Shift!
   setLeaveTypeActive(id: ID!, isActive: Boolean!): LeaveType!
+  setOrganizationUnitActive(entity: String!, id: ID!, isActive: Boolean!): Boolean!
   setProjectMember(employeeId: ID!, projectId: ID!, role: ProjectRole): Project!
   setProjectStatus(id: ID!, status: ProjectStatus!): Project!
   setProjectTaskActive(id: ID!, isActive: Boolean!): Project!
   setShiftActive(id: ID!, isActive: Boolean!): Shift!
   submitTimesheet(dates: [String!], weekStart: String!): Timesheet!
+  updateBusinessUnit(code: String!, id: ID!, name: String!): BusinessUnit!
   updateCompany(legalName: String, name: String!): Company!
-  updateDepartment(id: ID!, name: String!): Department!
-  updateDesignation(id: ID!, level: Int, title: String!): Designation!
+  updateCostCentre(code: String!, id: ID!, name: String!): CostCentre!
+  updateDepartment(headId: ID, id: ID!, name: String!, parentId: ID): Department!
+  updateDesignation(grade: String, id: ID!, level: Int, title: String!): Designation!
   updateEmployee(id: ID!, input: UpdateEmployeeInput!): Employee!
+  updateGoal(id: ID!, input: PerformanceGoalUpdateInput!): PerformanceGoal!
+  updateGoalProgress(comment: String, id: ID!, progress: Int!): PerformanceGoal!
   updateLeaveType(id: ID!, input: LeaveTypeUpdateInput!): LeaveType!
   updateLocation(address: String, city: String, country: String, id: ID!, name: String!): Location!
   updateProject(id: ID!, input: ProjectInput!): Project!
   updateProjectTask(id: ID!, input: ProjectTaskInput!): Project!
   updateShift(id: ID!, input: ShiftInput!): Shift!
-  updateTeam(departmentId: ID!, id: ID!, name: String!): Team!
+  updateTeam(departmentId: ID!, id: ID!, leadId: ID, name: String!): Team!
 }
 
 type NewJoiner {
@@ -545,6 +703,56 @@ type OnLeaveToday {
   leaveType: String!
 }
 
+type OrgNode {
+  children: [OrgNode!]!
+  employee: DirectoryEmployee!
+  reportsCount: Int!
+}
+
+input OrganizationAssignmentInput {
+  businessUnitId: ID
+  costCentreId: ID
+  departmentId: ID
+  designationId: ID
+  effectiveAt: String
+  employeeId: ID!
+  locationId: ID
+  managerId: ID
+  reason: String
+  secondaryManagerId: ID
+  teamId: ID
+}
+
+type OrganizationHistoryEntry {
+  changedBy: String!
+  createdAt: String!
+  effectiveAt: String!
+  employeeId: ID!
+  field: String!
+  id: ID!
+  newValue: String
+  oldValue: String
+  reason: String
+}
+
+type OrganizationStat {
+  count: Int!
+  id: ID!
+  label: String!
+}
+
+type OrganizationStats {
+  byBusinessUnit: [OrganizationStat!]!
+  byCostCentre: [OrganizationStat!]!
+  byDepartment: [OrganizationStat!]!
+  byDesignation: [OrganizationStat!]!
+  byEmploymentType: [OrganizationStat!]!
+  byLocation: [OrganizationStat!]!
+  byStatus: [OrganizationStat!]!
+  byTeam: [OrganizationStat!]!
+  totalActiveEmployees: Int!
+}
+
 enum PastDueReason {
   MISSING
   UNSUBMITTED
@@ -556,6 +764,83 @@ type PastDueWeek {
   reason: PastDueReason!
   weekEnd: String!
   weekStart: String!
+}
+
+type PerformanceEmployee {
+  departmentId: ID!
+  employeeCode: String!
+  firstName: String!
+  id: ID!
+  lastName: String!
+  managerId: ID
+}
+
+type PerformanceFeedback {
+  category: FeedbackCategory!
+  createdAt: String!
+  id: ID!
+  message: String!
+  recipient: PerformanceEmployee!
+  sender: PerformanceEmployee!
+  visibility: FeedbackVisibility!
+}
+
+input PerformanceFeedbackInput {
+  category: FeedbackCategory!
+  message: String!
+  recipientId: ID!
+  visibility: FeedbackVisibility
+}
+
+type PerformanceGoal {
+  createdAt: String!
+  description: String
+  dueAt: String!
+  employee: PerformanceEmployee
+  history: [GoalHistory!]!
+  id: ID!
+  keyResults: [GoalKeyResult!]!
+  priority: GoalPriority!
+  progress: Int!
+  scope: GoalScope!
+  startsAt: String!
+  status: PerformanceGoalStatus!
+  successMetric: SuccessMetric
+  target: String!
+  title: String!
+  updatedAt: String!
+}
+
+input PerformanceGoalInput {
+  description: String
+  dueAt: String!
+  employeeId: ID
+  keyResults: [String!]
+  priority: GoalPriority!
+  scope: GoalScope
+  startsAt: String!
+  successMetric: SuccessMetricInput
+  target: String!
+  title: String!
+}
+
+enum PerformanceGoalStatus {
+  CANCELLED
+  COMPLETED
+  IN_PROGRESS
+  NOT_STARTED
+}
+
+input PerformanceGoalUpdateInput {
+  description: String
+  dueAt: String
+  keyResults: [String!]
+  priority: GoalPriority
+  startsAt: String
+  status: PerformanceGoalStatus
+  successMetric: SuccessMetricInput
+  target: String
+  title: String
 }
 
 type Project {
@@ -654,26 +939,38 @@ type Query {
   attendance(employeeId: ID, from: String, page: Int, pageSize: Int, status: AttendanceStatus, to: String): AttendancePage!
   attendanceStats(from: String, period: StatsPeriod!, to: String): AttendanceStats!
   auditLogs(entity: String, page: Int, pageSize: Int, search: String): AuditLogPage!
+  businessUnits(isActive: Boolean, page: Int, pageSize: Int, search: String, sort: String): BusinessUnitPage!
   company: Company!
+  costCentres(isActive: Boolean, page: Int, pageSize: Int, search: String, sort: String): CostCentrePage!
   dashboardStats: DashboardStats!
-  departments(page: Int, pageSize: Int, search: String): DepartmentPage!
-  designations(page: Int, pageSize: Int, search: String): DesignationPage!
+  departments(isActive: Boolean, page: Int, pageSize: Int, search: String, sort: String): DepartmentPage!
+  designations(isActive: Boolean, page: Int, pageSize: Int, search: String, sort: String): DesignationPage!
+  directReports(employeeId: ID, page: Int, pageSize: Int, search: String): DirectoryPage!
   employee(id: ID!): Employee
+  employeeCard(employeeId: ID!): DirectoryEmployee
+  employeeDirectory(departmentId: ID, designationId: ID, employmentType: EmploymentType, locationId: ID, managerId: ID, page: Int, pageSize: Int, search: String, sortBy: DirectorySortField, sortDir: DirectorySortDirection, status: EmploymentStatus, teamId: ID): DirectoryPage!
   employeeLeaveBalances(employeeId: ID!, year: Int): [LeaveBalance!]!
+  employeeOrganizationHistory(employeeId: ID!): [OrganizationHistoryEntry!]!
   employeeTimesheet(employeeId: ID!, weekStart: String!): Timesheet!
   employees(departmentId: ID, page: Int, pageSize: Int, search: String, status: EmploymentStatus): EmployeePage!
+  feedback(id: ID!): PerformanceFeedback!
+  feedbackHistory(employeeId: ID): [PerformanceFeedback!]!
+  goal(id: ID!): PerformanceGoal!
+  goals(employeeId: ID): [PerformanceGoal!]!
   leaveCalendar(from: String!, scope: LeaveCalendarScope, to: String!): [LeaveRequest!]!
   leaveQueue(page: Int, pageSize: Int, status: LeaveStatus): LeaveRequestPage!
   leaveRequest(id: ID!): LeaveRequest!
   leaveTypes(includeInactive: Boolean): [LeaveType!]!
-  locations(page: Int, pageSize: Int, search: String): LocationPage!
+  locations(isActive: Boolean, page: Int, pageSize: Int, search: String, sort: String): LocationPage!
   me: User!
   myAllocatedProjects(search: String): [AllocatedProject!]!
   myAttendanceLog(from: String!, to: String!): [AttendanceLogDay!]!
   myAttendanceToday: Attendance
+  myGoals: [PerformanceGoal!]!
   myLeaveBalances(year: Int): [LeaveBalance!]!
   myLeaveGender: Gender
   myLeaveRequests(page: Int, pageSize: Int, search: String, status: LeaveStatus, year: Int): LeaveRequestList!
+  myManager: DirectoryEmployee
   myPastDueTimesheets: [PastDueWeek!]!
   myProjectTime(from: String!, to: String!): [ProjectTime!]!
   myProjectTimesheets(from: String!, projectId: ID!, to: String!): ProjectTimesheets!
@@ -685,15 +982,18 @@ type Query {
   myTimesheetActivity(weekStart: String!): [TimesheetActivityItem!]!
   notifications(page: Int, pageSize: Int, unreadOnly: Boolean): NotificationPage!
   onLeaveToday: [OnLeaveToday!]!
+  orgTree(departmentId: ID, depth: Int, locationId: ID, rootId: ID, teamId: ID): [OrgNode!]!
+  organizationStats: OrganizationStats!
   pendingApprovalsCount: Int!
   pendingLeaveApprovals(page: Int, pageSize: Int, search: String): LeaveRequestList!
   project(id: ID!): Project
   projects(page: Int, pageSize: Int, search: String, status: ProjectStatus): ProjectPage!
   regularizationQueue(page: Int, pageSize: Int, status: RegularizationStatus): RegularizationPage!
   remoteToday: [EmployeeRef!]!
+  reportingChain(employeeId: ID): [DirectoryEmployee!]!
   shifts: [Shift!]!
   teamTimesheets(page: Int, pageSize: Int, search: String, weekStart: String!): TeamTimesheetPage!
-  teams(departmentId: ID, page: Int, pageSize: Int, search: String): TeamPage!
+  teams(departmentId: ID, isActive: Boolean, page: Int, pageSize: Int, search: String, sort: String): TeamPage!
   timesheetQueue(page: Int, pageSize: Int): TimesheetApprovalPage!
   unreadNotificationCount: Int!
 }
@@ -809,6 +1109,26 @@ enum StatsPeriod {
   THIS_MONTH
 }
 
+type SuccessMetric {
+  autoUpdate: Boolean!
+  dataSource: GoalDataSource
+  direction: GoalProgressDirection!
+  endValue: Float!
+  metricName: String
+  progressType: GoalProgressType!
+  startValue: Float!
+}
+
+input SuccessMetricInput {
+  autoUpdate: Boolean!
+  dataSource: GoalDataSource
+  direction: GoalProgressDirection!
+  endValue: Float!
+  metricName: String
+  progressType: GoalProgressType!
+  startValue: Float!
+}
+
 enum TaskKind {
   BILLABLE
   LEARNING
@@ -830,8 +1150,10 @@ type TaskTime {
 
 type Team {
   department: Department!
+  employeeCount: Int!
   id: ID!
   isActive: Boolean!
+  leadId: ID
   name: String!
 }
 
@@ -959,9 +1281,12 @@ type TimesheetTotals {
 }
 
 input UpdateEmployeeInput {
+  businessUnitId: ID
+  costCentreId: ID
   dateOfBirth: String
   departmentId: ID
   designationId: ID
+  effectiveAt: String
   employmentType: EmploymentType
   firstName: String
   gender: Gender
@@ -971,6 +1296,8 @@ input UpdateEmployeeInput {
   personalEmail: String
   phone: String
   probationEndsAt: String
+  reason: String
+  secondaryManagerId: ID
   teamId: ID
 }
 
