@@ -8,6 +8,7 @@ import {
   ChevronLeft,
   ChevronRight,
   FilterX,
+  Info,
   Plus,
   Search,
   Target,
@@ -40,6 +41,7 @@ import {
   useUpdateGoalProgress,
 } from "@/hooks/performance/usePerformance";
 import { PerformanceEmpty, PerformanceError, PerformanceLoading } from "./PerformancePageStates";
+import { useMe } from "@/hooks/auth/useMe";
 
 type Goal = MyPerformanceGoalsQuery["myGoals"][number];
 type StatusLabel = "On track" | "Needs attention" | "At risk" | "Closed" | "Cancelled" | "Not started";
@@ -59,6 +61,15 @@ const CURRENT_QUARTER = getQuarterLabel(new Date().toISOString().slice(0, 10));
 function getQuarterLabel(date: string) {
   const [year, month] = date.slice(0, 10).split("-").map(Number);
   return `Q${Math.floor((month - 1) / 3) + 1}-${year}`;
+}
+
+function quarterIndex(label: string) {
+  const match = /^Q([1-4])-(\d{4})$/.exec(label);
+  return match ? Number(match[2]) * 4 + Number(match[1]) - 1 : Number.NaN;
+}
+
+function quarterLabelFromIndex(index: number) {
+  return `Q${(index % 4) + 1}-${Math.floor(index / 4)}`;
 }
 
 function quarterRange(label: string) {
@@ -103,13 +114,20 @@ function goalScopeLabel(scope: GoalScope) {
 }
 
 export default function ObjectivesPage() {
+  const meQuery = useMe();
   const goalsQuery = useMyGoals();
   const createGoal = useCreateGoal();
   const updateGoal = useUpdateGoal();
   const deleteGoal = useDeleteGoal();
   const updateProgress = useUpdateGoalProgress();
   const goals = useMemo(() => goalsQuery.data ?? [], [goalsQuery.data]);
-  const [timeframe, setTimeframe] = useState(CURRENT_QUARTER);
+  const [selectedTimeframes, setSelectedTimeframes] = useState<string[]>([CURRENT_QUARTER]);
+  const [objectiveTimeframe, setObjectiveTimeframe] = useState(CURRENT_QUARTER);
+  const [timeframeMenuOpen, setTimeframeMenuOpen] = useState(false);
+  const [timeframePickerView, setTimeframePickerView] = useState<"categories" | "quarters">("categories");
+  const [timeframeSearch, setTimeframeSearch] = useState("");
+  const [timeframeCategory, setTimeframeCategory] = useState<"Active" | "Past" | "Future" | "All" | "Selected">("Active");
+  const [expandedTimeframes, setExpandedTimeframes] = useState<string[]>([CURRENT_QUARTER]);
   const [typeFilter, setTypeFilter] = useState<GoalTypeFilter>("All types");
   const [statusFilter, setStatusFilter] = useState<"All statuses" | StatusLabel>("All statuses");
   const [search, setSearch] = useState("");
@@ -124,7 +142,6 @@ export default function ObjectivesPage() {
   const [editingGoal, setEditingGoal] = useState<Goal | null>(null);
 
   const [title, setTitle] = useState("");
-  const [target, setTarget] = useState("");
   const [description, setDescription] = useState("");
   const [scope, setScope] = useState<GoalScope>("INDIVIDUAL");
   const [priority, setPriority] = useState<GoalPriority>("MEDIUM");
@@ -138,14 +155,52 @@ export default function ObjectivesPage() {
   const [autoUpdate, setAutoUpdate] = useState(false);
   const [dataSource, setDataSource] = useState<GoalDataSource | "">("");
   const [keyResults, setKeyResults] = useState<string[]>([]);
+  const [includeInReviews, setIncludeInReviews] = useState(true);
+  const [showDescription, setShowDescription] = useState(false);
+  const [showTags, setShowTags] = useState(false);
+  const [tags, setTags] = useState("");
 
-  const timeframes = useMemo(
-    () => Array.from(new Set([CURRENT_QUARTER, ...goals.map((goal) => getQuarterLabel(goal.startsAt))])),
-    [goals]
-  );
+  const ownerName = useMemo(() => {
+    if (editingGoal?.employee) {
+      return `${editingGoal.employee.firstName} ${editingGoal.employee.lastName}`.trim();
+    }
+    if (meQuery.data?.employee) {
+      return meQuery.data.employee.fullName || `${meQuery.data.employee.firstName} ${meQuery.data.employee.lastName}`.trim();
+    }
+    if (meQuery.data?.email) {
+      const emailName = meQuery.data.email.split("@")[0].replace(/[._-]+/g, " ").trim();
+      if (emailName) return emailName.replace(/\b\w/g, (character) => character.toUpperCase());
+    }
+    const ownedGoal = goals.find((goal) => goal.scope === "INDIVIDUAL" && goal.employee);
+    return ownedGoal?.employee
+      ? `${ownedGoal.employee.firstName} ${ownedGoal.employee.lastName}`.trim()
+      : "Current user";
+  }, [editingGoal, goals, meQuery.data]);
+
+  const timeframeGroups = useMemo(() => {
+    const currentIndex = quarterIndex(CURRENT_QUARTER);
+    const goalIndexes = goals.map((goal) => quarterIndex(getQuarterLabel(goal.startsAt))).filter(Number.isFinite);
+    const earliestIndex = Math.min(
+      currentIndex - 4,
+      ...goalIndexes.filter((index) => index < currentIndex),
+    );
+    const futureEndIndex = Math.max(currentIndex + 4, ...goalIndexes.filter((index) => index > currentIndex));
+    const past = Array.from({ length: Math.max(0, currentIndex - earliestIndex) }, (_, index) =>
+      quarterLabelFromIndex(earliestIndex + index)
+    );
+    const future = Array.from({ length: futureEndIndex - currentIndex }, (_, index) =>
+      quarterLabelFromIndex(currentIndex + index + 1)
+    );
+    return { Active: [CURRENT_QUARTER], Past: past, Future: future, All: [...past, CURRENT_QUARTER, ...future] };
+  }, [goals]);
+  const timeframeDisplay = selectedTimeframes.length === 0
+    ? "Select timeframes"
+    : selectedTimeframes.length === 1
+      ? selectedTimeframes[0]
+      : `${selectedTimeframes.length} timeframes`;
   const timeframeGoals = useMemo(
-    () => goals.filter((goal) => getQuarterLabel(goal.startsAt) === timeframe),
-    [goals, timeframe]
+    () => goals.filter((goal) => selectedTimeframes.includes(getQuarterLabel(goal.startsAt))),
+    [goals, selectedTimeframes]
   );
   const visibleGoals = useMemo(() => {
     const term = search.trim().toLowerCase();
@@ -174,8 +229,8 @@ export default function ObjectivesPage() {
   const resetForm = () => {
     const dates = quarterRange(CURRENT_QUARTER);
     setTitle("");
-    setTarget("");
     setDescription("");
+    setObjectiveTimeframe(CURRENT_QUARTER);
     setScope("INDIVIDUAL");
     setPriority("MEDIUM");
     setStartDate(dates.start);
@@ -188,6 +243,10 @@ export default function ObjectivesPage() {
     setAutoUpdate(false);
     setDataSource("");
     setKeyResults([]);
+    setIncludeInReviews(true);
+    setShowDescription(false);
+    setShowTags(false);
+    setTags("");
     setAddError(null);
     setAddStep(1);
   };
@@ -212,7 +271,6 @@ export default function ObjectivesPage() {
   const openEditDrawer = (goal: Goal) => {
     setEditingGoal(goal);
     setTitle(goal.title);
-    setTarget(goal.target);
     setDescription(goal.description ?? "");
     setScope(goal.scope);
     setPriority(goal.priority);
@@ -226,14 +284,17 @@ export default function ObjectivesPage() {
     setAutoUpdate(goal.successMetric?.autoUpdate ?? false);
     setDataSource(goal.successMetric?.dataSource ?? "");
     setKeyResults(goal.keyResults.map((result) => result.name));
+    setShowDescription(Boolean(goal.description));
+    setShowTags(false);
+    setIncludeInReviews(true);
     setAddStep(1);
     setAddError(null);
     setAddOpen(true);
   };
 
   const goToMeasurement = () => {
-    if (!title.trim() || !target.trim()) {
-      setAddError("Enter an objective name and target outcome.");
+    if (!title.trim()) {
+      setAddError("Enter an objective name.");
       return;
     }
     if (!startDate || !dueDate || startDate > dueDate) {
@@ -246,8 +307,8 @@ export default function ObjectivesPage() {
 
   const createObjective = async (event?: FormEvent<HTMLFormElement>) => {
     event?.preventDefault();
-    if (!title.trim() || !target.trim()) {
-      setAddError("Enter an objective name and target outcome.");
+    if (!title.trim()) {
+      setAddError("Enter an objective name.");
       setAddStep(1);
       return;
     }
@@ -271,7 +332,7 @@ export default function ObjectivesPage() {
     try {
       const input = {
         title: title.trim(),
-        target: target.trim(),
+        target: title.trim(),
         description: description.trim() || undefined,
         priority,
         startsAt: startDate,
@@ -346,17 +407,103 @@ export default function ObjectivesPage() {
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="text-xl font-semibold tracking-tight">My Objectives</h1>
-          <label>
-            <span className="sr-only">Timeframe</span>
-            <select
+          <div className="relative">
+            <button
+              type="button"
               aria-label="Timeframe"
-              value={timeframe}
-              onChange={(event) => setTimeframe(event.target.value)}
-              className="h-9 min-w-40 rounded-md border border-input bg-card px-3 text-sm"
+              aria-expanded={timeframeMenuOpen}
+              onClick={() => { setTimeframeMenuOpen((open) => !open); setTimeframePickerView("categories"); setTimeframeSearch(""); }}
+              className="flex h-10 min-w-56 items-center justify-between gap-3 rounded-md border border-input bg-card px-3 text-sm"
             >
-              {timeframes.map((value) => <option key={value}>{value}</option>)}
-            </select>
-          </label>
+              <span className="flex items-center gap-2">
+                <span aria-hidden="true" className={`size-2.5 rounded-full ${timeframeCategory === "Active" ? "bg-success" : timeframeCategory === "Past" ? "bg-warning" : timeframeCategory === "Future" ? "bg-sky-500" : "bg-primary"}`} />
+                {timeframeCategory} timeframes
+              </span>
+              <ChevronDown aria-hidden="true" className="size-4 text-muted-foreground" />
+            </button>
+            {timeframeMenuOpen && (
+              <div className="absolute left-0 top-full z-30 mt-1 w-72 overflow-hidden rounded-md border border-border bg-popover text-popover-foreground shadow-lg">
+                {timeframePickerView === "categories" ? (
+                  <>
+                    <label className="flex items-center gap-2 border-b border-border p-3">
+                      <Search aria-hidden="true" className="size-4 text-muted-foreground" />
+                      <span className="sr-only">Search timeframe categories</span>
+                      <input aria-label="Search timeframe categories" value={timeframeSearch} onChange={(event) => setTimeframeSearch(event.target.value)} placeholder="Search" className="min-w-0 flex-1 bg-transparent text-sm outline-none" />
+                    </label>
+                    <div className="p-1">
+                      {(["Active", "Past", "Future", "All"] as const)
+                        .filter((category) => `${category} timeframes`.toLowerCase().includes(timeframeSearch.toLowerCase()))
+                        .map((category) => (
+                          <button key={category} type="button" onClick={() => { setTimeframeCategory(category); setSelectedTimeframes(timeframeGroups[category]); setExpandedTimeframes(timeframeGroups[category].slice(0, 1)); setTimeframeMenuOpen(false); }} className="flex w-full items-center gap-3 rounded-sm px-3 py-2.5 text-left text-sm hover:bg-accent">
+                            <span aria-hidden="true" className={`size-2.5 rounded-full ${category === "Active" ? "bg-success" : category === "Past" ? "bg-warning" : category === "Future" ? "bg-sky-500" : "bg-primary"}`} />
+                            {category} timeframes
+                          </button>
+                        ))}
+                    </div>
+                    <button type="button" onClick={() => { setTimeframePickerView("quarters"); setTimeframeSearch(""); }} className="flex w-full items-center justify-between border-t border-border px-3 py-3 text-sm text-primary hover:bg-accent">
+                      Select timeframes <ChevronRight aria-hidden="true" className="size-4" />
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <button type="button" onClick={() => { setTimeframePickerView("categories"); setTimeframeSearch(""); }} className="flex w-full items-center gap-2 px-3 py-3 text-sm text-primary hover:bg-accent">
+                      <ChevronLeft aria-hidden="true" className="size-4" />Go back
+                    </button>
+                    <label className="flex items-center gap-2 border-b border-border p-3">
+                      <Search aria-hidden="true" className="size-4 text-muted-foreground" />
+                      <span className="sr-only">Search quarters</span>
+                      <input aria-label="Search quarters" value={timeframeSearch} onChange={(event) => setTimeframeSearch(event.target.value)} placeholder="Search" className="min-w-0 flex-1 bg-transparent text-sm outline-none" />
+                    </label>
+                    <div className="max-h-96 overflow-y-auto p-2">
+                      <label className="flex cursor-pointer items-center gap-3 px-2 py-2 text-sm">
+                        <input type="checkbox" checked={selectedTimeframes.length === timeframeGroups.All.length} onChange={(event) => setSelectedTimeframes(event.target.checked ? timeframeGroups.All : [])} className="size-4 accent-primary" />
+                        Select all
+                      </label>
+                      {(["Active", "Past", "Future"] as const).map((category) => {
+                        const quarters = timeframeGroups[category].filter((quarter) => quarter.toLowerCase().includes(timeframeSearch.toLowerCase()));
+                        if (!quarters.length) return null;
+                        return (
+                          <div key={category}>
+                            <h3 className="sticky top-0 -mx-2 mt-1 bg-secondary px-3 py-2 text-xs font-medium text-muted-foreground">{category}</h3>
+                            {quarters.map((quarter) => (
+                              <label key={quarter} className="flex cursor-pointer items-center gap-3 px-2 py-2.5 text-sm hover:bg-accent">
+                                <input
+                                  type="checkbox"
+                                  checked={selectedTimeframes.includes(quarter)}
+                                  onChange={(event) => setSelectedTimeframes((current) => event.target.checked ? [...current, quarter].sort((a, b) => quarterIndex(a) - quarterIndex(b)) : current.filter((value) => value !== quarter))}
+                                  className="size-4 accent-primary"
+                                />
+                                {quarter}
+                              </label>
+                            ))}
+                          </div>
+                        );
+                      })}
+                    </div>
+                    <div className="border-t border-border p-2">
+                      <Button
+                        type="button"
+                        size="sm"
+                        className="w-full"
+                        onClick={() => {
+                          const selection = [...selectedTimeframes].sort((a, b) => quarterIndex(a) - quarterIndex(b));
+                          const matchingCategory = (["Active", "Past", "Future", "All"] as const).find((category) => {
+                            const quarters = timeframeGroups[category];
+                            return quarters.length === selection.length && quarters.every((quarter, index) => quarter === selection[index]);
+                          });
+                          setTimeframeCategory(matchingCategory ?? "Selected");
+                          setExpandedTimeframes(selection.slice(0, 1));
+                          setTimeframeMenuOpen(false);
+                        }}
+                      >
+                        Apply timeframes
+                      </Button>
+                    </div>
+                  </>
+                )}
+              </div>
+            )}
+          </div>
         </div>
         <Button onClick={openAddDrawer} className="gap-1.5">
           <Plus aria-hidden="true" />
@@ -416,86 +563,110 @@ export default function ObjectivesPage() {
         </div>
       </section>
 
-      <section aria-label={`${timeframe} objectives`} className="overflow-hidden rounded-lg border border-border bg-card">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3">
-          <div className="flex items-center gap-2">
-            <ChevronDown aria-hidden="true" className="size-4" />
-            <h2 className="text-sm font-semibold">{timeframe}</h2>
-            <div className="h-1.5 w-20 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary" style={{ width: `${averageProgress}%` }} /></div>
-            <span className="text-xs tabular-nums">{averageProgress}%</span>
-          </div>
-          <Button variant="ghost" size="sm" className="text-primary" onClick={() => setExpanded(visibleGoals.length === expanded.length ? [] : visibleGoals.map((goal) => goal.id))}>
-            <ChevronDown aria-hidden="true" className="size-3.5" />
-            {visibleGoals.length === expanded.length ? "Collapse all objectives" : "Expand all objectives"}
-          </Button>
-        </div>
-        {timeframeGoals.length ? (
-          <ul className="divide-y divide-border">
-            {visibleGoals.map((goal) => {
-              const isExpanded = expanded.includes(goal.id);
-              const status = goalStatus(goal);
-              return (
-                <li key={goal.id}>
-                  <div className="grid min-h-[58px] grid-cols-[minmax(240px,1fr)_112px_132px_72px_180px] items-center gap-3 px-4 py-2">
-                    <div className="flex min-w-0 items-center gap-2">
-                      <Button variant="ghost" size="icon-xs" aria-label={`${isExpanded ? "Collapse" : "Expand"} ${goal.title}`} onClick={() => setExpanded((current) => isExpanded ? current.filter((id) => id !== goal.id) : [...current, goal.id])}>
-                        {isExpanded ? <ChevronDown aria-hidden="true" /> : <ChevronRight aria-hidden="true" />}
-                      </Button>
-                      <Target aria-hidden="true" className="size-4 shrink-0 text-primary" />
-                      <span className="truncate font-medium">{goal.title}</span>
-                      <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] ${STATUS_TONES[status]}`}>{status}</span>
-                    </div>
-                    <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground"><UserRound aria-hidden="true" className="size-3.5" />{goalScopeLabel(goal.scope)}</span>
-                    <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground"><CalendarDays aria-hidden="true" className="size-3.5" />Due {formatDate(goal.dueAt)}</span>
-                    <span className="text-xs text-muted-foreground">{goal.employee ? `${goal.employee.firstName} ${goal.employee.lastName}` : "Organization"}</span>
-                    <div className="flex items-center gap-2">
-                      <div className="h-1.5 w-20 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary" style={{ width: `${goal.progress}%` }} /></div>
-                      <span className="w-9 text-right text-xs font-semibold tabular-nums">{goal.progress}%</span>
-                    </div>
-                  </div>
-                  {isExpanded && (
-                    <div className="flex flex-wrap items-start justify-between gap-4 border-t border-border bg-muted/30 px-14 py-3 text-xs">
-                      <div>
-                        <p className="text-muted-foreground">{goal.description || "No description provided."}</p>
-                        <p className="mt-2"><span className="font-medium">Target:</span> {goal.target}</p>
-                        {goal.successMetric && (
-                          <p className="mt-2">
-                            <span className="font-medium">Success metric:</span>{" "}
-                            {goal.successMetric.metricName || progressTypeLabel(goal.successMetric.progressType)}
-                            {" · "}{goal.successMetric.startValue} to {goal.successMetric.endValue}
-                            {" · "}{progressDirectionLabel(goal.successMetric.direction).toLowerCase()}
-                            {goal.successMetric.autoUpdate && goal.successMetric.dataSource ? ` · Auto-updated from ${goal.successMetric.dataSource}` : ""}
-                          </p>
-                        )}
-                        {goal.keyResults.length > 0 && <ul className="mt-2 list-inside list-disc">{goal.keyResults.map((result) => <li key={result.id}>{result.name}</li>)}</ul>}
-                        {goal.history.length > 0 && (
-                          <div className="mt-3">
-                            <p className="font-medium">Progress history</p>
-                            <ul className="mt-1 space-y-1">
-                              {goal.history.map((entry) => <li key={entry.id}>{entry.progress}% · {formatDate(entry.createdAt)}{entry.comment ? ` · ${entry.comment}` : ""}</li>)}
-                            </ul>
-                          </div>
-                        )}
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <Button size="sm" variant="outline" onClick={() => openEditDrawer(goal)}>Edit</Button>
-                        <Button size="sm" variant="outline" onClick={() => openProgressDialog(goal)}>Update progress</Button>
-                        <Button size="sm" variant="ghost" onClick={() => setDeleteTarget(goal)}>Delete</Button>
-                      </div>
+      <section aria-label={`${timeframeDisplay} objectives`} className="space-y-1">
+        {selectedTimeframes.length === 0 ? (
+          <PerformanceEmpty title="No timeframes selected" detail="Select one or more quarters to view objectives." />
+        ) : selectedTimeframes.map((quarter) => {
+          const quarterGoals = timeframeGoals.filter((goal) => getQuarterLabel(goal.startsAt) === quarter);
+          const quarterVisibleGoals = visibleGoals.filter((goal) => getQuarterLabel(goal.startsAt) === quarter);
+          const quarterProgress = quarterGoals.length
+            ? Math.round(quarterGoals.reduce((sum, goal) => sum + goal.progress, 0) / quarterGoals.length)
+            : 0;
+          const quarterExpanded = expandedTimeframes.includes(quarter);
+          return (
+            <div key={quarter}>
+              <div className="flex min-h-14 items-center gap-2 px-1">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-xs"
+                  aria-label={`${quarterExpanded ? "Collapse" : "Expand"} ${quarter}`}
+                  aria-expanded={quarterExpanded}
+                  onClick={() => setExpandedTimeframes((current) => quarterExpanded ? current.filter((value) => value !== quarter) : [...current, quarter])}
+                >
+                  {quarterExpanded ? <ChevronDown aria-hidden="true" /> : <ChevronRight aria-hidden="true" />}
+                </Button>
+                <h2 className="text-sm font-semibold">{quarter}</h2>
+                <div className="h-1.5 w-24 overflow-hidden rounded-full bg-muted">
+                  <div className="h-full rounded-full bg-primary" style={{ width: `${quarterProgress}%` }} />
+                </div>
+                <span className="text-xs tabular-nums">{quarterProgress}%</span>
+                <Info aria-hidden="true" className="size-3.5 text-muted-foreground" />
+              </div>
+              {quarterExpanded && (
+                <div className="overflow-hidden rounded-md border border-border bg-card">
+                  {quarterVisibleGoals.length > 0 ? (
+                    <ul className="divide-y divide-border">
+                      {quarterVisibleGoals.map((goal) => {
+                        const isExpanded = expanded.includes(goal.id);
+                        const status = goalStatus(goal);
+                        return (
+                          <li key={goal.id}>
+                            <div className="grid min-h-[58px] grid-cols-[minmax(240px,1fr)_112px_132px_72px_180px] items-center gap-3 px-4 py-2">
+                              <div className="flex min-w-0 items-center gap-2">
+                                <Button variant="ghost" size="icon-xs" aria-label={`${isExpanded ? "Collapse" : "Expand"} ${goal.title}`} onClick={() => setExpanded((current) => isExpanded ? current.filter((id) => id !== goal.id) : [...current, goal.id])}>
+                                  {isExpanded ? <ChevronDown aria-hidden="true" /> : <ChevronRight aria-hidden="true" />}
+                                </Button>
+                                <Target aria-hidden="true" className="size-4 shrink-0 text-primary" />
+                                <span className="truncate font-medium">{goal.title}</span>
+                                <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] ${STATUS_TONES[status]}`}>{status}</span>
+                              </div>
+                              <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground"><UserRound aria-hidden="true" className="size-3.5" />{goalScopeLabel(goal.scope)}</span>
+                              <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground"><CalendarDays aria-hidden="true" className="size-3.5" />Due {formatDate(goal.dueAt)}</span>
+                              <span className="text-xs text-muted-foreground">{goal.employee ? `${goal.employee.firstName} ${goal.employee.lastName}` : "Organization"}</span>
+                              <div className="flex items-center gap-2">
+                                <div className="h-1.5 w-20 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary" style={{ width: `${goal.progress}%` }} /></div>
+                                <span className="w-9 text-right text-xs font-semibold tabular-nums">{goal.progress}%</span>
+                              </div>
+                            </div>
+                            {isExpanded && (
+                              <div className="flex flex-wrap items-start justify-between gap-4 border-t border-border bg-muted/30 px-14 py-3 text-xs">
+                                <div>
+                                  <p className="text-muted-foreground">{goal.description || "No description provided."}</p>
+                                  <p className="mt-2"><span className="font-medium">Target:</span> {goal.target}</p>
+                                  {goal.successMetric && (
+                                    <p className="mt-2">
+                                      <span className="font-medium">Success metric:</span>{" "}
+                                      {goal.successMetric.metricName || progressTypeLabel(goal.successMetric.progressType)}
+                                      {" · "}{goal.successMetric.startValue} to {goal.successMetric.endValue}
+                                      {" · "}{progressDirectionLabel(goal.successMetric.direction).toLowerCase()}
+                                      {goal.successMetric.autoUpdate && goal.successMetric.dataSource ? ` · Auto-updated from ${goal.successMetric.dataSource}` : ""}
+                                    </p>
+                                  )}
+                                  {goal.keyResults.length > 0 && <ul className="mt-2 list-inside list-disc">{goal.keyResults.map((result) => <li key={result.id}>{result.name}</li>)}</ul>}
+                                  {goal.history.length > 0 && (
+                                    <div className="mt-3">
+                                      <p className="font-medium">Progress history</p>
+                                      <ul className="mt-1 space-y-1">
+                                        {goal.history.map((entry) => <li key={entry.id}>{entry.progress}% · {formatDate(entry.createdAt)}{entry.comment ? ` · ${entry.comment}` : ""}</li>)}
+                                      </ul>
+                                    </div>
+                                  )}
+                                </div>
+                                <div className="flex items-center gap-2">
+                                  <Button size="sm" variant="outline" onClick={() => openEditDrawer(goal)}>Edit</Button>
+                                  <Button size="sm" variant="outline" onClick={() => openProgressDialog(goal)}>Update progress</Button>
+                                  <Button size="sm" variant="ghost" onClick={() => setDeleteTarget(goal)}>Delete</Button>
+                                </div>
+                              </div>
+                            )}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  ) : quarterGoals.length > 0 ? (
+                    <p className="px-4 py-4 text-sm text-muted-foreground">No objectives match these filters.</p>
+                  ) : (
+                    <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm">
+                      <p className="flex items-center gap-2"><Target aria-hidden="true" className="size-5 text-muted-foreground" />There are no objectives added in this timeframe.</p>
+                      <Button type="button" size="sm" variant="outline" onClick={openAddDrawer}><Plus aria-hidden="true" />Add Objectives</Button>
                     </div>
                   )}
-                </li>
-              );
-            })}
-            {visibleGoals.length === 0 && <li className="px-4 py-10 text-center text-sm text-muted-foreground">No objectives match these filters.</li>}
-          </ul>
-        ) : (
-          <PerformanceEmpty title="No objectives for this timeframe" detail="Add an objective to start tracking progress." />
-        )}
-        <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-xs text-muted-foreground">
-          <Button variant="ghost" size="sm" className="text-primary" onClick={openAddDrawer}><Plus aria-hidden="true" />Add objective</Button>
-          <p>{visibleGoals.length ? `1 to ${visibleGoals.length} of ${visibleGoals.length}` : "0 objectives"}</p>
-        </div>
+                </div>
+              )}
+            </div>
+          );
+        })}
       </section>
 
       <SideDrawer
@@ -527,15 +698,40 @@ export default function ObjectivesPage() {
             <h2 className="mb-6 text-base font-semibold">{addStep === 1 ? "Objective details" : "Success metric"}</h2>
             {addStep === 1 ? (
               <div className="max-w-3xl space-y-5">
-                <label className="block space-y-2 text-sm"><span className="font-medium">What do you want to achieve?</span><input autoFocus aria-label="Objective name" maxLength={120} value={title} onChange={(event) => { setTitle(event.target.value); setAddError(null); }} placeholder="Improve customer satisfaction" className="h-11 w-full rounded-md border border-input bg-background px-3" /></label>
-                <label className="block space-y-2 text-sm"><span className="font-medium">Target outcome</span><input aria-label="Target outcome" value={target} onChange={(event) => { setTarget(event.target.value); setAddError(null); }} placeholder="Reach 90% satisfaction" className="h-10 w-full rounded-md border border-input bg-background px-3" /></label>
-                <label className="block space-y-2 text-sm"><span className="font-medium">Description <span className="font-normal text-muted-foreground">(Optional)</span></span><textarea aria-label="Objective description" value={description} onChange={(event) => setDescription(event.target.value)} rows={3} placeholder="Describe the objective" className="w-full rounded-md border border-input bg-background px-3 py-2" /></label>
+                <label className="block space-y-2 text-sm">
+                  <span className="flex items-center gap-2 font-medium"><Target aria-hidden="true" className="size-4 text-primary" />What do you want to achieve?</span>
+                  <input autoFocus aria-label="Objective name" maxLength={120} value={title} onChange={(event) => { setTitle(event.target.value); setAddError(null); }} placeholder="e.g. Improve customer satisfaction" className="h-11 w-full rounded-md border border-input bg-background px-3" />
+                  {addError && addError.includes("objective name") && <span className="block text-xs text-destructive">Objective title is required</span>}
+                </label>
+                <button type="button" onClick={() => setShowDescription(true)} className="flex items-center gap-1.5 text-sm font-medium text-primary">
+                  <Plus aria-hidden="true" className="size-4" />Add description <span className="font-normal text-muted-foreground">(Optional)</span>
+                </button>
+                {(description || showDescription) && (
+                  <label className="block space-y-2 text-sm"><span className="font-medium">Description <span className="font-normal text-muted-foreground">(Optional)</span></span><textarea aria-label="Objective description" value={description} onChange={(event) => setDescription(event.target.value)} rows={3} placeholder="Describe the objective" className="w-full rounded-md border border-input bg-background px-3 py-2" /></label>
+                )}
                 <div className="grid gap-4 sm:grid-cols-2">
                   <label className="block space-y-2 text-sm"><span className="font-medium">Type</span><select aria-label="Objective type" value={scope} onChange={(event) => setScope(event.target.value as GoalScope)} className="w-full"><option value="INDIVIDUAL">Individual</option><option value="ORGANIZATION">Organization</option></select></label>
-                  <label className="block space-y-2 text-sm"><span className="font-medium">Priority</span><select aria-label="Priority" value={priority} onChange={(event) => setPriority(event.target.value as GoalPriority)} className="w-full"><option value="LOW">Low</option><option value="MEDIUM">Medium</option><option value="HIGH">High</option><option value="CRITICAL">Critical</option></select></label>
-                  <label className="block space-y-2 text-sm"><span className="font-medium">Start date</span><input aria-label="Start date" type="date" value={startDate} onChange={(event) => setStartDate(event.target.value)} className="h-9 w-full rounded-md border border-input bg-background px-2" /></label>
-                  <label className="block space-y-2 text-sm"><span className="font-medium">End date</span><input aria-label="End date" type="date" value={dueDate} onChange={(event) => setDueDate(event.target.value)} className="h-9 w-full rounded-md border border-input bg-background px-2" /></label>
+                  <div role="group" aria-label="Owner" className="block space-y-2 text-sm">
+                    <span className="font-medium">Owner</span>
+                    <div className="flex h-10 items-center gap-2 rounded-md border border-input bg-background px-3">
+                      <UserRound aria-hidden="true" className="size-4 text-muted-foreground" />
+                      <span>{ownerName}</span>
+                    </div>
+                  </div>
+                  <label className="block space-y-2 text-sm"><span className="font-medium">Timeframe</span><select aria-label="Timeframe" value={objectiveTimeframe} onChange={(event) => { setObjectiveTimeframe(event.target.value); const range = quarterRange(event.target.value); if (range.start) { setStartDate(range.start); setDueDate(range.end); } }} className="w-full">{timeframeGroups.All.map((value) => <option key={value}>{value}</option>)}</select></label>
+                  <fieldset className="space-y-2 text-sm">
+                    <legend className="font-medium">Start and end date</legend>
+                    <div className="grid grid-cols-2 gap-2">
+                      <input aria-label="Start date" type="date" value={startDate} onChange={(event) => setStartDate(event.target.value)} className="h-9 min-w-0 rounded-md border border-input bg-background px-2" />
+                      <input aria-label="End date" type="date" value={dueDate} onChange={(event) => setDueDate(event.target.value)} className="h-9 min-w-0 rounded-md border border-input bg-background px-2" />
+                    </div>
+                  </fieldset>
                 </div>
+                <button type="button" onClick={() => setShowTags((current) => !current)} className="flex items-center gap-2 text-sm text-primary">
+                  <ChevronRight aria-hidden="true" className={`size-4 transition-transform ${showTags ? "rotate-90" : ""}`} />Show tags
+                </button>
+                {showTags && <label className="block space-y-2 text-sm"><span className="font-medium">Tags</span><input aria-label="Objective tags" value={tags} onChange={(event) => setTags(event.target.value)} placeholder="Add tags separated by commas" className="h-10 w-full rounded-md border border-input bg-background px-3" /></label>}
+                <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={includeInReviews} onChange={(event) => setIncludeInReviews(event.target.checked)} className="size-4 accent-primary" />Include this objective in performance reviews</label>
               </div>
             ) : (
               <div className="max-w-3xl space-y-5">
@@ -543,16 +739,24 @@ export default function ObjectivesPage() {
                   <h3 id="success-metric-heading" className="mb-4 text-sm font-semibold">Success metric</h3>
                   <div className="grid gap-x-5 gap-y-4 sm:grid-cols-2">
                     <label className="block space-y-2 text-sm"><span className="font-medium">Progress type</span><select aria-label="Progress type" value={progressType} onChange={(event) => setProgressType(event.target.value as GoalProgressType)} className="w-full"><option value="PERCENTAGE">Percentage</option><option value="NUMBER">Number</option><option value="CURRENCY">Currency</option></select></label>
-                    <fieldset className="space-y-2 text-sm"><legend className="font-medium">Start and end value</legend><div className="flex items-center gap-2"><input aria-label="Start value" type="number" step="any" value={startValue} onChange={(event) => setStartValue(event.target.value)} className="h-9 min-w-0 flex-1 rounded-md border border-input bg-background px-3" /><span className="rounded bg-secondary px-2 py-1 text-xs text-muted-foreground">To</span><input aria-label="End value" type="number" step="any" value={endValue} onChange={(event) => setEndValue(event.target.value)} className="h-9 min-w-0 flex-1 rounded-md border border-input bg-background px-3" /></div></fieldset>
+                    <fieldset className="space-y-2 text-sm">
+                      <legend className="font-medium">Start and end value</legend>
+                      <div className="grid h-10 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] overflow-hidden rounded-md border border-input bg-background">
+                        <input aria-label="Start value" type="number" step="any" value={startValue} onChange={(event) => setStartValue(event.target.value)} className="h-full min-w-0 border-0 bg-transparent px-3 outline-none focus:ring-0" />
+                        <span className="self-center rounded bg-secondary px-2 py-1 text-xs text-muted-foreground">To</span>
+                        <input aria-label="End value" type="number" step="any" value={endValue} onChange={(event) => setEndValue(event.target.value)} className="h-full min-w-0 border-0 bg-transparent px-3 outline-none focus:ring-0" />
+                      </div>
+                    </fieldset>
                     <label className="block space-y-2 text-sm"><span className="font-medium">Progress direction</span><select aria-label="Progress direction" value={direction} onChange={(event) => setDirection(event.target.value as GoalProgressDirection)} className="w-full"><option value="INCREASE_FROM">Increase from</option><option value="DECREASE_FROM">Decrease from</option></select></label>
                     <label className="block space-y-2 text-sm"><span className="font-medium">Metric name <span className="font-normal text-muted-foreground">(Optional)</span></span><input aria-label="Metric name" value={metricName} onChange={(event) => setMetricName(event.target.value)} placeholder="e.g. Customer satisfaction" className="h-9 w-full rounded-md border border-input bg-background px-3" /></label>
                     <label className="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" checked={autoUpdate} onChange={(event) => setAutoUpdate(event.target.checked)} className="size-4 accent-primary" />Auto-update progress from a data source</label>
                     <label className="block space-y-2 text-sm sm:col-span-2"><span className="sr-only">Data source</span><select aria-label="Data source" value={dataSource} onChange={(event) => setDataSource(event.target.value as GoalDataSource | "")} disabled={!autoUpdate} className="w-full sm:max-w-xs"><option value="">Select a data source</option><option value="JIRA">Jira</option><option value="SALESFORCE">Salesforce</option><option value="GITHUB">GitHub</option></select></label>
                   </div>
                 </section>
-                <section aria-labelledby="key-results-heading" className="rounded-md border border-border p-4">
-                  <div className="mb-3 flex items-center justify-between gap-3"><h3 id="key-results-heading" className="text-sm font-semibold">Key results</h3><Button type="button" size="sm" variant="outline" onClick={() => setKeyResults((current) => [...current, ""])}>Add key result</Button></div>
-                  <div className="space-y-2">{keyResults.map((result, index) => <label key={index} className="flex gap-2"><span className="sr-only">Key result {index + 1}</span><input aria-label={`Key result ${index + 1}`} value={result} onChange={(event) => setKeyResults((current) => current.map((item, itemIndex) => itemIndex === index ? event.target.value : item))} className="h-9 min-w-0 flex-1 rounded-md border border-input bg-background px-3" /><Button type="button" size="sm" variant="ghost" onClick={() => setKeyResults((current) => current.filter((_, itemIndex) => itemIndex !== index))}>Remove</Button></label>)}</div>
+                <section aria-labelledby="key-results-heading">
+                  <h3 id="key-results-heading" className="sr-only">Key results</h3>
+                  <div className="space-y-2">{keyResults.map((result, index) => <label key={index} className="flex gap-2"><span className="sr-only">Key result {index + 1}</span><input aria-label={`Key result ${index + 1}`} value={result} onChange={(event) => setKeyResults((current) => current.map((item, itemIndex) => itemIndex === index ? event.target.value : item))} placeholder="Add a key result" className="h-9 min-w-0 flex-1 rounded-md border border-input bg-background px-3" /><Button type="button" size="sm" variant="ghost" onClick={() => setKeyResults((current) => current.filter((_, itemIndex) => itemIndex !== index))}>Remove</Button></label>)}</div>
+                  <Button type="button" variant="ghost" size="sm" className="mt-2 px-0 text-primary" onClick={() => setKeyResults((current) => [...current, ""])}> <Plus aria-hidden="true" className="size-4" />Add key result</Button>
                 </section>
               </div>
             )}

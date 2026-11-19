@@ -13,6 +13,16 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("sonner", () => ({ toast: { success: mocks.toastSuccess, error: mocks.toastError } }));
+vi.mock("@/hooks/auth/useMe", () => ({
+  useMe: () => ({
+    data: {
+      id: "user-1",
+      email: "alex@example.com",
+      role: "EMPLOYEE",
+      employee: { id: "emp-1", firstName: "Alex", lastName: "Lee", fullName: "Alex Lee" },
+    },
+  }),
+}));
 vi.mock("@/hooks/performance/usePerformance", () => ({
   useMyGoals: () => ({ data: mocks.goals, isLoading: false, error: null, refetch: vi.fn() }),
   useCreateGoal: () => ({ mutateAsync: mocks.create, isPending: false }),
@@ -58,7 +68,12 @@ const makeGoal = (id: string, title: string, progress = 0) => ({
 });
 
 beforeEach(() => {
-  mocks.goals = [makeGoal("goal-1", "Technical Learning & AI Enablement"), makeGoal("goal-2", "AI Enablement"), makeGoal("goal-3", "Client Interview Readiness")];
+  mocks.goals = [
+    makeGoal("goal-1", "Technical Learning & AI Enablement"),
+    makeGoal("goal-2", "AI Enablement"),
+    makeGoal("goal-3", "Client Interview Readiness"),
+    { ...makeGoal("goal-past", "Historical objective"), startsAt: "2024-07-01", dueAt: "2024-09-30" },
+  ];
   mocks.create.mockReset().mockResolvedValue({ createGoal: { id: "goal-new" } });
   mocks.update.mockReset().mockResolvedValue({ updateGoal: { id: "goal-1" } });
   mocks.remove.mockReset().mockResolvedValue({ deleteGoal: true });
@@ -68,6 +83,51 @@ beforeEach(() => {
 });
 
 describe("ObjectivesPage", () => {
+  it("shows the signed-in employee name in the owner field", async () => {
+    const user = userEvent.setup();
+    render(<ObjectivesPage />);
+    await user.click(screen.getAllByRole("button", { name: "Add objective" })[0]);
+    expect(within(screen.getByRole("group", { name: "Owner" })).getByText("Alex Lee")).toBeInTheDocument();
+  });
+
+  it("offers past and upcoming quarters in the timeframe picker", async () => {
+    const user = userEvent.setup();
+    render(<ObjectivesPage />);
+    const now = new Date();
+    const currentQuarter = Math.floor(now.getMonth() / 3) + 1;
+    const previousQuarter = currentQuarter === 1 ? `Q4-${now.getFullYear() - 1}` : `Q${currentQuarter - 1}-${now.getFullYear()}`;
+    const nextQuarter = currentQuarter === 4 ? `Q1-${now.getFullYear() + 1}` : `Q${currentQuarter + 1}-${now.getFullYear()}`;
+
+    await user.click(screen.getByRole("button", { name: "Timeframe" }));
+    await user.click(screen.getByRole("button", { name: "Select timeframes" }));
+
+    expect(screen.getByRole("checkbox", { name: previousQuarter })).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: nextQuarter })).toBeInTheDocument();
+  });
+
+  it("updates quarter sections for timeframe categories and search selections", async () => {
+    const user = userEvent.setup();
+    render(<ObjectivesPage />);
+    const now = new Date();
+    const year = now.getFullYear();
+
+    await user.click(screen.getByRole("button", { name: "Timeframe" }));
+    await user.click(screen.getByRole("button", { name: "Past timeframes" }));
+    expect(screen.getByRole("heading", { name: "Q3-2024" })).toBeInTheDocument();
+    expect(screen.getByText("Historical objective")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Timeframe" }));
+    await user.click(screen.getByRole("button", { name: "Future timeframes" }));
+    expect(screen.getByRole("button", { name: "Collapse Q1-2027" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Expand Q4-2027" })).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Timeframe" }));
+    await user.click(screen.getByRole("button", { name: "Select timeframes" }));
+    await user.type(screen.getByRole("textbox", { name: "Search quarters" }), "q1");
+    expect(screen.getByRole("checkbox", { name: `Q1-${year}` })).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: `Q1-${year + 1}` })).toBeInTheDocument();
+  });
+
   it("filters objectives by search and status", async () => {
     const user = userEvent.setup();
     render(<ObjectivesPage />);
@@ -85,7 +145,6 @@ describe("ObjectivesPage", () => {
     render(<ObjectivesPage />);
     await user.click(screen.getAllByRole("button", { name: "Add objective" })[0]);
     fireEvent.change(screen.getByLabelText("Objective name"), { target: { value: "Improve onboarding" } });
-    fireEvent.change(screen.getByLabelText("Target outcome"), { target: { value: "Reduce onboarding time to 5 days" } });
     fireEvent.change(screen.getByLabelText("Start date"), { target: { value: "2030-01-01" } });
     fireEvent.change(screen.getByLabelText("End date"), { target: { value: "2030-12-31" } });
     await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Next" }));
@@ -97,7 +156,7 @@ describe("ObjectivesPage", () => {
     expect(mocks.create).toHaveBeenCalledWith({
       input: expect.objectContaining({
         title: "Improve onboarding",
-        target: "Reduce onboarding time to 5 days",
+        target: "Improve onboarding",
         startsAt: "2030-01-01",
         dueAt: "2030-12-31",
         keyResults: ["Complete onboarding improvements"],
@@ -107,13 +166,31 @@ describe("ObjectivesPage", () => {
     expect(mocks.toastSuccess).toHaveBeenCalledWith("Objective added.");
   });
 
+  it("shows a newly created objective in the active timeframe", async () => {
+    const user = userEvent.setup();
+    mocks.create.mockImplementation(async ({ input }: { input: { title: string; startsAt: string; dueAt: string } }) => {
+      mocks.goals = [
+        { ...makeGoal("goal-new", input.title), startsAt: input.startsAt, dueAt: input.dueAt },
+        ...mocks.goals,
+      ];
+      return { createGoal: { id: "goal-new" } };
+    });
+    render(<ObjectivesPage />);
+    await user.click(screen.getAllByRole("button", { name: "Add objective" })[0]);
+    fireEvent.change(screen.getByLabelText("Objective name"), { target: { value: "New active objective" } });
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Next" }));
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Add" }));
+
+    expect(await screen.findByText("New active objective")).toBeInTheDocument();
+  });
+
   it("requires a title and target before continuing to success measurement", async () => {
     const user = userEvent.setup();
     render(<ObjectivesPage />);
     await user.click(screen.getAllByRole("button", { name: "Add objective" })[0]);
     await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Next" }));
 
-    expect(screen.getByRole("alert")).toHaveTextContent("Enter an objective name and target outcome.");
+    expect(screen.getByRole("alert")).toHaveTextContent("Enter an objective name.");
     expect(screen.getByRole("heading", { name: "Objective details" })).toBeInTheDocument();
   });
 
@@ -140,7 +217,7 @@ describe("ObjectivesPage", () => {
 
     expect(mocks.update).toHaveBeenCalledWith(expect.objectContaining({
       id: "goal-1",
-      input: expect.objectContaining({ title: "Technical Learning Plan", target: "Reach the target" }),
+      input: expect.objectContaining({ title: "Technical Learning Plan" }),
     }));
     expect(mocks.toastSuccess).toHaveBeenCalledWith("Objective updated.");
   });
