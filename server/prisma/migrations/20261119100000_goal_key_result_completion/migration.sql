@@ -1,0 +1,2 @@
+ALTER TABLE "GoalKeyResult"
+ADD COLUMN "completed" BOOLEAN NOT NULL DEFAULT false;

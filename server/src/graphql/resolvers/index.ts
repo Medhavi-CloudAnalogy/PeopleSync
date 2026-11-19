@@ -23,6 +23,8 @@ import { organizationManagementResolvers } from "./org/organization-management.r
 export const resolvers = {
   User: userResolvers.User,
   EmployeeProfile: userResolvers.EmployeeProfile,
+  GoalHistory: performanceGoalResolvers.GoalHistory,
+  PerformanceGoal: performanceGoalResolvers.PerformanceGoal,
   Employee: {
     ...employeeResolvers.Employee,
     ...emergencyContactResolvers.Employee,

@@ -6,6 +6,8 @@ const mocks = vi.hoisted(() => ({
   goals: [] as Record<string, unknown>[],
   create: vi.fn(),
   update: vi.fn(),
+  updateKeyResult: vi.fn(),
+  deleteKeyResult: vi.fn(),
   remove: vi.fn(),
   progress: vi.fn(),
   toastSuccess: vi.fn(),
@@ -27,6 +29,8 @@ vi.mock("@/hooks/performance/usePerformance", () => ({
   useMyGoals: () => ({ data: mocks.goals, isLoading: false, error: null, refetch: vi.fn() }),
   useCreateGoal: () => ({ mutateAsync: mocks.create, isPending: false }),
   useUpdateGoal: () => ({ mutateAsync: mocks.update, isPending: false }),
+  useUpdateGoalKeyResult: () => ({ mutateAsync: mocks.updateKeyResult, isPending: false }),
+  useDeleteGoalKeyResult: () => ({ mutateAsync: mocks.deleteKeyResult, isPending: false }),
   useDeleteGoal: () => ({ mutateAsync: mocks.remove, isPending: false }),
   useUpdateGoalProgress: () => ({ mutateAsync: mocks.progress, isPending: false }),
 }));
@@ -63,7 +67,7 @@ const makeGoal = (id: string, title: string, progress = 0) => ({
     autoUpdate: false,
     dataSource: null,
   },
-  keyResults: [{ id: `${id}-kr`, name: "Complete the first milestone", position: 0 }],
+  keyResults: [{ id: `${id}-kr`, name: "Complete the first milestone", position: 0, completed: false }],
   history: [],
 });
 
@@ -76,6 +80,8 @@ beforeEach(() => {
   ];
   mocks.create.mockReset().mockResolvedValue({ createGoal: { id: "goal-new" } });
   mocks.update.mockReset().mockResolvedValue({ updateGoal: { id: "goal-1" } });
+  mocks.updateKeyResult.mockReset().mockResolvedValue({ updateGoalKeyResult: { id: "goal-1-kr" } });
+  mocks.deleteKeyResult.mockReset().mockResolvedValue({ deleteGoalKeyResult: true });
   mocks.remove.mockReset().mockResolvedValue({ deleteGoal: true });
   mocks.progress.mockReset().mockResolvedValue({ updateGoalProgress: { id: "goal-1", progress: 50 } });
   mocks.toastSuccess.mockReset();
@@ -184,6 +190,29 @@ describe("ObjectivesPage", () => {
     expect(await screen.findByText("New active objective")).toBeInTheDocument();
   });
 
+  it("creates an objective with the year and dates for its selected quarter", async () => {
+    const user = userEvent.setup();
+    render(<ObjectivesPage />);
+    await user.click(screen.getByRole("button", { name: "Timeframe" }));
+    await user.click(screen.getByRole("button", { name: "Future timeframes" }));
+    await user.click(screen.getByRole("button", { name: "Add Objectives" }));
+
+    expect(screen.getByRole("combobox", { name: "Timeframe" })).toHaveValue("Q1-2027");
+    expect(screen.getByLabelText("Start date")).toHaveValue("2027-01-01");
+    expect(screen.getByLabelText("End date")).toHaveValue("2027-03-31");
+
+    fireEvent.change(screen.getByLabelText("Objective name"), { target: { value: "Prepare for next year" } });
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Next" }));
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Add" }));
+
+    expect(mocks.create).toHaveBeenCalledWith(expect.objectContaining({
+      input: expect.objectContaining({
+        startsAt: "2027-01-01",
+        dueAt: "2027-03-31",
+      }),
+    }));
+  });
+
   it("requires a title and target before continuing to success measurement", async () => {
     const user = userEvent.setup();
     render(<ObjectivesPage />);
@@ -197,8 +226,7 @@ describe("ObjectivesPage", () => {
   it("updates progress through the backend mutation", async () => {
     const user = userEvent.setup();
     render(<ObjectivesPage />);
-    await user.click(screen.getByRole("button", { name: "Expand Technical Learning & AI Enablement" }));
-    await user.click(screen.getByRole("button", { name: "Update progress" }));
+    await user.click(screen.getByRole("button", { name: "Update progress for Technical Learning & AI Enablement" }));
     fireEvent.change(screen.getByRole("slider", { name: "Objective progress" }), { target: { value: "50" } });
     await user.click(screen.getByRole("button", { name: "Save progress" }));
 
@@ -206,11 +234,26 @@ describe("ObjectivesPage", () => {
     expect(mocks.toastSuccess).toHaveBeenCalledWith("Objective progress updated.");
   });
 
+  it("formats legacy epoch timestamps in objective history without crashing", async () => {
+    const user = userEvent.setup();
+    mocks.goals = [{
+      ...makeGoal("history-date", "History date objective"),
+      history: [{ id: "history-1", progress: 0, status: "NOT_STARTED", createdAt: "1790812800000", actor: null, comment: "Created" }],
+    }];
+    render(<ObjectivesPage />);
+
+    await user.click(screen.getByRole("button", { name: "Expand History date objective" }));
+    await user.click(screen.getByRole("button", { name: "Open subtopic Complete the first milestone" }));
+    await user.click(screen.getByRole("tab", { name: "Activity" }));
+
+    expect(within(screen.getByRole("tabpanel", { name: "Activity" })).getByText(/Oct 01, 2026/)).toBeInTheDocument();
+  });
+
   it("edits an existing objective through the backend mutation", async () => {
     const user = userEvent.setup();
     render(<ObjectivesPage />);
-    await user.click(screen.getByRole("button", { name: "Expand Technical Learning & AI Enablement" }));
-    await user.click(screen.getByRole("button", { name: "Edit" }));
+    await user.click(screen.getByRole("button", { name: "Actions for Technical Learning & AI Enablement" }));
+    await user.click(screen.getByRole("menuitem", { name: "Edit" }));
     fireEvent.change(screen.getByLabelText("Objective name"), { target: { value: "Technical Learning Plan" } });
     await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Next" }));
     await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Save changes" }));
@@ -220,5 +263,178 @@ describe("ObjectivesPage", () => {
       input: expect.objectContaining({ title: "Technical Learning Plan" }),
     }));
     expect(mocks.toastSuccess).toHaveBeenCalledWith("Objective updated.");
+  });
+
+  it("adds a sub-objective from the plus button through the existing key result flow", async () => {
+    const user = userEvent.setup();
+    render(<ObjectivesPage />);
+
+    await user.click(screen.getByRole("button", { name: "Expand Technical Learning & AI Enablement" }));
+    expect(screen.getByText("Complete the first milestone")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Add sub-objective to Technical Learning & AI Enablement" }));
+    fireEvent.change(screen.getByRole("textbox", { name: "Sub-objective" }), {
+      target: { value: "Improve API design skills" },
+    });
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Save changes" }));
+
+    expect(mocks.update).toHaveBeenCalledWith(expect.objectContaining({
+      id: "goal-1",
+      input: expect.objectContaining({
+        keyResults: ["Complete the first milestone", "Improve API design skills"],
+      }),
+    }));
+  });
+
+  it("aligns sub-objective columns with the parent objective row", async () => {
+    const user = userEvent.setup();
+    render(<ObjectivesPage />);
+    await user.click(screen.getByRole("button", { name: "Expand Technical Learning & AI Enablement" }));
+
+    const parentRow = screen.getByRole("button", { name: "Collapse Technical Learning & AI Enablement" }).closest("div.grid");
+    const subObjectiveRow = screen.getByRole("button", { name: "Open subtopic Complete the first milestone" }).closest("li");
+    const columns = "grid-cols-[minmax(240px,1fr)_112px_180px_140px_180px_32px]";
+
+    expect(parentRow).toHaveClass(columns);
+    expect(subObjectiveRow).toHaveClass(columns);
+    expect(subObjectiveRow?.parentElement).not.toHaveClass("ml-12");
+  });
+
+  it("adds a key result from the objective action menu", async () => {
+    const user = userEvent.setup();
+    render(<ObjectivesPage />);
+
+    await user.click(screen.getByRole("button", { name: "Actions for Technical Learning & AI Enablement" }));
+    await user.click(screen.getByRole("menuitem", { name: "Add key result" }));
+    fireEvent.change(screen.getByRole("textbox", { name: "Key result" }), {
+      target: { value: "Launch customer survey" },
+    });
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Save changes" }));
+
+    expect(mocks.update).toHaveBeenCalledWith(expect.objectContaining({
+      id: "goal-1",
+      input: expect.objectContaining({
+        keyResults: ["Complete the first milestone", "Launch customer survey"],
+      }),
+    }));
+  });
+
+  it("adds a task from the objective action menu as a key result", async () => {
+    const user = userEvent.setup();
+    render(<ObjectivesPage />);
+
+    await user.click(screen.getByRole("button", { name: "Actions for Technical Learning & AI Enablement" }));
+    await user.click(screen.getByRole("menuitem", { name: "Add task" }));
+    expect(screen.getByRole("textbox", { name: "Task" })).toBeInTheDocument();
+
+    fireEvent.change(screen.getByRole("textbox", { name: "Task" }), {
+      target: { value: "Complete API design course" },
+    });
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Save changes" }));
+
+    expect(mocks.update).toHaveBeenCalledWith(expect.objectContaining({
+      id: "goal-1",
+      input: expect.objectContaining({
+        keyResults: ["Complete the first milestone", "Complete API design course"],
+      }),
+    }));
+  });
+
+  it("opens a focused subtopic panel with parent progress and activity", async () => {
+    const user = userEvent.setup();
+    render(<ObjectivesPage />);
+
+    await user.click(screen.getByRole("button", { name: "Expand Technical Learning & AI Enablement" }));
+    await user.click(screen.getByRole("button", { name: "Open subtopic Complete the first milestone" }));
+
+    expect(screen.getByRole("heading", { name: "Complete the first milestone" })).toBeInTheDocument();
+    expect(within(screen.getByRole("dialog")).getByText("Alex Lee")).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Complete the first milestone progress history" })).toBeInTheDocument();
+    await user.click(screen.getByRole("tab", { name: "Activity" }));
+    fireEvent.change(screen.getByRole("textbox", { name: "Add note" }), {
+      target: { value: "Reviewed the next milestone" },
+    });
+    await user.click(screen.getByRole("button", { name: "Add note" }));
+
+    expect(mocks.progress).toHaveBeenCalledWith({
+      id: "goal-1",
+      progress: 0,
+      comment: "Reviewed the next milestone",
+    });
+  });
+
+  it("edits a sub-objective from its own action menu", async () => {
+    const user = userEvent.setup();
+    render(<ObjectivesPage />);
+    await user.click(screen.getByRole("button", { name: "Expand Technical Learning & AI Enablement" }));
+    await user.click(screen.getByRole("button", { name: "Actions for sub-objective Complete the first milestone" }));
+    await user.click(screen.getByRole("menuitem", { name: "Edit" }));
+
+    fireEvent.change(screen.getByRole("textbox", { name: "Sub-objective name" }), {
+      target: { value: "Design a stable public API" },
+    });
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+
+    expect(mocks.updateKeyResult).toHaveBeenCalledWith({
+      goalId: "goal-1",
+      keyResultId: "goal-1-kr",
+      input: { name: "Design a stable public API" },
+    });
+  });
+
+  it("closes or deletes only the selected sub-objective from its menu", async () => {
+    const user = userEvent.setup();
+    render(<ObjectivesPage />);
+    await user.click(screen.getByRole("button", { name: "Expand Technical Learning & AI Enablement" }));
+
+    await user.click(screen.getByRole("button", { name: "Actions for sub-objective Complete the first milestone" }));
+    await user.click(screen.getByRole("menuitem", { name: "Close" }));
+    expect(mocks.updateKeyResult).toHaveBeenCalledWith({
+      goalId: "goal-1",
+      keyResultId: "goal-1-kr",
+      input: { completed: true },
+    });
+
+    await user.click(screen.getByRole("button", { name: "Actions for sub-objective Complete the first milestone" }));
+    await user.click(screen.getByRole("menuitem", { name: "Delete" }));
+    expect(screen.getByRole("heading", { name: "Delete sub-objective?" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Delete sub-objective" }));
+    expect(mocks.deleteKeyResult).toHaveBeenCalledWith({ goalId: "goal-1", keyResultId: "goal-1-kr" });
+  });
+
+  it("closes and clones objectives from the action menu", async () => {
+    const user = userEvent.setup();
+    render(<ObjectivesPage />);
+
+    await user.click(screen.getByRole("button", { name: "Actions for Technical Learning & AI Enablement" }));
+    await user.click(screen.getByRole("menuitem", { name: "Close" }));
+    expect(mocks.update).toHaveBeenCalledWith({
+      id: "goal-1",
+      input: { status: "COMPLETED" },
+    });
+
+    await user.click(screen.getByRole("button", { name: "Actions for AI Enablement" }));
+    await user.click(screen.getByRole("menuitem", { name: "Clone" }));
+    expect(mocks.create).toHaveBeenCalledWith(expect.objectContaining({
+      input: expect.objectContaining({
+        title: "AI Enablement (copy)",
+        keyResults: ["Complete the first milestone"],
+      }),
+    }));
+  });
+
+  it("opens edit and delete flows from the objective action menu", async () => {
+    const user = userEvent.setup();
+    render(<ObjectivesPage />);
+
+    await user.click(screen.getByRole("button", { name: "Actions for Technical Learning & AI Enablement" }));
+    await user.click(screen.getByRole("menuitem", { name: "Edit" }));
+    expect(screen.getByRole("textbox", { name: "Objective name" })).toHaveValue("Technical Learning & AI Enablement");
+    await user.click(screen.getByRole("button", { name: "Close drawer" }));
+
+    await user.click(screen.getByRole("button", { name: "Actions for Technical Learning & AI Enablement" }));
+    await user.click(screen.getByRole("menuitem", { name: "Delete" }));
+    expect(screen.getByRole("heading", { name: "Delete objective?" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Delete objective" }));
+    expect(mocks.remove).toHaveBeenCalledWith({ id: "goal-1" });
   });
 });

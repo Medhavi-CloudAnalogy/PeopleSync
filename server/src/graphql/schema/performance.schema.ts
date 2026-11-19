@@ -59,6 +59,12 @@ export const performanceTypeDefs = `#graphql
     id: ID!
     name: String!
     position: Int!
+    completed: Boolean!
+  }
+
+  input GoalKeyResultUpdateInput {
+    name: String
+    completed: Boolean
   }
 
   type PerformanceFeedback {
@@ -123,6 +129,8 @@ export const performanceTypeDefs = `#graphql
     updateGoal(id: ID!, input: PerformanceGoalUpdateInput!): PerformanceGoal!
     deleteGoal(id: ID!): Boolean!
     updateGoalProgress(id: ID!, progress: Int!, comment: String): PerformanceGoal!
+    updateGoalKeyResult(goalId: ID!, keyResultId: ID!, input: GoalKeyResultUpdateInput!): GoalKeyResult!
+    deleteGoalKeyResult(goalId: ID!, keyResultId: ID!): Boolean!
     createFeedback(input: PerformanceFeedbackInput!): PerformanceFeedback!
   }
 `;

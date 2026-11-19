@@ -404,9 +404,15 @@ type GoalHistory {
 }
 
 type GoalKeyResult {
+  completed: Boolean!
   id: ID!
   name: String!
   position: Int!
+}
+
+input GoalKeyResultUpdateInput {
+  completed: Boolean
+  name: String
 }
 
 enum GoalPriority {
@@ -623,6 +629,7 @@ type Mutation {
   createShift(input: ShiftInput!): Shift!
   createTeam(departmentId: ID!, leadId: ID, name: String!): Team!
   deleteGoal(id: ID!): Boolean!
+  deleteGoalKeyResult(goalId: ID!, keyResultId: ID!): Boolean!
   exitEmployee(exitedAt: String!, id: ID!): Employee!
   markAllNotificationsRead: Int!
   markNotificationRead(id: ID!): Notification!
@@ -650,6 +657,7 @@ type Mutation {
   updateDesignation(grade: String, id: ID!, level: Int, title: String!): Designation!
   updateEmployee(id: ID!, input: UpdateEmployeeInput!): Employee!
   updateGoal(id: ID!, input: PerformanceGoalUpdateInput!): PerformanceGoal!
+  updateGoalKeyResult(goalId: ID!, input: GoalKeyResultUpdateInput!, keyResultId: ID!): GoalKeyResult!
   updateGoalProgress(comment: String, id: ID!, progress: Int!): PerformanceGoal!
   updateLeaveType(id: ID!, input: LeaveTypeUpdateInput!): LeaveType!
   updateLocation(address: String, city: String, country: String, id: ID!, name: String!): Location!

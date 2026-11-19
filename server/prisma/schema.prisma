@@ -691,6 +691,7 @@ model GoalKeyResult {
   goalId    String
   name      String
   position  Int             @default(0)
+  completed Boolean         @default(false)
   goal      PerformanceGoal @relation(fields: [goalId], references: [id], onDelete: Cascade)
   createdAt DateTime        @default(now())
 
