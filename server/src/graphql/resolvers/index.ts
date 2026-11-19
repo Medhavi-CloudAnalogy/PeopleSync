@@ -28,6 +28,7 @@ export const resolvers = {
   GoalHistory: performanceGoalResolvers.GoalHistory,
   GoalKeyResult: performanceGoalResolvers.GoalKeyResult,
   PerformanceGoal: performanceGoalResolvers.PerformanceGoal,
+  EmployeeProfile: userResolvers.EmployeeProfile,
   Employee: {
     ...employeeResolvers.Employee,
     ...emergencyContactResolvers.Employee,
