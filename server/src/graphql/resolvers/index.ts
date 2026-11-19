@@ -21,6 +21,8 @@ import { performanceGoalResolvers } from "./performance/goals.resolver";
 import { performanceFeedbackResolvers } from "./performance/feedback.resolver";
 import { organizationManagementResolvers } from "./org/organization-management.resolver";
 export const resolvers = {
+  User: userResolvers.User,
+  EmployeeProfile: userResolvers.EmployeeProfile,
   Employee: {
     ...employeeResolvers.Employee,
     ...emergencyContactResolvers.Employee,

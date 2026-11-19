@@ -9,6 +9,14 @@ export const commonTypeDefs = `#graphql
     id: ID!
     email: String!
     role: Role!
+    employee: EmployeeProfile
+  }
+
+  type EmployeeProfile {
+    id: ID!
+    firstName: String!
+    lastName: String!
+    fullName: String!
   }
 
   type Company {

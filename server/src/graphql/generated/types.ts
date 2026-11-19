@@ -376,6 +376,14 @@ export type EmployeePage = {
   total: Scalars['Int']['output'];
 };
 
+export type EmployeeProfile = {
+  __typename?: 'EmployeeProfile';
+  firstName: Scalars['String']['output'];
+  fullName: Scalars['String']['output'];
+  id: Scalars['ID']['output'];
+  lastName: Scalars['String']['output'];
+};
+
 export type EmployeeRef = {
   __typename?: 'EmployeeRef';
   employeeCode: Scalars['String']['output'];
@@ -2044,6 +2052,7 @@ export type UpdateEmployeeInput = {
 export type User = {
   __typename?: 'User';
   email: Scalars['String']['output'];
+  employee?: Maybe<EmployeeProfile>;
   id: Scalars['ID']['output'];
   role: Role;
 };
@@ -2159,6 +2168,7 @@ export type ResolversTypes = {
   EmergencyContactInput: EmergencyContactInput;
   Employee: ResolverTypeWrapper<Employee>;
   EmployeePage: ResolverTypeWrapper<EmployeePage>;
+  EmployeeProfile: ResolverTypeWrapper<EmployeeProfile>;
   EmployeeRef: ResolverTypeWrapper<EmployeeRef>;
   EmploymentStatus: EmploymentStatus;
   EmploymentType: EmploymentType;
@@ -2304,6 +2314,7 @@ export type ResolversParentTypes = {
   EmergencyContactInput: EmergencyContactInput;
   Employee: Employee;
   EmployeePage: EmployeePage;
+  EmployeeProfile: EmployeeProfile;
   EmployeeRef: EmployeeRef;
   Float: Scalars['Float']['output'];
   GoalHistory: GoalHistory;
@@ -2648,6 +2659,13 @@ export type EmployeePageResolvers<ContextType = GraphQLContext, ParentType exten
   page?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
   pageSize?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
   total?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+};
+
+export type EmployeeProfileResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['EmployeeProfile'] = ResolversParentTypes['EmployeeProfile']> = {
+  firstName?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  fullName?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  lastName?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
 };
 
 export type EmployeeRefResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['EmployeeRef'] = ResolversParentTypes['EmployeeRef']> = {
@@ -3270,6 +3288,7 @@ export type TimesheetTotalsResolvers<ContextType = GraphQLContext, ParentType ex
 
 export type UserResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['User'] = ResolversParentTypes['User']> = {
   email?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  employee?: Resolver<Maybe<ResolversTypes['EmployeeProfile']>, ParentType, ContextType>;
   id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
   role?: Resolver<ResolversTypes['Role'], ParentType, ContextType>;
 };
@@ -3304,6 +3323,7 @@ export type Resolvers<ContextType = GraphQLContext> = {
   EmergencyContact?: EmergencyContactResolvers<ContextType>;
   Employee?: EmployeeResolvers<ContextType>;
   EmployeePage?: EmployeePageResolvers<ContextType>;
+  EmployeeProfile?: EmployeeProfileResolvers<ContextType>;
   EmployeeRef?: EmployeeRefResolvers<ContextType>;
   GoalHistory?: GoalHistoryResolvers<ContextType>;
   GoalKeyResult?: GoalKeyResultResolvers<ContextType>;
