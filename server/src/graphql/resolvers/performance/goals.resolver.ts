@@ -249,3 +249,4 @@ function metricData(input: z.infer<typeof successMetricInput>) {
     dataSource: input.autoUpdate ? input.dataSource ?? null : null,
   };
 }
+
