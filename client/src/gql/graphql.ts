@@ -242,7 +242,7 @@ export type CreatePerformanceGoalMutationVariables = Exact<{
 }>;
 
 
-export type CreatePerformanceGoalMutation = { createGoal: { id: string } };
+export type CreatePerformanceGoalMutation = { createGoal: { id: string, title: string, description: string | null, target: string, priority: GoalPriority, startsAt: string, dueAt: string, status: PerformanceGoalStatus, progress: number, scope: GoalScope, employee: { id: string, employeeCode: string, firstName: string, lastName: string } | null, successMetric: { progressType: GoalProgressType, startValue: number, endValue: number, direction: GoalProgressDirection, metricName: string | null, autoUpdate: boolean, dataSource: GoalDataSource | null } | null, keyResults: Array<{ id: string, name: string, position: number }>, history: Array<{ id: string, progress: number, comment: string | null, createdAt: string }> } };
 
 export type UpdatePerformanceGoalMutationVariables = Exact<{
   id: string | number;
@@ -979,6 +979,41 @@ export const CreatePerformanceGoalDocument = new TypedDocumentString(`
     mutation CreatePerformanceGoal($input: PerformanceGoalInput!) {
   createGoal(input: $input) {
     id
+    title
+    description
+    target
+    priority
+    startsAt
+    dueAt
+    status
+    progress
+    scope
+    employee {
+      id
+      employeeCode
+      firstName
+      lastName
+    }
+    successMetric {
+      progressType
+      startValue
+      endValue
+      direction
+      metricName
+      autoUpdate
+      dataSource
+    }
+    keyResults {
+      id
+      name
+      position
+    }
+    history {
+      id
+      progress
+      comment
+      createdAt
+    }
   }
 }
     `) as unknown as TypedDocumentString<CreatePerformanceGoalMutation, CreatePerformanceGoalMutationVariables>;

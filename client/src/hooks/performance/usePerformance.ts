@@ -1,6 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { graphql } from "@/gql";
-import type { TypedDocumentString } from "@/gql/graphql";
+import type { MyPerformanceGoalsQuery, PerformanceGoalInput, TypedDocumentString } from "@/gql/graphql";
 import { gqlRequest } from "@/lib/graphql-client";
 
 const MY_GOALS = graphql(`
@@ -96,7 +96,22 @@ const FEEDBACK_HISTORY = graphql(`
 
 const CREATE_GOAL = graphql(`
   mutation CreatePerformanceGoal($input: PerformanceGoalInput!) {
-    createGoal(input: $input) { id }
+    createGoal(input: $input) {
+      id
+      title
+      description
+      target
+      priority
+      startsAt
+      dueAt
+      status
+      progress
+      scope
+      employee { id employeeCode firstName lastName }
+      successMetric { progressType startValue endValue direction metricName autoUpdate dataSource }
+      keyResults { id name position }
+      history { id progress comment createdAt }
+    }
   }
 `);
 
@@ -179,7 +194,21 @@ export const usePerformanceFeedbackHistory = (employeeId?: string) =>
     select: (data) => data.feedbackHistory,
   });
 
-export const useCreateGoal = () => usePerformanceMutation(CREATE_GOAL);
+export const useCreateGoal = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (variables: { input: PerformanceGoalInput }) =>
+      gqlRequest(CREATE_GOAL, variables),
+    onSuccess: async ({ createGoal }) => {
+      queryClient.setQueryData<MyPerformanceGoalsQuery>(["performance", "myGoals"], (current) =>
+        current
+          ? { myGoals: [createGoal, ...current.myGoals.filter((goal) => goal.id !== createGoal.id)] }
+          : current
+      );
+      await queryClient.invalidateQueries({ queryKey: ["performance"] });
+    },
+  });
+};
 export const useUpdateGoal = () => usePerformanceMutation(UPDATE_GOAL);
 export const useDeleteGoal = () => usePerformanceMutation(DELETE_GOAL);
 export const useUpdateGoalProgress = () => usePerformanceMutation(UPDATE_GOAL_PROGRESS);
