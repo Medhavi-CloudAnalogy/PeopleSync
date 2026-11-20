@@ -14,6 +14,8 @@ export function createPrismaMock() {
   const fns = new Map<string, Mock<AnyFn>>();
   const models = new Map<string, Record<string, Mock<AnyFn>>>();
   const defaults: Record<string, AnyFn> = { "auditLog.create": async () => ({}) };
+  const executeRaw = vi.fn(async () => 1);
+  const queryRaw = vi.fn(async () => []);
 
   // eslint-disable-next-line prefer-const
   let prisma: any;
@@ -42,12 +44,16 @@ export function createPrismaMock() {
   prisma = new Proxy({} as Record<string, unknown>, {
     get(_t, prop: string) {
       if (prop === "$transaction") return transaction;
+      if (prop === "$executeRaw") return executeRaw;
+      if (prop === "$queryRaw") return queryRaw;
       return modelProxy(prop);
     },
   });
 
   const reset = () => {
     fns.forEach((fn) => fn.mockReset());
+    executeRaw.mockReset().mockResolvedValue(1);
+    queryRaw.mockReset().mockResolvedValue([]);
     transaction.mockReset().mockImplementation(async (arg: unknown) =>
       Array.isArray(arg) ? Promise.all(arg) : (arg as AnyFn)(prisma),
     );

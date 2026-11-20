@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -46,19 +46,10 @@ const currentQuarterRange = () => {
   return { start: date(start), end: date(end) };
 };
 
-const makeGoal = (id: string, title: string, progress = 0) => ({
-  id,
-  title,
-  description: "Goal note",
-  target: "Reach the target",
-  priority: "MEDIUM",
-  startsAt: currentQuarterRange().start,
-  dueAt: currentQuarterRange().end,
-  status: progress ? "IN_PROGRESS" : "NOT_STARTED",
-  progress,
-  scope: "INDIVIDUAL",
-  employee: { id: "emp-1", employeeCode: "E001", firstName: "Alex", lastName: "Lee" },
-  successMetric: {
+const makeGoal = (id: string, title: string, progress = 0) => {
+  const dates = currentQuarterRange();
+  const employee = { id: "emp-1", employeeCode: "E001", firstName: "Alex", lastName: "Lee" };
+  const successMetric = {
     progressType: "PERCENTAGE",
     startValue: 0,
     endValue: 100,
@@ -66,10 +57,40 @@ const makeGoal = (id: string, title: string, progress = 0) => ({
     metricName: "Customer satisfaction",
     autoUpdate: false,
     dataSource: null,
-  },
-  keyResults: [{ id: `${id}-kr`, name: "Complete the first milestone", position: 0, completed: false }],
-  history: [],
-});
+  };
+  return {
+    id,
+    title,
+    description: "Goal note",
+    target: "Reach the target",
+    priority: "MEDIUM",
+    startsAt: dates.start,
+    dueAt: dates.end,
+    status: progress ? "IN_PROGRESS" : "NOT_STARTED",
+    progress,
+    approvalStatus: "APPROVED",
+    scope: "INDIVIDUAL",
+    employee,
+    successMetric,
+    keyResults: [{
+      id: `${id}-kr`,
+      name: "Complete the first milestone",
+      position: 0,
+      completed: false,
+      details: {
+        progress: 0,
+        description: null,
+        scope: "INDIVIDUAL",
+        priority: "MEDIUM",
+        startsAt: dates.start,
+        dueAt: dates.end,
+        successMetric,
+        employee,
+      },
+    }],
+    history: [],
+  };
+};
 
 beforeEach(() => {
   mocks.goals = [
@@ -144,6 +165,27 @@ describe("ObjectivesPage", () => {
     expect(screen.getByText("Technical Learning & AI Enablement")).toBeInTheDocument();
     expect(screen.getByText("AI Enablement")).toBeInTheDocument();
     expect(screen.queryByText("Client Interview Readiness")).not.toBeInTheDocument();
+  });
+
+  it("saves a sub-objective slider value", async () => {
+    const user = userEvent.setup();
+    render(<ObjectivesPage />);
+    await user.click(screen.getByRole("button", { name: "Expand Technical Learning & AI Enablement" }));
+
+    const slider = screen.getByRole("slider", {
+      name: "Progress for sub-objective Complete the first milestone",
+    });
+    fireEvent.change(slider, { target: { value: "65" } });
+    expect(slider).toHaveValue("65");
+    fireEvent.pointerUp(slider);
+
+    await waitFor(() => {
+      expect(mocks.updateKeyResult).toHaveBeenCalledWith({
+        goalId: "goal-1",
+        keyResultId: "goal-1-kr",
+        input: { progress: 65 },
+      });
+    });
   });
 
   it("creates an objective with its success metric and key results", async () => {
@@ -225,6 +267,7 @@ describe("ObjectivesPage", () => {
 
   it("updates progress through the backend mutation", async () => {
     const user = userEvent.setup();
+    mocks.goals = [{ ...makeGoal("goal-1", "Technical Learning & AI Enablement"), keyResults: [] }];
     render(<ObjectivesPage />);
     await user.click(screen.getByRole("button", { name: "Update progress for Technical Learning & AI Enablement" }));
     fireEvent.change(screen.getByRole("slider", { name: "Objective progress" }), { target: { value: "50" } });
@@ -232,6 +275,19 @@ describe("ObjectivesPage", () => {
 
     expect(mocks.progress).toHaveBeenCalledWith(expect.objectContaining({ id: "goal-1", progress: 50 }));
     expect(mocks.toastSuccess).toHaveBeenCalledWith("Objective progress updated.");
+  });
+
+  it("keeps employee objective progress pending manager approval", async () => {
+    mocks.goals = [{
+      ...makeGoal("goal-1", "Technical Learning & AI Enablement"),
+      approvalStatus: "PENDING",
+    }];
+    render(<ObjectivesPage />);
+
+    expect(screen.getByText("Pending approval")).toBeInTheDocument();
+    expect(screen.getByRole("button", {
+      name: "Progress from sub-objectives for Technical Learning & AI Enablement: 0%",
+    })).toBeDisabled();
   });
 
   it("formats legacy epoch timestamps in objective history without crashing", async () => {
@@ -362,23 +418,35 @@ describe("ObjectivesPage", () => {
     });
   });
 
-  it("edits a sub-objective from its own action menu", async () => {
+  it("opens the objective editor to edit a sub-objective and saves its independent details", async () => {
     const user = userEvent.setup();
     render(<ObjectivesPage />);
     await user.click(screen.getByRole("button", { name: "Expand Technical Learning & AI Enablement" }));
     await user.click(screen.getByRole("button", { name: "Actions for sub-objective Complete the first milestone" }));
     await user.click(screen.getByRole("menuitem", { name: "Edit" }));
 
-    fireEvent.change(screen.getByRole("textbox", { name: "Sub-objective name" }), {
+    expect(screen.getByRole("heading", { name: "Edit Objective" })).toBeInTheDocument();
+    fireEvent.change(screen.getByRole("textbox", { name: "Objective name" }), {
       target: { value: "Design a stable public API" },
     });
+    await user.click(screen.getByRole("button", { name: "Next" }));
     await user.click(screen.getByRole("button", { name: "Save changes" }));
 
-    expect(mocks.updateKeyResult).toHaveBeenCalledWith({
+    expect(mocks.updateKeyResult).toHaveBeenCalledWith(expect.objectContaining({
       goalId: "goal-1",
       keyResultId: "goal-1-kr",
-      input: { name: "Design a stable public API" },
-    });
+      input: expect.objectContaining({
+        name: "Design a stable public API",
+        scope: "INDIVIDUAL",
+        startsAt: currentQuarterRange().start,
+        dueAt: currentQuarterRange().end,
+        successMetric: expect.objectContaining({
+          progressType: "PERCENTAGE",
+          startValue: 0,
+          endValue: 100,
+        }),
+      }),
+    }));
   });
 
   it("closes or deletes only the selected sub-objective from its menu", async () => {

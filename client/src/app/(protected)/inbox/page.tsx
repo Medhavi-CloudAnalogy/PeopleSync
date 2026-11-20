@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Archive, Bell, Inbox } from "lucide-react";
 import { NotificationList } from "@/components/notifications/NotificationList";
 import { LeaveNotificationReviewDialog } from "@/components/notifications/LeaveNotificationReviewDialog";
+import { ObjectiveApprovalQueue } from "@/components/performance/ObjectiveApprovalQueue";
 import { HR_ROLES } from "@/lib/roles";
 import { notificationDestination } from "@/lib/notification-destination";
 import { useMe } from "@/hooks/auth/useMe";
@@ -49,6 +50,7 @@ export default function InboxPage() {
   const notifications = useNotifications({ page, pageSize }, activeTab === "notifications");
   const markAllRead = useMarkAllNotificationsRead();
   const canReviewLeave = Boolean(me && (HR_ROLES.includes(me.role) || me.role === "MANAGER"));
+  const canReviewObjectives = Boolean(me && (HR_ROLES.includes(me.role) || me.role === "MANAGER"));
   const activeTabConfig = inboxTabs.find((tab) => tab.id === activeTab)!;
   const EmptyIcon = activeTabConfig.icon;
   const emptyState = emptyStates[activeTab];
@@ -115,6 +117,8 @@ export default function InboxPage() {
         className={`mx-auto w-full px-4 py-8 sm:px-6 lg:px-8 ${
           activeTab === "notifications"
             ? "max-w-4xl"
+            : activeTab === "action" && canReviewObjectives
+              ? "max-w-7xl items-start"
             : "flex min-h-[min(60vh,520px)] max-w-7xl items-center justify-center py-12"
         }`}
       >
@@ -137,6 +141,8 @@ export default function InboxPage() {
               onOpenNotification={openNotification}
             />
           </div>
+        ) : activeTab === "action" && canReviewObjectives ? (
+          <ObjectiveApprovalQueue enabled={canReviewObjectives} />
         ) : (
           <div className="flex max-w-md flex-col items-center text-center">
             <div className="mb-5 flex size-16 items-center justify-center rounded-full bg-primary/10 text-primary">

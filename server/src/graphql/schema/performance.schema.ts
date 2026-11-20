@@ -7,6 +7,8 @@ export const performanceTypeDefs = `#graphql
   enum GoalProgressDirection { INCREASE_FROM DECREASE_FROM }
   enum GoalDataSource { JIRA SALESFORCE GITHUB }
   enum GoalScope { INDIVIDUAL ORGANIZATION }
+  enum GoalApprovalStatus { NOT_REQUIRED PENDING APPROVED REJECTED }
+  enum GoalApprovalDecision { APPROVE REJECT }
 
   type PerformanceEmployee {
     id: ID!
@@ -38,6 +40,7 @@ export const performanceTypeDefs = `#graphql
     dueAt: String!
     status: PerformanceGoalStatus!
     progress: Int!
+    approvalStatus: GoalApprovalStatus!
     successMetric: SuccessMetric
     keyResults: [GoalKeyResult!]!
     history: [GoalHistory!]!
@@ -60,11 +63,30 @@ export const performanceTypeDefs = `#graphql
     name: String!
     position: Int!
     completed: Boolean!
+    details: GoalKeyResultDetails!
+  }
+
+  type GoalKeyResultDetails {
+    progress: Int!
+    description: String
+    scope: GoalScope!
+    priority: GoalPriority!
+    startsAt: String!
+    dueAt: String!
+    successMetric: SuccessMetric
+    employee: PerformanceEmployee
   }
 
   input GoalKeyResultUpdateInput {
     name: String
     completed: Boolean
+    progress: Int
+    description: String
+    scope: GoalScope
+    priority: GoalPriority
+    startsAt: String
+    dueAt: String
+    successMetric: SuccessMetricInput
   }
 
   type PerformanceFeedback {
@@ -120,6 +142,7 @@ export const performanceTypeDefs = `#graphql
     myGoals: [PerformanceGoal!]!
     goals(employeeId: ID): [PerformanceGoal!]!
     goal(id: ID!): PerformanceGoal!
+    pendingGoalApprovals: [PerformanceGoal!]!
     feedback(id: ID!): PerformanceFeedback!
     feedbackHistory(employeeId: ID): [PerformanceFeedback!]!
   }
@@ -129,6 +152,7 @@ export const performanceTypeDefs = `#graphql
     updateGoal(id: ID!, input: PerformanceGoalUpdateInput!): PerformanceGoal!
     deleteGoal(id: ID!): Boolean!
     updateGoalProgress(id: ID!, progress: Int!, comment: String): PerformanceGoal!
+    reviewGoal(id: ID!, decision: GoalApprovalDecision!, note: String): PerformanceGoal!
     updateGoalKeyResult(goalId: ID!, keyResultId: ID!, input: GoalKeyResultUpdateInput!): GoalKeyResult!
     deleteGoalKeyResult(goalId: ID!, keyResultId: ID!): Boolean!
     createFeedback(input: PerformanceFeedbackInput!): PerformanceFeedback!

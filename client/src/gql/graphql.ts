@@ -40,6 +40,16 @@ export type FeedbackVisibility =
   | 'PRIVATE'
   | 'SHARED';
 
+export type GoalApprovalDecision =
+  | 'APPROVE'
+  | 'REJECT';
+
+export type GoalApprovalStatus =
+  | 'APPROVED'
+  | 'NOT_REQUIRED'
+  | 'PENDING'
+  | 'REJECTED';
+
 export type GoalDataSource =
   | 'GITHUB'
   | 'JIRA'
@@ -47,7 +57,14 @@ export type GoalDataSource =
 
 export type GoalKeyResultUpdateInput = {
   completed?: boolean | null | undefined;
+  description?: string | null | undefined;
+  dueAt?: string | null | undefined;
   name?: string | null | undefined;
+  priority?: GoalPriority | null | undefined;
+  progress?: number | null | undefined;
+  scope?: GoalScope | null | undefined;
+  startsAt?: string | null | undefined;
+  successMetric?: SuccessMetricInput | null | undefined;
 };
 
 export type GoalPriority =
@@ -222,21 +239,26 @@ export type DirectoryOrgChildrenQuery = { orgTree: Array<{ children: Array<{ rep
 export type MyPerformanceGoalsQueryVariables = Exact<{ [key: string]: never; }>;
 
 
-export type MyPerformanceGoalsQuery = { myGoals: Array<{ id: string, title: string, description: string | null, target: string, priority: GoalPriority, startsAt: string, dueAt: string, status: PerformanceGoalStatus, progress: number, scope: GoalScope, employee: { id: string, employeeCode: string, firstName: string, lastName: string } | null, successMetric: { progressType: GoalProgressType, startValue: number, endValue: number, direction: GoalProgressDirection, metricName: string | null, autoUpdate: boolean, dataSource: GoalDataSource | null } | null, keyResults: Array<{ id: string, name: string, position: number, completed: boolean }>, history: Array<{ id: string, progress: number, status: PerformanceGoalStatus, comment: string | null, createdAt: string, actor: { id: string, firstName: string, lastName: string } | null }> }> };
+export type MyPerformanceGoalsQuery = { myGoals: Array<{ id: string, title: string, description: string | null, target: string, priority: GoalPriority, startsAt: string, dueAt: string, status: PerformanceGoalStatus, progress: number, approvalStatus: GoalApprovalStatus, scope: GoalScope, employee: { id: string, employeeCode: string, firstName: string, lastName: string } | null, successMetric: { progressType: GoalProgressType, startValue: number, endValue: number, direction: GoalProgressDirection, metricName: string | null, autoUpdate: boolean, dataSource: GoalDataSource | null } | null, keyResults: Array<{ id: string, name: string, position: number, completed: boolean, details: { progress: number, description: string | null, scope: GoalScope, priority: GoalPriority, startsAt: string, dueAt: string, successMetric: { progressType: GoalProgressType, startValue: number, endValue: number, direction: GoalProgressDirection, metricName: string | null, autoUpdate: boolean, dataSource: GoalDataSource | null } | null, employee: { id: string, employeeCode: string, firstName: string, lastName: string } | null } }>, history: Array<{ id: string, progress: number, status: PerformanceGoalStatus, comment: string | null, createdAt: string, actor: { id: string, firstName: string, lastName: string } | null }> }> };
 
 export type PerformanceGoalsQueryVariables = Exact<{
   employeeId?: string | number | null | undefined;
 }>;
 
 
-export type PerformanceGoalsQuery = { goals: Array<{ id: string, title: string, description: string | null, target: string, priority: GoalPriority, startsAt: string, dueAt: string, status: PerformanceGoalStatus, progress: number, scope: GoalScope, employee: { id: string, employeeCode: string, firstName: string, lastName: string } | null, successMetric: { progressType: GoalProgressType, startValue: number, endValue: number, direction: GoalProgressDirection, metricName: string | null, autoUpdate: boolean, dataSource: GoalDataSource | null } | null, keyResults: Array<{ id: string, name: string, position: number, completed: boolean }>, history: Array<{ id: string, progress: number, status: PerformanceGoalStatus, comment: string | null, createdAt: string, actor: { id: string, firstName: string, lastName: string } | null }> }> };
+export type PerformanceGoalsQuery = { goals: Array<{ id: string, title: string, description: string | null, target: string, priority: GoalPriority, startsAt: string, dueAt: string, status: PerformanceGoalStatus, progress: number, approvalStatus: GoalApprovalStatus, scope: GoalScope, employee: { id: string, employeeCode: string, firstName: string, lastName: string } | null, successMetric: { progressType: GoalProgressType, startValue: number, endValue: number, direction: GoalProgressDirection, metricName: string | null, autoUpdate: boolean, dataSource: GoalDataSource | null } | null, keyResults: Array<{ id: string, name: string, position: number, completed: boolean, details: { progress: number, description: string | null, scope: GoalScope, priority: GoalPriority, startsAt: string, dueAt: string, successMetric: { progressType: GoalProgressType, startValue: number, endValue: number, direction: GoalProgressDirection, metricName: string | null, autoUpdate: boolean, dataSource: GoalDataSource | null } | null, employee: { id: string, employeeCode: string, firstName: string, lastName: string } | null } }>, history: Array<{ id: string, progress: number, status: PerformanceGoalStatus, comment: string | null, createdAt: string, actor: { id: string, firstName: string, lastName: string } | null }> }> };
 
 export type PerformanceGoalQueryVariables = Exact<{
   id: string | number;
 }>;
 
 
-export type PerformanceGoalQuery = { goal: { id: string, title: string, description: string | null, target: string, priority: GoalPriority, startsAt: string, dueAt: string, status: PerformanceGoalStatus, progress: number, scope: GoalScope, employee: { id: string, employeeCode: string, firstName: string, lastName: string } | null, successMetric: { progressType: GoalProgressType, startValue: number, endValue: number, direction: GoalProgressDirection, metricName: string | null, autoUpdate: boolean, dataSource: GoalDataSource | null } | null, keyResults: Array<{ id: string, name: string, position: number, completed: boolean }>, history: Array<{ id: string, progress: number, status: PerformanceGoalStatus, comment: string | null, createdAt: string, actor: { id: string, firstName: string, lastName: string } | null }> } };
+export type PerformanceGoalQuery = { goal: { id: string, title: string, description: string | null, target: string, priority: GoalPriority, startsAt: string, dueAt: string, status: PerformanceGoalStatus, progress: number, approvalStatus: GoalApprovalStatus, scope: GoalScope, employee: { id: string, employeeCode: string, firstName: string, lastName: string } | null, successMetric: { progressType: GoalProgressType, startValue: number, endValue: number, direction: GoalProgressDirection, metricName: string | null, autoUpdate: boolean, dataSource: GoalDataSource | null } | null, keyResults: Array<{ id: string, name: string, position: number, completed: boolean, details: { progress: number, description: string | null, scope: GoalScope, priority: GoalPriority, startsAt: string, dueAt: string, successMetric: { progressType: GoalProgressType, startValue: number, endValue: number, direction: GoalProgressDirection, metricName: string | null, autoUpdate: boolean, dataSource: GoalDataSource | null } | null, employee: { id: string, employeeCode: string, firstName: string, lastName: string } | null } }>, history: Array<{ id: string, progress: number, status: PerformanceGoalStatus, comment: string | null, createdAt: string, actor: { id: string, firstName: string, lastName: string } | null }> } };
+
+export type PendingPerformanceGoalApprovalsQueryVariables = Exact<{ [key: string]: never; }>;
+
+
+export type PendingPerformanceGoalApprovalsQuery = { pendingGoalApprovals: Array<{ id: string, title: string, description: string | null, target: string, priority: GoalPriority, startsAt: string, dueAt: string, status: PerformanceGoalStatus, progress: number, approvalStatus: GoalApprovalStatus, scope: GoalScope, employee: { id: string, employeeCode: string, firstName: string, lastName: string } | null, successMetric: { progressType: GoalProgressType, startValue: number, endValue: number, direction: GoalProgressDirection, metricName: string | null, autoUpdate: boolean, dataSource: GoalDataSource | null } | null, keyResults: Array<{ id: string, name: string, position: number, completed: boolean, details: { progress: number, description: string | null, scope: GoalScope, priority: GoalPriority, startsAt: string, dueAt: string, successMetric: { progressType: GoalProgressType, startValue: number, endValue: number, direction: GoalProgressDirection, metricName: string | null, autoUpdate: boolean, dataSource: GoalDataSource | null } | null, employee: { id: string, employeeCode: string, firstName: string, lastName: string } | null } }>, history: Array<{ id: string, progress: number, status: PerformanceGoalStatus, comment: string | null, createdAt: string, actor: { id: string, firstName: string, lastName: string } | null }> }> };
 
 export type PerformanceFeedbackQueryVariables = Exact<{
   id: string | number;
@@ -257,7 +279,7 @@ export type CreatePerformanceGoalMutationVariables = Exact<{
 }>;
 
 
-export type CreatePerformanceGoalMutation = { createGoal: { id: string, title: string, description: string | null, target: string, priority: GoalPriority, startsAt: string, dueAt: string, status: PerformanceGoalStatus, progress: number, scope: GoalScope, employee: { id: string, employeeCode: string, firstName: string, lastName: string } | null, successMetric: { progressType: GoalProgressType, startValue: number, endValue: number, direction: GoalProgressDirection, metricName: string | null, autoUpdate: boolean, dataSource: GoalDataSource | null } | null, keyResults: Array<{ id: string, name: string, position: number, completed: boolean }>, history: Array<{ id: string, progress: number, status: PerformanceGoalStatus, comment: string | null, createdAt: string, actor: { id: string, firstName: string, lastName: string } | null }> } };
+export type CreatePerformanceGoalMutation = { createGoal: { id: string, title: string, description: string | null, target: string, priority: GoalPriority, startsAt: string, dueAt: string, status: PerformanceGoalStatus, progress: number, approvalStatus: GoalApprovalStatus, scope: GoalScope, employee: { id: string, employeeCode: string, firstName: string, lastName: string } | null, successMetric: { progressType: GoalProgressType, startValue: number, endValue: number, direction: GoalProgressDirection, metricName: string | null, autoUpdate: boolean, dataSource: GoalDataSource | null } | null, keyResults: Array<{ id: string, name: string, position: number, completed: boolean, details: { progress: number, description: string | null, scope: GoalScope, priority: GoalPriority, startsAt: string, dueAt: string, successMetric: { progressType: GoalProgressType, startValue: number, endValue: number, direction: GoalProgressDirection, metricName: string | null, autoUpdate: boolean, dataSource: GoalDataSource | null } | null, employee: { id: string, employeeCode: string, firstName: string, lastName: string } | null } }>, history: Array<{ id: string, progress: number, status: PerformanceGoalStatus, comment: string | null, createdAt: string, actor: { id: string, firstName: string, lastName: string } | null }> } };
 
 export type UpdatePerformanceGoalKeyResultMutationVariables = Exact<{
   goalId: string | number;
@@ -266,7 +288,7 @@ export type UpdatePerformanceGoalKeyResultMutationVariables = Exact<{
 }>;
 
 
-export type UpdatePerformanceGoalKeyResultMutation = { updateGoalKeyResult: { id: string, name: string, position: number, completed: boolean } };
+export type UpdatePerformanceGoalKeyResultMutation = { updateGoalKeyResult: { id: string, name: string, position: number, completed: boolean, details: { progress: number, description: string | null, scope: GoalScope, priority: GoalPriority, startsAt: string, dueAt: string, successMetric: { progressType: GoalProgressType, startValue: number, endValue: number, direction: GoalProgressDirection, metricName: string | null, autoUpdate: boolean, dataSource: GoalDataSource | null } | null, employee: { id: string, employeeCode: string, firstName: string, lastName: string } | null } } };
 
 export type DeletePerformanceGoalKeyResultMutationVariables = Exact<{
   goalId: string | number;
@@ -299,6 +321,15 @@ export type UpdatePerformanceGoalProgressMutationVariables = Exact<{
 
 
 export type UpdatePerformanceGoalProgressMutation = { updateGoalProgress: { id: string, progress: number } };
+
+export type ReviewPerformanceGoalMutationVariables = Exact<{
+  id: string | number;
+  decision: GoalApprovalDecision;
+  note?: string | null | undefined;
+}>;
+
+
+export type ReviewPerformanceGoalMutation = { reviewGoal: { id: string, progress: number, status: PerformanceGoalStatus, approvalStatus: GoalApprovalStatus } };
 
 export type CreatePerformanceFeedbackMutationVariables = Exact<{
   input: PerformanceFeedbackInput;
@@ -905,6 +936,7 @@ export const MyPerformanceGoalsDocument = new TypedDocumentString(`
     dueAt
     status
     progress
+    approvalStatus
     scope
     employee {
       id
@@ -926,6 +958,29 @@ export const MyPerformanceGoalsDocument = new TypedDocumentString(`
       name
       position
       completed
+      details {
+        progress
+        description
+        scope
+        priority
+        startsAt
+        dueAt
+        successMetric {
+          progressType
+          startValue
+          endValue
+          direction
+          metricName
+          autoUpdate
+          dataSource
+        }
+        employee {
+          id
+          employeeCode
+          firstName
+          lastName
+        }
+      }
     }
     history {
       id
@@ -954,6 +1009,7 @@ export const PerformanceGoalsDocument = new TypedDocumentString(`
     dueAt
     status
     progress
+    approvalStatus
     scope
     employee {
       id
@@ -975,6 +1031,29 @@ export const PerformanceGoalsDocument = new TypedDocumentString(`
       name
       position
       completed
+      details {
+        progress
+        description
+        scope
+        priority
+        startsAt
+        dueAt
+        successMetric {
+          progressType
+          startValue
+          endValue
+          direction
+          metricName
+          autoUpdate
+          dataSource
+        }
+        employee {
+          id
+          employeeCode
+          firstName
+          lastName
+        }
+      }
     }
     history {
       id
@@ -1003,6 +1082,7 @@ export const PerformanceGoalDocument = new TypedDocumentString(`
     dueAt
     status
     progress
+    approvalStatus
     scope
     employee {
       id
@@ -1024,6 +1104,29 @@ export const PerformanceGoalDocument = new TypedDocumentString(`
       name
       position
       completed
+      details {
+        progress
+        description
+        scope
+        priority
+        startsAt
+        dueAt
+        successMetric {
+          progressType
+          startValue
+          endValue
+          direction
+          metricName
+          autoUpdate
+          dataSource
+        }
+        employee {
+          id
+          employeeCode
+          firstName
+          lastName
+        }
+      }
     }
     history {
       id
@@ -1040,6 +1143,79 @@ export const PerformanceGoalDocument = new TypedDocumentString(`
   }
 }
     `) as unknown as TypedDocumentString<PerformanceGoalQuery, PerformanceGoalQueryVariables>;
+export const PendingPerformanceGoalApprovalsDocument = new TypedDocumentString(`
+    query PendingPerformanceGoalApprovals {
+  pendingGoalApprovals {
+    id
+    title
+    description
+    target
+    priority
+    startsAt
+    dueAt
+    status
+    progress
+    approvalStatus
+    scope
+    employee {
+      id
+      employeeCode
+      firstName
+      lastName
+    }
+    successMetric {
+      progressType
+      startValue
+      endValue
+      direction
+      metricName
+      autoUpdate
+      dataSource
+    }
+    keyResults {
+      id
+      name
+      position
+      completed
+      details {
+        progress
+        description
+        scope
+        priority
+        startsAt
+        dueAt
+        successMetric {
+          progressType
+          startValue
+          endValue
+          direction
+          metricName
+          autoUpdate
+          dataSource
+        }
+        employee {
+          id
+          employeeCode
+          firstName
+          lastName
+        }
+      }
+    }
+    history {
+      id
+      progress
+      status
+      comment
+      createdAt
+      actor {
+        id
+        firstName
+        lastName
+      }
+    }
+  }
+}
+    `) as unknown as TypedDocumentString<PendingPerformanceGoalApprovalsQuery, PendingPerformanceGoalApprovalsQueryVariables>;
 export const PerformanceFeedbackDocument = new TypedDocumentString(`
     query PerformanceFeedback($id: ID!) {
   feedback(id: $id) {
@@ -1094,6 +1270,7 @@ export const CreatePerformanceGoalDocument = new TypedDocumentString(`
     dueAt
     status
     progress
+    approvalStatus
     scope
     employee {
       id
@@ -1115,6 +1292,29 @@ export const CreatePerformanceGoalDocument = new TypedDocumentString(`
       name
       position
       completed
+      details {
+        progress
+        description
+        scope
+        priority
+        startsAt
+        dueAt
+        successMetric {
+          progressType
+          startValue
+          endValue
+          direction
+          metricName
+          autoUpdate
+          dataSource
+        }
+        employee {
+          id
+          employeeCode
+          firstName
+          lastName
+        }
+      }
     }
     history {
       id
@@ -1138,6 +1338,29 @@ export const UpdatePerformanceGoalKeyResultDocument = new TypedDocumentString(`
     name
     position
     completed
+    details {
+      progress
+      description
+      scope
+      priority
+      startsAt
+      dueAt
+      successMetric {
+        progressType
+        startValue
+        endValue
+        direction
+        metricName
+        autoUpdate
+        dataSource
+      }
+      employee {
+        id
+        employeeCode
+        firstName
+        lastName
+      }
+    }
   }
 }
     `) as unknown as TypedDocumentString<UpdatePerformanceGoalKeyResultMutation, UpdatePerformanceGoalKeyResultMutationVariables>;
@@ -1166,6 +1389,16 @@ export const UpdatePerformanceGoalProgressDocument = new TypedDocumentString(`
   }
 }
     `) as unknown as TypedDocumentString<UpdatePerformanceGoalProgressMutation, UpdatePerformanceGoalProgressMutationVariables>;
+export const ReviewPerformanceGoalDocument = new TypedDocumentString(`
+    mutation ReviewPerformanceGoal($id: ID!, $decision: GoalApprovalDecision!, $note: String) {
+  reviewGoal(id: $id, decision: $decision, note: $note) {
+    id
+    progress
+    status
+    approvalStatus
+  }
+}
+    `) as unknown as TypedDocumentString<ReviewPerformanceGoalMutation, ReviewPerformanceGoalMutationVariables>;
 export const CreatePerformanceFeedbackDocument = new TypedDocumentString(`
     mutation CreatePerformanceFeedback($input: PerformanceFeedbackInput!) {
   createFeedback(input: $input) {

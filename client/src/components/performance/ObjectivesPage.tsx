@@ -52,6 +52,7 @@ import {
   useUpdateGoalProgress,
 } from "@/hooks/performance/usePerformance";
 import { PerformanceEmpty, PerformanceError, PerformanceLoading } from "./PerformancePageStates";
+import SubObjectiveProgressSlider from "./SubObjectiveProgressSlider";
 import { useMe } from "@/hooks/auth/useMe";
 
 type Goal = MyPerformanceGoalsQuery["myGoals"][number];
@@ -157,7 +158,6 @@ export default function ObjectivesPage() {
   const [activityNote, setActivityNote] = useState("");
   const [openSubTopicMenuId, setOpenSubTopicMenuId] = useState<string | null>(null);
   const [editingSubTopicId, setEditingSubTopicId] = useState<{ goalId: string; keyResultId: string } | null>(null);
-  const [subTopicEditName, setSubTopicEditName] = useState("");
   const [deleteSubTopicTarget, setDeleteSubTopicTarget] = useState<{ goalId: string; keyResultId: string; name: string } | null>(null);
   const selectedSubTopic = useMemo(() => {
     if (!selectedSubTopicId) return null;
@@ -213,6 +213,11 @@ export default function ObjectivesPage() {
   const [tags, setTags] = useState("");
 
   const ownerName = useMemo(() => {
+    if (editingSubTopic) {
+      return editingSubTopic.result.details.employee
+        ? `${editingSubTopic.result.details.employee.firstName} ${editingSubTopic.result.details.employee.lastName}`.trim()
+        : "Organization";
+    }
     if (editingGoal?.employee) {
       return `${editingGoal.employee.firstName} ${editingGoal.employee.lastName}`.trim();
     }
@@ -227,7 +232,7 @@ export default function ObjectivesPage() {
     return ownedGoal?.employee
       ? `${ownedGoal.employee.firstName} ${ownedGoal.employee.lastName}`.trim()
       : "Current user";
-  }, [editingGoal, goals, meQuery.data]);
+  }, [editingGoal, editingSubTopic, goals, meQuery.data]);
 
   const timeframeGroups = useMemo(() => {
     const currentIndex = quarterIndex(CURRENT_QUARTER);
@@ -312,6 +317,7 @@ export default function ObjectivesPage() {
   const closeAddDrawer = () => {
     setAddOpen(false);
     setEditingGoal(null);
+    setEditingSubTopicId(null);
     resetForm();
   };
 
@@ -412,7 +418,30 @@ export default function ObjectivesPage() {
           dataSource: autoUpdate ? dataSource || undefined : undefined,
         },
       };
-      if (editingGoal) {
+      if (editingSubTopic) {
+        await updateGoalKeyResult.mutateAsync({
+          goalId: editingSubTopic.goal.id,
+          keyResultId: editingSubTopic.result.id,
+          input: {
+            name: title.trim(),
+            description: description.trim() || null,
+            scope,
+            priority,
+            startsAt: startDate,
+            dueAt: dueDate,
+            successMetric: {
+              progressType,
+              startValue: start,
+              endValue: end,
+              direction,
+              metricName: metricName.trim() || null,
+              autoUpdate,
+              dataSource: autoUpdate ? dataSource || null : null,
+            },
+          },
+        });
+        toast.success("Sub-objective updated.");
+      } else if (editingGoal) {
         await updateGoal.mutateAsync({ id: editingGoal.id, input });
         if (addedKeyResultLabel) {
           setExpanded((current) => current.includes(editingGoal.id) ? current : [...current, editingGoal.id]);
@@ -424,7 +453,9 @@ export default function ObjectivesPage() {
       }
       closeAddDrawer();
     } catch (error) {
-      const message = error instanceof Error ? error.message : `Unable to ${editingGoal ? "update" : "add"} objective.`;
+      const message = error instanceof Error
+        ? error.message
+        : editingSubTopic ? "Unable to update sub-objective." : `Unable to ${editingGoal ? "update" : "add"} objective.`;
       setAddError(message);
       toast.error(message);
     }
@@ -473,23 +504,29 @@ export default function ObjectivesPage() {
   const openSubTopicEdit = (goal: Goal, result: Goal["keyResults"][number]) => {
     setOpenSubTopicMenuId(null);
     setEditingSubTopicId({ goalId: goal.id, keyResultId: result.id });
-    setSubTopicEditName(result.name);
-  };
-
-  const saveSubTopicEdit = async (event?: FormEvent<HTMLFormElement>) => {
-    event?.preventDefault();
-    if (!editingSubTopic || !subTopicEditName.trim()) return;
-    try {
-      await updateGoalKeyResult.mutateAsync({
-        goalId: editingSubTopic.goal.id,
-        keyResultId: editingSubTopic.result.id,
-        input: { name: subTopicEditName.trim() },
-      });
-      setEditingSubTopicId(null);
-      toast.success("Sub-objective updated.");
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Unable to update sub-objective.");
-    }
+    setEditingGoal(goal);
+    setTitle(result.name);
+    setDescription(result.details.description ?? "");
+    setScope(result.details.scope);
+    setPriority(result.details.priority);
+    setObjectiveTimeframe(getQuarterLabel(result.details.startsAt));
+    setStartDate(result.details.startsAt.slice(0, 10));
+    setDueDate(result.details.dueAt.slice(0, 10));
+    setProgressType(result.details.successMetric?.progressType ?? "PERCENTAGE");
+    setStartValue(String(result.details.successMetric?.startValue ?? 0));
+    setEndValue(String(result.details.successMetric?.endValue ?? 100));
+    setDirection(result.details.successMetric?.direction ?? "INCREASE_FROM");
+    setMetricName(result.details.successMetric?.metricName ?? "");
+    setAutoUpdate(result.details.successMetric?.autoUpdate ?? false);
+    setDataSource(result.details.successMetric?.dataSource ?? "");
+    setKeyResults([]);
+    setAddedKeyResultLabel(null);
+    setShowDescription(Boolean(result.details.description));
+    setShowTags(false);
+    setIncludeInReviews(true);
+    setAddStep(1);
+    setAddError(null);
+    setAddOpen(true);
   };
 
   const closeSubTopic = async (goal: Goal, result: Goal["keyResults"][number]) => {
@@ -503,6 +540,23 @@ export default function ObjectivesPage() {
       toast.success("Sub-objective closed.");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Unable to close sub-objective.");
+    }
+  };
+
+  const saveSubTopicProgress = async (
+    goal: Goal,
+    result: Goal["keyResults"][number],
+    progress: number,
+  ) => {
+    try {
+      await updateGoalKeyResult.mutateAsync({
+        goalId: goal.id,
+        keyResultId: result.id,
+        input: { progress },
+      });
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Unable to update sub-objective progress.");
+      throw error;
     }
   };
 
@@ -795,6 +849,8 @@ export default function ObjectivesPage() {
                                 <Target aria-hidden="true" className="size-4 shrink-0 text-primary" />
                                 <span className="truncate font-medium">{goal.title}</span>
                                 <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] ${STATUS_TONES[status]}`}>{status}</span>
+                                {goal.approvalStatus === "PENDING" && <span className="shrink-0 rounded-full bg-warning/15 px-2 py-0.5 text-[10px] text-warning">Pending approval</span>}
+                                {goal.approvalStatus === "REJECTED" && <span className="shrink-0 rounded-full bg-destructive/10 px-2 py-0.5 text-[10px] text-destructive">Rejected</span>}
                                 <Button type="button" variant="ghost" size="icon-xs" aria-label={`Add sub-objective to ${goal.title}`} title="Add sub-objective" onClick={() => addChildItem(goal, "Sub-objective")}>
                                   <Plus aria-hidden="true" />
                                 </Button>
@@ -805,9 +861,10 @@ export default function ObjectivesPage() {
                               <div className="flex justify-center">
                                 <button
                                   type="button"
-                                  aria-label={`Update progress for ${goal.title}`}
+                                  aria-label={goal.keyResults.length > 0 ? `Progress from sub-objectives for ${goal.title}: ${goal.progress}%` : `Update progress for ${goal.title}`}
                                   onClick={() => openProgressDialog(goal)}
-                                  disabled={goal.status === "COMPLETED" || goal.status === "CANCELLED"}
+                                  disabled={goal.status === "COMPLETED" || goal.status === "CANCELLED" || goal.keyResults.length > 0 || goal.approvalStatus === "PENDING" || goal.approvalStatus === "REJECTED"}
+                                  title={goal.keyResults.length > 0 ? "Progress is calculated from sub-objective progress" : undefined}
                                   className="flex flex-col items-center gap-1 disabled:opacity-50"
                                 >
                                   <span className="flex items-center gap-2">
@@ -849,22 +906,16 @@ export default function ObjectivesPage() {
                                       <ListChecks aria-hidden="true" className="size-4 shrink-0 text-primary" />
                                       <span className={`truncate ${result.completed ? "text-muted-foreground line-through" : ""}`}>{result.name}</span>
                                     </button>
-                                    <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground"><UserRound aria-hidden="true" className="size-3.5" />{goalScopeLabel(goal.scope)}</span>
-                                    <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground"><CalendarDays aria-hidden="true" className="size-3.5" />Due {formatDate(goal.dueAt)}</span>
-                                    <span className="text-xs text-muted-foreground">{goal.employee ? `${goal.employee.firstName} ${goal.employee.lastName}` : "Organization"}</span>
+                                    <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground"><UserRound aria-hidden="true" className="size-3.5" />{goalScopeLabel(result.details.scope)}</span>
+                                    <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground"><CalendarDays aria-hidden="true" className="size-3.5" />Due {formatDate(result.details.dueAt)}</span>
+                                    <span className="text-xs text-muted-foreground">{result.details.employee ? `${result.details.employee.firstName} ${result.details.employee.lastName}` : "Organization"}</span>
                                     <div className="flex justify-center">
-                                      <button
-                                        type="button"
-                                        aria-label={`Update progress for sub-objective ${result.name}`}
-                                        onClick={() => openProgressDialog(goal)}
+                                      <SubObjectiveProgressSlider
+                                        name={result.name}
+                                        progress={result.details.progress}
                                         disabled={result.completed || goal.status === "COMPLETED" || goal.status === "CANCELLED"}
-                                        className="flex flex-col items-center gap-1 disabled:opacity-50"
-                                      >
-                                        <span className="flex items-center gap-2">
-                                          <span className="h-1.5 w-20 overflow-hidden rounded-full bg-muted"><span className="block h-full rounded-full bg-success" style={{ width: `${goal.progress}%` }} /></span>
-                                          <span className="w-9 text-right text-xs font-semibold tabular-nums">{goal.progress}%</span>
-                                        </span>
-                                      </button>
+                                        onSave={(progress) => saveSubTopicProgress(goal, result, progress)}
+                                      />
                                     </div>
                                     <div className="relative flex justify-end">
                                       <Button
@@ -911,7 +962,7 @@ export default function ObjectivesPage() {
 
       <SideDrawer
         open={addOpen}
-        title={<><Target aria-hidden="true" className="size-5" />{editingGoal ? "Edit Objective" : "Add Objective"}</>}
+        title={<><Target aria-hidden="true" className="size-5" />{editingSubTopic || editingGoal ? "Edit Objective" : "Add Objective"}</>}
         onClose={closeAddDrawer}
         maxWidthClass="data-[side=right]:sm:max-w-[920px]"
         footer={
@@ -920,7 +971,7 @@ export default function ObjectivesPage() {
               {addStep === 2 && <Button type="button" variant="outline" onClick={() => { setAddStep(1); setAddError(null); }}><ChevronLeft aria-hidden="true" />Back</Button>}
               {addStep === 1
                 ? <Button type="button" onClick={goToMeasurement}>Next<ChevronRight aria-hidden="true" /></Button>
-                : <Button type="button" disabled={createGoal.isPending || updateGoal.isPending} onClick={() => void createObjective()}>{createGoal.isPending || updateGoal.isPending ? "Saving..." : editingGoal ? "Save changes" : "Add"}</Button>}
+                : <Button type="button" disabled={createGoal.isPending || updateGoal.isPending || updateGoalKeyResult.isPending} onClick={() => void createObjective()}>{createGoal.isPending || updateGoal.isPending || updateGoalKeyResult.isPending ? "Saving..." : editingGoal ? "Save changes" : "Add"}</Button>}
             </div>
           </>
         }
@@ -993,7 +1044,7 @@ export default function ObjectivesPage() {
                     <label className="block space-y-2 text-sm sm:col-span-2"><span className="sr-only">Data source</span><select aria-label="Data source" value={dataSource} onChange={(event) => setDataSource(event.target.value as GoalDataSource | "")} disabled={!autoUpdate} className="w-full sm:max-w-xs"><option value="">Select a data source</option><option value="JIRA">Jira</option><option value="SALESFORCE">Salesforce</option><option value="GITHUB">GitHub</option></select></label>
                   </div>
                 </section>
-                <section aria-labelledby="key-results-heading">
+                {!editingSubTopic && <section aria-labelledby="key-results-heading">
                   <h3 id="key-results-heading" className="sr-only">Key results</h3>
                   <div className="space-y-2">{keyResults.map((result, index) => {
                     const itemLabel = addedKeyResultLabel && index === keyResults.length - 1
@@ -1002,7 +1053,7 @@ export default function ObjectivesPage() {
                     return <label key={index} className="flex gap-2"><span className="sr-only">{itemLabel}</span><input aria-label={itemLabel} value={result} onChange={(event) => setKeyResults((current) => current.map((item, itemIndex) => itemIndex === index ? event.target.value : item))} placeholder={`Add ${itemLabel.toLowerCase()}`} className="h-9 min-w-0 flex-1 rounded-md border border-input bg-background px-3" /><Button type="button" size="sm" variant="ghost" onClick={() => setKeyResults((current) => current.filter((_, itemIndex) => itemIndex !== index))}>Remove</Button></label>;
                   })}</div>
                   <Button type="button" variant="ghost" size="sm" className="mt-2 px-0 text-primary" onClick={() => setKeyResults((current) => [...current, ""])}> <Plus aria-hidden="true" className="size-4" />Add key result</Button>
-                </section>
+                </section>}
               </div>
             )}
             {addError && <p role="alert" className="mt-4 text-sm text-destructive">{addError}</p>}
@@ -1028,13 +1079,13 @@ export default function ObjectivesPage() {
             <div className="-mx-6 -my-5">
               <section className="grid gap-5 border-b border-border bg-muted/20 p-5 sm:grid-cols-2 lg:grid-cols-4">
                 <div><p className="text-xs text-muted-foreground">Owner</p><p className="mt-1 font-medium">{owner}</p></div>
-                <div><p className="text-xs text-muted-foreground">Target</p><p className="mt-1 font-medium">{goal.successMetric ? `${progressTypeLabel(goal.successMetric.progressType)} (${goal.successMetric.startValue} - ${goal.successMetric.endValue})` : goal.target}</p></div>
-                <div><p className="text-xs text-muted-foreground">Timeframe</p><p className="mt-1 font-medium">{getQuarterLabel(goal.startsAt)} ({formatDate(goal.startsAt)} - {formatDate(goal.dueAt)})</p></div>
+                <div><p className="text-xs text-muted-foreground">Target</p><p className="mt-1 font-medium">{result.details.successMetric ? `${progressTypeLabel(result.details.successMetric.progressType)} (${result.details.successMetric.startValue} - ${result.details.successMetric.endValue})` : result.name}</p></div>
+                <div><p className="text-xs text-muted-foreground">Timeframe</p><p className="mt-1 font-medium">{getQuarterLabel(result.details.startsAt)} ({formatDate(result.details.startsAt)} - {formatDate(result.details.dueAt)})</p></div>
                 <div>
                   <p className="text-xs text-muted-foreground">Description</p>
-                  {goal.description
-                    ? <p className="mt-1 font-medium">{goal.description}</p>
-                    : <Button type="button" variant="ghost" size="sm" className="mt-1 px-0 text-primary" onClick={() => { setSelectedSubTopicId(null); openEditDrawer(goal); }}><Plus aria-hidden="true" />Add description</Button>}
+                  {result.details.description
+                    ? <p className="mt-1 font-medium">{result.details.description}</p>
+                    : <Button type="button" variant="ghost" size="sm" className="mt-1 px-0 text-primary" onClick={() => { setSelectedSubTopicId(null); openSubTopicEdit(goal, result); }}><Plus aria-hidden="true" />Add description</Button>}
                 </div>
                 <div className="sm:col-span-2 lg:col-span-4">
                   <p className="text-xs text-muted-foreground">Attachments</p>
@@ -1100,25 +1151,6 @@ export default function ObjectivesPage() {
           );
         })()}
       </SideDrawer>
-
-      <Dialog open={Boolean(editingSubTopic)} onOpenChange={(open) => { if (!open) setEditingSubTopicId(null); }}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Edit sub-objective</DialogTitle>
-            <DialogDescription>Update the name shown under its parent objective.</DialogDescription>
-          </DialogHeader>
-          <form onSubmit={saveSubTopicEdit} className="space-y-4">
-            <label className="block space-y-2 text-sm">
-              <span className="font-medium">Sub-objective name</span>
-              <input aria-label="Sub-objective name" value={subTopicEditName} onChange={(event) => setSubTopicEditName(event.target.value)} maxLength={200} className="h-10 w-full rounded-md border border-input bg-background px-3" />
-            </label>
-            <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setEditingSubTopicId(null)}>Cancel</Button>
-              <Button type="submit" disabled={!subTopicEditName.trim() || updateGoalKeyResult.isPending}>{updateGoalKeyResult.isPending ? "Saving..." : "Save changes"}</Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
 
       <Dialog open={Boolean(deleteSubTopicTarget)} onOpenChange={(open) => { if (!open) setDeleteSubTopicTarget(null); }}>
         <DialogContent>
