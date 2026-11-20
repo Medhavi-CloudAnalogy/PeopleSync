@@ -15,10 +15,18 @@ const MY_GOALS = graphql(`
       dueAt
       status
       progress
+      approvalStatus
       scope
       employee { id employeeCode firstName lastName }
       successMetric { progressType startValue endValue direction metricName autoUpdate dataSource }
-      keyResults { id name position completed }
+      keyResults {
+        id name position completed
+        details {
+          progress description scope priority startsAt dueAt
+          successMetric { progressType startValue endValue direction metricName autoUpdate dataSource }
+          employee { id employeeCode firstName lastName }
+        }
+      }
       history { id progress status comment createdAt actor { id firstName lastName } }
     }
   }
@@ -36,10 +44,18 @@ const GOALS = graphql(`
       dueAt
       status
       progress
+      approvalStatus
       scope
       employee { id employeeCode firstName lastName }
       successMetric { progressType startValue endValue direction metricName autoUpdate dataSource }
-      keyResults { id name position completed }
+      keyResults {
+        id name position completed
+        details {
+          progress description scope priority startsAt dueAt
+          successMetric { progressType startValue endValue direction metricName autoUpdate dataSource }
+          employee { id employeeCode firstName lastName }
+        }
+      }
       history { id progress status comment createdAt actor { id firstName lastName } }
     }
   }
@@ -57,10 +73,47 @@ const GOAL = graphql(`
       dueAt
       status
       progress
+      approvalStatus
       scope
       employee { id employeeCode firstName lastName }
       successMetric { progressType startValue endValue direction metricName autoUpdate dataSource }
-      keyResults { id name position completed }
+      keyResults {
+        id name position completed
+        details {
+          progress description scope priority startsAt dueAt
+          successMetric { progressType startValue endValue direction metricName autoUpdate dataSource }
+          employee { id employeeCode firstName lastName }
+        }
+      }
+      history { id progress status comment createdAt actor { id firstName lastName } }
+    }
+  }
+`);
+
+const PENDING_GOAL_APPROVALS = graphql(`
+  query PendingPerformanceGoalApprovals {
+    pendingGoalApprovals {
+      id
+      title
+      description
+      target
+      priority
+      startsAt
+      dueAt
+      status
+      progress
+      approvalStatus
+      scope
+      employee { id employeeCode firstName lastName }
+      successMetric { progressType startValue endValue direction metricName autoUpdate dataSource }
+      keyResults {
+        id name position completed
+        details {
+          progress description scope priority startsAt dueAt
+          successMetric { progressType startValue endValue direction metricName autoUpdate dataSource }
+          employee { id employeeCode firstName lastName }
+        }
+      }
       history { id progress status comment createdAt actor { id firstName lastName } }
     }
   }
@@ -106,10 +159,18 @@ const CREATE_GOAL = graphql(`
       dueAt
       status
       progress
+      approvalStatus
       scope
       employee { id employeeCode firstName lastName }
       successMetric { progressType startValue endValue direction metricName autoUpdate dataSource }
-      keyResults { id name position completed }
+      keyResults {
+        id name position completed
+        details {
+          progress description scope priority startsAt dueAt
+          successMetric { progressType startValue endValue direction metricName autoUpdate dataSource }
+          employee { id employeeCode firstName lastName }
+        }
+      }
       history { id progress status comment createdAt actor { id firstName lastName } }
     }
   }
@@ -122,6 +183,11 @@ const UPDATE_GOAL_KEY_RESULT = graphql(`
       name
       position
       completed
+      details {
+        progress description scope priority startsAt dueAt
+        successMetric { progressType startValue endValue direction metricName autoUpdate dataSource }
+        employee { id employeeCode firstName lastName }
+      }
     }
   }
 `);
@@ -147,6 +213,12 @@ const DELETE_GOAL = graphql(`
 const UPDATE_GOAL_PROGRESS = graphql(`
   mutation UpdatePerformanceGoalProgress($id: ID!, $progress: Int!, $comment: String) {
     updateGoalProgress(id: $id, progress: $progress, comment: $comment) { id progress }
+  }
+`);
+
+const REVIEW_GOAL = graphql(`
+  mutation ReviewPerformanceGoal($id: ID!, $decision: GoalApprovalDecision!, $note: String) {
+    reviewGoal(id: $id, decision: $decision, note: $note) { id progress status approvalStatus }
   }
 `);
 
@@ -179,6 +251,14 @@ export const useGoals = (employeeId?: string) =>
     placeholderData: keepPreviousData,
     queryFn: () => gqlRequest(GOALS, { employeeId }),
     select: (data) => data.goals,
+  });
+
+export const usePendingGoalApprovals = (enabled = true) =>
+  useQuery({
+    queryKey: ["performance", "pendingGoalApprovals"],
+    enabled,
+    queryFn: () => gqlRequest(PENDING_GOAL_APPROVALS),
+    select: (data) => data.pendingGoalApprovals,
   });
 
 export const useGoal = (id?: string) =>
@@ -231,4 +311,5 @@ export const useUpdateGoalKeyResult = () => usePerformanceMutation(UPDATE_GOAL_K
 export const useDeleteGoalKeyResult = () => usePerformanceMutation(DELETE_GOAL_KEY_RESULT);
 export const useDeleteGoal = () => usePerformanceMutation(DELETE_GOAL);
 export const useUpdateGoalProgress = () => usePerformanceMutation(UPDATE_GOAL_PROGRESS);
+export const useReviewGoalApproval = () => usePerformanceMutation(REVIEW_GOAL);
 export const useCreatePerformanceFeedback = () => usePerformanceMutation(CREATE_FEEDBACK);

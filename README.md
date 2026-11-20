@@ -77,6 +77,14 @@ PeopleSync provides organizations with a centralized platform to manage their wo
 - **Review Queue** (`/timesheets/queue`): every submitted task-week waiting for your approval, oldest week first, with a link to the employee's week.
 - **Audit fields**: projects and tasks record who created and last updated them (shown on the project page); every change is also written to the audit log.
 
+### Performance objectives
+
+- Employee-created individual objectives require manager review before their progress can be updated. Managers review pending objectives in **Inbox → Take Action**; HR and admin roles can also review them.
+- Managers can approve or reject an objective and add an optional rejection note. An employee can edit a rejected objective to resubmit it for review.
+- Employees can set each sub-objective's progress from 0% to 100% with its slider. Once the parent objective is approved, its progress is the average of its sub-objectives and updates when a slider changes or sub-objectives are completed, edited, added, or removed. Progress entered while approval is pending is retained, but does not affect the parent until approval.
+- Editing a sub-objective opens the full objective editor so its description, type, priority, timeframe, and success metric can be maintained independently; its owner follows the parent objective.
+- Objectives without sub-objectives retain the existing manual progress update flow. Existing objectives without a pending approval history remain available as before.
+
 ### In-app notifications
 
 - Leave and attendance regularization requests and cancellations notify the eligible reporting manager, or HR when there is no eligible manager. Regularization reviewers can use `/attendance/regularizations` to review pending requests and inspect cancellations.

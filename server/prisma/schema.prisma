@@ -687,13 +687,26 @@ model SuccessMetric {
 }
 
 model GoalKeyResult {
-  id        String          @id @default(cuid())
-  goalId    String
-  name      String
-  position  Int             @default(0)
-  completed Boolean         @default(false)
-  goal      PerformanceGoal @relation(fields: [goalId], references: [id], onDelete: Cascade)
-  createdAt DateTime        @default(now())
+  id            String                @id @default(cuid())
+  goalId        String
+  name          String
+  description   String?
+  scope         GoalScope?
+  priority      GoalPriority?
+  startsAt      DateTime?             @db.Date
+  dueAt         DateTime?             @db.Date
+  progressType  GoalProgressType?
+  startValue    Float?
+  endValue      Float?
+  direction     GoalProgressDirection?
+  metricName    String?
+  autoUpdate    Boolean?
+  dataSource    GoalDataSource?
+  position      Int                   @default(0)
+  progress      Int                   @default(0)
+  completed     Boolean               @default(false)
+  goal          PerformanceGoal       @relation(fields: [goalId], references: [id], onDelete: Cascade)
+  createdAt     DateTime              @default(now())
 
   @@index([goalId, position])
 }

@@ -388,6 +388,18 @@ enum Gender {
   OTHER
 }
 
+enum GoalApprovalDecision {
+  APPROVE
+  REJECT
+}
+
+enum GoalApprovalStatus {
+  APPROVED
+  NOT_REQUIRED
+  PENDING
+  REJECTED
+}
+
 enum GoalDataSource {
   GITHUB
   JIRA
@@ -405,14 +417,33 @@ type GoalHistory {
 
 type GoalKeyResult {
   completed: Boolean!
+  details: GoalKeyResultDetails!
   id: ID!
   name: String!
   position: Int!
 }
 
+type GoalKeyResultDetails {
+  description: String
+  dueAt: String!
+  employee: PerformanceEmployee
+  priority: GoalPriority!
+  progress: Int!
+  scope: GoalScope!
+  startsAt: String!
+  successMetric: SuccessMetric
+}
+
 input GoalKeyResultUpdateInput {
   completed: Boolean
+  description: String
+  dueAt: String
   name: String
+  priority: GoalPriority
+  progress: Int
+  scope: GoalScope
+  startsAt: String
+  successMetric: SuccessMetricInput
 }
 
 enum GoalPriority {
@@ -637,6 +668,7 @@ type Mutation {
   removeEmergencyContact(id: ID!): Boolean!
   removeProjectMember(employeeId: ID!, projectId: ID!): Project!
   requestRegularization(input: RegularizationInput!): RegularizationRequest!
+  reviewGoal(decision: GoalApprovalDecision!, id: ID!, note: String): PerformanceGoal!
   reviewLeave(approve: Boolean, decision: LeaveDecision, id: ID!, note: String): LeaveRequest!
   reviewRegularization(approve: Boolean!, id: ID!, note: String): RegularizationRequest!
   reviewTimesheet(approve: Boolean!, employeeId: ID!, note: String, taskId: ID!, weekStart: String!): Int!
@@ -808,6 +840,7 @@ input PerformanceFeedbackInput {
 }
 
 type PerformanceGoal {
+  approvalStatus: GoalApprovalStatus!
   createdAt: String!
   description: String
   dueAt: String!
@@ -1000,6 +1033,7 @@ type Query {
   orgTree(departmentId: ID, depth: Int, locationId: ID, rootId: ID, teamId: ID): [OrgNode!]!
   organizationStats: OrganizationStats!
   pendingApprovalsCount: Int!
+  pendingGoalApprovals: [PerformanceGoal!]!
   pendingLeaveApprovals(page: Int, pageSize: Int, search: String): LeaveRequestList!
   project(id: ID!): Project
   projects(page: Int, pageSize: Int, search: String, status: ProjectStatus): ProjectPage!
