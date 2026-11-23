@@ -128,8 +128,9 @@ jobs:
         continue-on-error: true
         env:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
-          GROQ_MODEL: ${{ vars.GROQ_MODEL || 'openai/gpt-oss-20b' }}
         run: |
+          GROQ_MODEL="${GROQ_MODEL:-openai/gpt-oss-20b}"
+
           if [ -z "$GROQ_API_KEY" ]; then
             echo "::warning::GROQ_API_KEY secret is not set; skipping the AI summary."
             exit 1
