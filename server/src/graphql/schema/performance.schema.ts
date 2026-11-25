@@ -9,6 +9,8 @@ export const performanceTypeDefs = `#graphql
   enum GoalScope { INDIVIDUAL ORGANIZATION }
   enum GoalApprovalStatus { NOT_REQUIRED PENDING APPROVED REJECTED }
   enum GoalApprovalDecision { APPROVE REJECT }
+  enum GoalChangeType { EDIT_GOAL DELETE_GOAL EDIT_KEY_RESULT DELETE_KEY_RESULT }
+  enum GoalChangeDecision { APPROVE REJECT }
 
   type PerformanceEmployee {
     id: ID!
@@ -41,6 +43,8 @@ export const performanceTypeDefs = `#graphql
     status: PerformanceGoalStatus!
     progress: Int!
     approvalStatus: GoalApprovalStatus!
+    changeRequestPending: Boolean!
+    deletionRequested: Boolean!
     successMetric: SuccessMetric
     keyResults: [GoalKeyResult!]!
     history: [GoalHistory!]!
@@ -68,6 +72,7 @@ export const performanceTypeDefs = `#graphql
 
   type GoalKeyResultDetails {
     progress: Int!
+    deletionRequested: Boolean!
     description: String
     scope: GoalScope!
     priority: GoalPriority!
@@ -75,6 +80,17 @@ export const performanceTypeDefs = `#graphql
     dueAt: String!
     successMetric: SuccessMetric
     employee: PerformanceEmployee
+  }
+
+  type GoalChangeRequest {
+    id: ID!
+    type: GoalChangeType!
+    goal: PerformanceGoal!
+    keyResultId: ID
+    keyResultName: String
+    requester: PerformanceEmployee
+    createdAt: String!
+    requestedChanges: String
   }
 
   input GoalKeyResultUpdateInput {
@@ -143,6 +159,7 @@ export const performanceTypeDefs = `#graphql
     goals(employeeId: ID): [PerformanceGoal!]!
     goal(id: ID!): PerformanceGoal!
     pendingGoalApprovals: [PerformanceGoal!]!
+    pendingGoalChangeRequests: [GoalChangeRequest!]!
     feedback(id: ID!): PerformanceFeedback!
     feedbackHistory(employeeId: ID): [PerformanceFeedback!]!
   }
@@ -153,6 +170,7 @@ export const performanceTypeDefs = `#graphql
     deleteGoal(id: ID!): Boolean!
     updateGoalProgress(id: ID!, progress: Int!, comment: String): PerformanceGoal!
     reviewGoal(id: ID!, decision: GoalApprovalDecision!, note: String): PerformanceGoal!
+    reviewGoalChangeRequest(id: ID!, decision: GoalChangeDecision!, note: String): Boolean!
     updateGoalKeyResult(goalId: ID!, keyResultId: ID!, input: GoalKeyResultUpdateInput!): GoalKeyResult!
     deleteGoalKeyResult(goalId: ID!, keyResultId: ID!): Boolean!
     createFeedback(input: PerformanceFeedbackInput!): PerformanceFeedback!

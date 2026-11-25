@@ -395,6 +395,29 @@ enum GoalApprovalStatus {
   REJECTED
 }
 
+enum GoalChangeDecision {
+  APPROVE
+  REJECT
+}
+
+type GoalChangeRequest {
+  createdAt: String!
+  goal: PerformanceGoal!
+  id: ID!
+  keyResultId: ID
+  keyResultName: String
+  requestedChanges: String
+  requester: PerformanceEmployee
+  type: GoalChangeType!
+}
+
+enum GoalChangeType {
+  DELETE_GOAL
+  DELETE_KEY_RESULT
+  EDIT_GOAL
+  EDIT_KEY_RESULT
+}
+
 enum GoalDataSource {
   GITHUB
   JIRA
@@ -419,6 +442,7 @@ type GoalKeyResult {
 }
 
 type GoalKeyResultDetails {
+  deletionRequested: Boolean!
   description: String
   dueAt: String!
   employee: PerformanceEmployee
@@ -664,6 +688,7 @@ type Mutation {
   removeProjectMember(employeeId: ID!, projectId: ID!): Project!
   requestRegularization(input: RegularizationInput!): RegularizationRequest!
   reviewGoal(decision: GoalApprovalDecision!, id: ID!, note: String): PerformanceGoal!
+  reviewGoalChangeRequest(decision: GoalChangeDecision!, id: ID!, note: String): Boolean!
   reviewLeave(approve: Boolean, decision: LeaveDecision, id: ID!, note: String): LeaveRequest!
   reviewRegularization(approve: Boolean!, id: ID!, note: String): RegularizationRequest!
   reviewTimesheet(approve: Boolean!, employeeId: ID!, note: String, taskId: ID!, weekStart: String!): Int!
@@ -726,6 +751,10 @@ enum NotificationType {
   LEAVE_CANCELLED
   LEAVE_REJECTED
   LEAVE_REQUESTED
+  OBJECTIVE_APPROVAL_REQUESTED
+  OBJECTIVE_ASSIGNED
+  OBJECTIVE_CHANGE_REQUESTED
+  OBJECTIVE_REVIEWED
   PROJECT_ASSIGNED
   PROJECT_REMOVED
   PROJECT_ROLE_CHANGED
@@ -836,7 +865,9 @@ input PerformanceFeedbackInput {
 
 type PerformanceGoal {
   approvalStatus: GoalApprovalStatus!
+  changeRequestPending: Boolean!
   createdAt: String!
+  deletionRequested: Boolean!
   description: String
   dueAt: String!
   employee: PerformanceEmployee
@@ -1029,6 +1060,7 @@ type Query {
   organizationStats: OrganizationStats!
   pendingApprovalsCount: Int!
   pendingGoalApprovals: [PerformanceGoal!]!
+  pendingGoalChangeRequests: [GoalChangeRequest!]!
   pendingLeaveApprovals(page: Int, pageSize: Int, search: String): LeaveRequestList!
   project(id: ID!): Project
   projects(page: Int, pageSize: Int, search: String, status: ProjectStatus): ProjectPage!

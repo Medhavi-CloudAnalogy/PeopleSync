@@ -79,11 +79,20 @@ PeopleSync provides organizations with a centralized platform to manage their wo
 
 ### Performance objectives
 
-- Employee-created individual objectives require manager review before their progress can be updated. Managers review pending objectives in **Inbox → Take Action**; HR and admin roles can also review them.
-- Managers can approve or reject an objective and add an optional rejection note. An employee can edit a rejected objective to resubmit it for review.
-- Employees can set each sub-objective's progress from 0% to 100% with its slider. Once the parent objective is approved, its progress is the average of its sub-objectives and updates when a slider changes or sub-objectives are completed, edited, added, or removed. Progress entered while approval is pending is retained, but does not affect the parent until approval.
+- Employee-created individual objectives remain pending until an eligible manager approves them. Managers review objectives and pending changes in **Inbox → Take Action**; HR and admin roles can also review them.
+- Managers can approve or reject an objective or change request and add an optional rejection note. Rejected objectives can be edited and resubmitted. Employees cannot request deletion while an objective's initial approval is pending or rejected. After approval, deletion remains a manager-reviewed request; rejected deletion requests leave the objective unchanged.
+- Managers can assign objectives directly to their direct reports at `/performance/objectives/assign`. Assignments are active immediately and do not require the manager to approve their own assignment.
+- Employees can add sub-objectives while an objective awaits its initial approval, but cannot remove them until approval. Sub-objective progress is independently editable from 0% to 100%, including after reaching 100%, and opens a confirmation dialog before saving. The parent progress is the average of its sub-objectives and updates after approval when their progress changes or sub-objectives are added, edited, or removed. Progress entered before approval is retained but does not affect the parent until approval.
 - Editing a sub-objective opens the full objective editor so its description, type, priority, timeframe, and success metric can be maintained independently; its owner follows the parent objective.
 - Objectives without sub-objectives retain the existing manual progress update flow. Existing objectives without a pending approval history remain available as before.
+- Objective review notifications link to **Inbox → Take Action** and refresh the performance review queue through the live notification stream.
+
+This feature adds the `GoalChangeRequest` model and notification enum values. After updating the server schema, create/apply the migration and regenerate Prisma Client from `server`:
+
+```powershell
+npm run db:migrate -- --name objective_change_requests
+npm run db:generate
+```
 
 ### In-app notifications
 
