@@ -434,6 +434,28 @@ export type GoalApprovalStatus =
   | 'PENDING'
   | 'REJECTED';
 
+export type GoalChangeDecision =
+  | 'APPROVE'
+  | 'REJECT';
+
+export type GoalChangeRequest = {
+  __typename?: 'GoalChangeRequest';
+  createdAt: Scalars['String']['output'];
+  goal: PerformanceGoal;
+  id: Scalars['ID']['output'];
+  keyResultId?: Maybe<Scalars['ID']['output']>;
+  keyResultName?: Maybe<Scalars['String']['output']>;
+  requestedChanges?: Maybe<Scalars['String']['output']>;
+  requester?: Maybe<PerformanceEmployee>;
+  type: GoalChangeType;
+};
+
+export type GoalChangeType =
+  | 'DELETE_GOAL'
+  | 'DELETE_KEY_RESULT'
+  | 'EDIT_GOAL'
+  | 'EDIT_KEY_RESULT';
+
 export type GoalDataSource =
   | 'GITHUB'
   | 'JIRA'
@@ -460,6 +482,7 @@ export type GoalKeyResult = {
 
 export type GoalKeyResultDetails = {
   __typename?: 'GoalKeyResultDetails';
+  deletionRequested: Scalars['Boolean']['output'];
   description?: Maybe<Scalars['String']['output']>;
   dueAt: Scalars['String']['output'];
   employee?: Maybe<PerformanceEmployee>;
@@ -705,6 +728,7 @@ export type Mutation = {
   removeProjectMember: Project;
   requestRegularization: RegularizationRequest;
   reviewGoal: PerformanceGoal;
+  reviewGoalChangeRequest: Scalars['Boolean']['output'];
   reviewLeave: LeaveRequest;
   reviewRegularization: RegularizationRequest;
   reviewTimesheet: Scalars['Int']['output'];
@@ -921,6 +945,13 @@ export type MutationRequestRegularizationArgs = {
 
 export type MutationReviewGoalArgs = {
   decision: GoalApprovalDecision;
+  id: Scalars['ID']['input'];
+  note?: InputMaybe<Scalars['String']['input']>;
+};
+
+
+export type MutationReviewGoalChangeRequestArgs = {
+  decision: GoalChangeDecision;
   id: Scalars['ID']['input'];
   note?: InputMaybe<Scalars['String']['input']>;
 };
@@ -1148,6 +1179,10 @@ export type NotificationType =
   | 'LEAVE_CANCELLED'
   | 'LEAVE_REJECTED'
   | 'LEAVE_REQUESTED'
+  | 'OBJECTIVE_APPROVAL_REQUESTED'
+  | 'OBJECTIVE_ASSIGNED'
+  | 'OBJECTIVE_CHANGE_REQUESTED'
+  | 'OBJECTIVE_REVIEWED'
   | 'PROJECT_ASSIGNED'
   | 'PROJECT_REMOVED'
   | 'PROJECT_ROLE_CHANGED'
@@ -1265,7 +1300,9 @@ export type PerformanceFeedbackInput = {
 export type PerformanceGoal = {
   __typename?: 'PerformanceGoal';
   approvalStatus: GoalApprovalStatus;
+  changeRequestPending: Scalars['Boolean']['output'];
   createdAt: Scalars['String']['output'];
+  deletionRequested: Scalars['Boolean']['output'];
   description?: Maybe<Scalars['String']['output']>;
   dueAt: Scalars['String']['output'];
   employee?: Maybe<PerformanceEmployee>;
@@ -1464,6 +1501,7 @@ export type Query = {
   organizationStats: OrganizationStats;
   pendingApprovalsCount: Scalars['Int']['output'];
   pendingGoalApprovals: Array<PerformanceGoal>;
+  pendingGoalChangeRequests: Array<GoalChangeRequest>;
   pendingLeaveApprovals: LeaveRequestList;
   project?: Maybe<Project>;
   projects: ProjectPage;
@@ -2240,6 +2278,9 @@ export type ResolversTypes = {
   Gender: Gender;
   GoalApprovalDecision: GoalApprovalDecision;
   GoalApprovalStatus: GoalApprovalStatus;
+  GoalChangeDecision: GoalChangeDecision;
+  GoalChangeRequest: ResolverTypeWrapper<GoalChangeRequest>;
+  GoalChangeType: GoalChangeType;
   GoalDataSource: GoalDataSource;
   GoalHistory: ResolverTypeWrapper<GoalHistory>;
   GoalKeyResult: ResolverTypeWrapper<GoalKeyResult>;
@@ -2382,6 +2423,7 @@ export type ResolversParentTypes = {
   EmployeeProfile: EmployeeProfile;
   EmployeeRef: EmployeeRef;
   Float: Scalars['Float']['output'];
+  GoalChangeRequest: GoalChangeRequest;
   GoalHistory: GoalHistory;
   GoalKeyResult: GoalKeyResult;
   GoalKeyResultDetails: GoalKeyResultDetails;
@@ -2742,6 +2784,17 @@ export type EmployeeRefResolvers<ContextType = GraphQLContext, ParentType extend
   lastName?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
 };
 
+export type GoalChangeRequestResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['GoalChangeRequest'] = ResolversParentTypes['GoalChangeRequest']> = {
+  createdAt?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  goal?: Resolver<ResolversTypes['PerformanceGoal'], ParentType, ContextType>;
+  id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  keyResultId?: Resolver<Maybe<ResolversTypes['ID']>, ParentType, ContextType>;
+  keyResultName?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  requestedChanges?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  requester?: Resolver<Maybe<ResolversTypes['PerformanceEmployee']>, ParentType, ContextType>;
+  type?: Resolver<ResolversTypes['GoalChangeType'], ParentType, ContextType>;
+};
+
 export type GoalHistoryResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['GoalHistory'] = ResolversParentTypes['GoalHistory']> = {
   actor?: Resolver<Maybe<ResolversTypes['PerformanceEmployee']>, ParentType, ContextType>;
   comment?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
@@ -2760,6 +2813,7 @@ export type GoalKeyResultResolvers<ContextType = GraphQLContext, ParentType exte
 };
 
 export type GoalKeyResultDetailsResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['GoalKeyResultDetails'] = ResolversParentTypes['GoalKeyResultDetails']> = {
+  deletionRequested?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType>;
   description?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
   dueAt?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   employee?: Resolver<Maybe<ResolversTypes['PerformanceEmployee']>, ParentType, ContextType>;
@@ -2899,6 +2953,7 @@ export type MutationResolvers<ContextType = GraphQLContext, ParentType extends R
   removeProjectMember?: Resolver<ResolversTypes['Project'], ParentType, ContextType, RequireFields<MutationRemoveProjectMemberArgs, 'employeeId' | 'projectId'>>;
   requestRegularization?: Resolver<ResolversTypes['RegularizationRequest'], ParentType, ContextType, RequireFields<MutationRequestRegularizationArgs, 'input'>>;
   reviewGoal?: Resolver<ResolversTypes['PerformanceGoal'], ParentType, ContextType, RequireFields<MutationReviewGoalArgs, 'decision' | 'id'>>;
+  reviewGoalChangeRequest?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationReviewGoalChangeRequestArgs, 'decision' | 'id'>>;
   reviewLeave?: Resolver<ResolversTypes['LeaveRequest'], ParentType, ContextType, RequireFields<MutationReviewLeaveArgs, 'id'>>;
   reviewRegularization?: Resolver<ResolversTypes['RegularizationRequest'], ParentType, ContextType, RequireFields<MutationReviewRegularizationArgs, 'approve' | 'id'>>;
   reviewTimesheet?: Resolver<ResolversTypes['Int'], ParentType, ContextType, RequireFields<MutationReviewTimesheetArgs, 'approve' | 'employeeId' | 'taskId' | 'weekStart'>>;
@@ -3027,7 +3082,9 @@ export type PerformanceFeedbackResolvers<ContextType = GraphQLContext, ParentTyp
 
 export type PerformanceGoalResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['PerformanceGoal'] = ResolversParentTypes['PerformanceGoal']> = {
   approvalStatus?: Resolver<ResolversTypes['GoalApprovalStatus'], ParentType, ContextType>;
+  changeRequestPending?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType>;
   createdAt?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  deletionRequested?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType>;
   description?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
   dueAt?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   employee?: Resolver<Maybe<ResolversTypes['PerformanceEmployee']>, ParentType, ContextType>;
@@ -3165,6 +3222,7 @@ export type QueryResolvers<ContextType = GraphQLContext, ParentType extends Reso
   organizationStats?: Resolver<ResolversTypes['OrganizationStats'], ParentType, ContextType>;
   pendingApprovalsCount?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
   pendingGoalApprovals?: Resolver<Array<ResolversTypes['PerformanceGoal']>, ParentType, ContextType>;
+  pendingGoalChangeRequests?: Resolver<Array<ResolversTypes['GoalChangeRequest']>, ParentType, ContextType>;
   pendingLeaveApprovals?: Resolver<ResolversTypes['LeaveRequestList'], ParentType, ContextType, Partial<QueryPendingLeaveApprovalsArgs>>;
   project?: Resolver<Maybe<ResolversTypes['Project']>, ParentType, ContextType, RequireFields<QueryProjectArgs, 'id'>>;
   projects?: Resolver<ResolversTypes['ProjectPage'], ParentType, ContextType, Partial<QueryProjectsArgs>>;
@@ -3410,6 +3468,7 @@ export type Resolvers<ContextType = GraphQLContext> = {
   EmployeePage?: EmployeePageResolvers<ContextType>;
   EmployeeProfile?: EmployeeProfileResolvers<ContextType>;
   EmployeeRef?: EmployeeRefResolvers<ContextType>;
+  GoalChangeRequest?: GoalChangeRequestResolvers<ContextType>;
   GoalHistory?: GoalHistoryResolvers<ContextType>;
   GoalKeyResult?: GoalKeyResultResolvers<ContextType>;
   GoalKeyResultDetails?: GoalKeyResultDetailsResolvers<ContextType>;

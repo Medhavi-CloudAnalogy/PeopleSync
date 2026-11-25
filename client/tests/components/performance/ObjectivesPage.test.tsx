@@ -4,6 +4,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   goals: [] as Record<string, unknown>[],
+  directReports: [] as { id: string; fullName: string }[],
+  role: "EMPLOYEE",
   create: vi.fn(),
   update: vi.fn(),
   updateKeyResult: vi.fn(),
@@ -20,12 +22,16 @@ vi.mock("@/hooks/auth/useMe", () => ({
     data: {
       id: "user-1",
       email: "alex@example.com",
-      role: "EMPLOYEE",
+      role: mocks.role,
       employee: { id: "emp-1", firstName: "Alex", lastName: "Lee", fullName: "Alex Lee" },
     },
   }),
 }));
+vi.mock("@/hooks/directory/useDirectory", () => ({
+  useDirectReports: () => ({ data: { items: mocks.directReports }, isLoading: false, error: null, refetch: vi.fn() }),
+}));
 vi.mock("@/hooks/performance/usePerformance", () => ({
+  useGoals: () => ({ data: mocks.goals, isLoading: false, error: null, refetch: vi.fn() }),
   useMyGoals: () => ({ data: mocks.goals, isLoading: false, error: null, refetch: vi.fn() }),
   useCreateGoal: () => ({ mutateAsync: mocks.create, isPending: false }),
   useUpdateGoal: () => ({ mutateAsync: mocks.update, isPending: false }),
@@ -69,6 +75,8 @@ const makeGoal = (id: string, title: string, progress = 0) => {
     status: progress ? "IN_PROGRESS" : "NOT_STARTED",
     progress,
     approvalStatus: "APPROVED",
+    changeRequestPending: false,
+    deletionRequested: false,
     scope: "INDIVIDUAL",
     employee,
     successMetric,
@@ -79,6 +87,7 @@ const makeGoal = (id: string, title: string, progress = 0) => {
       completed: false,
       details: {
         progress: 0,
+        deletionRequested: false,
         description: null,
         scope: "INDIVIDUAL",
         priority: "MEDIUM",
@@ -93,6 +102,8 @@ const makeGoal = (id: string, title: string, progress = 0) => {
 };
 
 beforeEach(() => {
+  mocks.role = "EMPLOYEE";
+  mocks.directReports = [];
   mocks.goals = [
     makeGoal("goal-1", "Technical Learning & AI Enablement"),
     makeGoal("goal-2", "AI Enablement"),
@@ -110,6 +121,43 @@ beforeEach(() => {
 });
 
 describe("ObjectivesPage", () => {
+  it("creates an assignment with the selected direct report as owner", async () => {
+    const user = userEvent.setup();
+    mocks.role = "MANAGER";
+    mocks.directReports = [{ id: "emp-1", fullName: "Alex Lee" }];
+    render(<ObjectivesPage assignmentMode />);
+
+    await user.selectOptions(screen.getByRole("combobox", { name: "Assign objectives to" }), "emp-1");
+    await user.click(screen.getByRole("button", { name: "Assign objective" }));
+    fireEvent.change(screen.getByLabelText("Objective name"), { target: { value: "Team objective" } });
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Next" }));
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Add" }));
+
+    expect(mocks.create).toHaveBeenCalledWith(expect.objectContaining({
+      input: expect.objectContaining({ employeeId: "emp-1", title: "Team objective" }),
+    }));
+  });
+
+  it("does not send the employee owner ID when editing an assigned objective", async () => {
+    const user = userEvent.setup();
+    mocks.role = "MANAGER";
+    mocks.directReports = [{ id: "emp-1", fullName: "Alex Lee" }];
+    render(<ObjectivesPage assignmentMode />);
+
+    await user.selectOptions(screen.getByRole("combobox", { name: "Assign objectives to" }), "emp-1");
+    await user.click(screen.getByRole("button", { name: "Actions for Technical Learning & AI Enablement" }));
+    await user.click(screen.getByRole("menuitem", { name: "Edit" }));
+    fireEvent.change(screen.getByLabelText("Objective name"), { target: { value: "Updated team objective" } });
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Next" }));
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Save changes" }));
+
+    expect(mocks.update).toHaveBeenCalledWith(expect.objectContaining({
+      id: "goal-1",
+      input: expect.objectContaining({ title: "Updated team objective" }),
+    }));
+    expect(mocks.update.mock.calls[0][0].input).not.toHaveProperty("employeeId");
+  });
+
   it("shows the signed-in employee name in the owner field", async () => {
     const user = userEvent.setup();
     render(<ObjectivesPage />);
@@ -167,7 +215,7 @@ describe("ObjectivesPage", () => {
     expect(screen.queryByText("Client Interview Readiness")).not.toBeInTheDocument();
   });
 
-  it("saves a sub-objective slider value", async () => {
+  it("confirms and saves a sub-objective slider value", async () => {
     const user = userEvent.setup();
     render(<ObjectivesPage />);
     await user.click(screen.getByRole("button", { name: "Expand Technical Learning & AI Enablement" }));
@@ -178,6 +226,8 @@ describe("ObjectivesPage", () => {
     fireEvent.change(slider, { target: { value: "65" } });
     expect(slider).toHaveValue("65");
     fireEvent.pointerUp(slider);
+    expect(screen.getByRole("dialog", { name: "Update sub-objective progress?" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Confirm update" }));
 
     await waitFor(() => {
       expect(mocks.updateKeyResult).toHaveBeenCalledWith({
@@ -211,7 +261,7 @@ describe("ObjectivesPage", () => {
         successMetric: expect.objectContaining({ metricName: "Onboarding duration", startValue: 0, endValue: 100 }),
       }),
     });
-    expect(mocks.toastSuccess).toHaveBeenCalledWith("Objective added.");
+    expect(mocks.toastSuccess).toHaveBeenCalledWith("Objective added and sent for manager approval.");
   });
 
   it("shows a newly created objective in the active timeframe", async () => {
@@ -318,7 +368,7 @@ describe("ObjectivesPage", () => {
       id: "goal-1",
       input: expect.objectContaining({ title: "Technical Learning Plan" }),
     }));
-    expect(mocks.toastSuccess).toHaveBeenCalledWith("Objective updated.");
+    expect(mocks.toastSuccess).toHaveBeenCalledWith("Objective changes sent to your manager for approval.");
   });
 
   it("adds a sub-objective from the plus button through the existing key result flow", async () => {
@@ -463,9 +513,9 @@ describe("ObjectivesPage", () => {
     });
 
     await user.click(screen.getByRole("button", { name: "Actions for sub-objective Complete the first milestone" }));
-    await user.click(screen.getByRole("menuitem", { name: "Delete" }));
-    expect(screen.getByRole("heading", { name: "Delete sub-objective?" })).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Delete sub-objective" }));
+    await user.click(screen.getByRole("menuitem", { name: "Request deletion" }));
+    expect(screen.getByRole("heading", { name: "Request sub-objective removal?" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Request removal" }));
     expect(mocks.deleteKeyResult).toHaveBeenCalledWith({ goalId: "goal-1", keyResultId: "goal-1-kr" });
   });
 
@@ -500,9 +550,19 @@ describe("ObjectivesPage", () => {
     await user.click(screen.getByRole("button", { name: "Close drawer" }));
 
     await user.click(screen.getByRole("button", { name: "Actions for Technical Learning & AI Enablement" }));
-    await user.click(screen.getByRole("menuitem", { name: "Delete" }));
-    expect(screen.getByRole("heading", { name: "Delete objective?" })).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Delete objective" }));
+    await user.click(screen.getByRole("menuitem", { name: "Request deletion" }));
+    expect(screen.getByRole("heading", { name: "Request objective removal?" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Request removal" }));
     expect(mocks.remove).toHaveBeenCalledWith({ id: "goal-1" });
+  });
+
+  it("disables deletion requests until an objective is approved", async () => {
+    const user = userEvent.setup();
+    mocks.goals = [{ ...makeGoal("goal-1", "Pending objective"), approvalStatus: "PENDING" }];
+    render(<ObjectivesPage />);
+
+    await user.click(screen.getByRole("button", { name: "Actions for Pending objective" }));
+
+    expect(screen.getByRole("menuitem", { name: "Request deletion" })).toBeDisabled();
   });
 });

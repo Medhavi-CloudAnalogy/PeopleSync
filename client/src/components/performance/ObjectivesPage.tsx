@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState, type FormEvent } from "react";
+import Link from "next/link";
 import {
   CalendarDays,
   Check,
@@ -47,6 +48,7 @@ import {
   useDeleteGoalKeyResult,
   useDeleteGoal,
   useMyGoals,
+  useGoals,
   useUpdateGoal,
   useUpdateGoalKeyResult,
   useUpdateGoalProgress,
@@ -54,6 +56,7 @@ import {
 import { PerformanceEmpty, PerformanceError, PerformanceLoading } from "./PerformancePageStates";
 import SubObjectiveProgressSlider from "./SubObjectiveProgressSlider";
 import { useMe } from "@/hooks/auth/useMe";
+import { useDirectReports } from "@/hooks/directory/useDirectory";
 
 type Goal = MyPerformanceGoalsQuery["myGoals"][number];
 type StatusLabel = "On track" | "Needs attention" | "At risk" | "Closed" | "Cancelled" | "Not started";
@@ -143,9 +146,17 @@ function progressChartPoints(goal: Goal) {
   }));
 }
 
-export default function ObjectivesPage() {
+export default function ObjectivesPage({ assignmentMode = false }: { assignmentMode?: boolean }) {
   const meQuery = useMe();
-  const goalsQuery = useMyGoals();
+  const myGoalsQuery = useMyGoals();
+  const [assignedEmployeeId, setAssignedEmployeeId] = useState("");
+  const directReportsQuery = useDirectReports({ page: 1, pageSize: 100 }, assignmentMode);
+  const assignedGoalsQuery = useGoals(
+    assignedEmployeeId || undefined,
+    !assignmentMode || Boolean(assignedEmployeeId),
+    !assignmentMode,
+  );
+  const goalsQuery = assignmentMode ? assignedGoalsQuery : myGoalsQuery;
   const createGoal = useCreateGoal();
   const updateGoal = useUpdateGoal();
   const updateGoalKeyResult = useUpdateGoalKeyResult();
@@ -213,6 +224,10 @@ export default function ObjectivesPage() {
   const [tags, setTags] = useState("");
 
   const ownerName = useMemo(() => {
+    if (assignmentMode) {
+      const selectedEmployee = directReportsQuery.data?.items.find((employee) => employee.id === assignedEmployeeId);
+      return selectedEmployee?.fullName ?? "Select an employee";
+    }
     if (editingSubTopic) {
       return editingSubTopic.result.details.employee
         ? `${editingSubTopic.result.details.employee.firstName} ${editingSubTopic.result.details.employee.lastName}`.trim()
@@ -232,7 +247,7 @@ export default function ObjectivesPage() {
     return ownedGoal?.employee
       ? `${ownedGoal.employee.firstName} ${ownedGoal.employee.lastName}`.trim()
       : "Current user";
-  }, [editingGoal, editingSubTopic, goals, meQuery.data]);
+  }, [assignmentMode, assignedEmployeeId, directReportsQuery.data, editingGoal, editingSubTopic, goals, meQuery.data]);
 
   const timeframeGroups = useMemo(() => {
     const currentIndex = quarterIndex(CURRENT_QUARTER);
@@ -382,6 +397,10 @@ export default function ObjectivesPage() {
       setAddStep(1);
       return;
     }
+    if (assignmentMode && !assignedEmployeeId) {
+      setAddError("Select an employee to assign this objective to.");
+      return;
+    }
     const start = Number(startValue);
     const end = Number(endValue);
     if (!Number.isFinite(start) || !Number.isFinite(end) || start === end) {
@@ -440,16 +459,30 @@ export default function ObjectivesPage() {
             },
           },
         });
-        toast.success("Sub-objective updated.");
+        toast.success(
+          meQuery.data?.role === "EMPLOYEE" && editingSubTopic.goal.approvalStatus !== "PENDING" && editingSubTopic.goal.approvalStatus !== "REJECTED"
+            ? "Sub-objective changes sent to your manager for approval."
+            : "Sub-objective updated.",
+        );
       } else if (editingGoal) {
         await updateGoal.mutateAsync({ id: editingGoal.id, input });
         if (addedKeyResultLabel) {
           setExpanded((current) => current.includes(editingGoal.id) ? current : [...current, editingGoal.id]);
         }
-        toast.success("Objective updated.");
+        toast.success(
+          meQuery.data?.role === "EMPLOYEE" && editingGoal.approvalStatus !== "PENDING" && editingGoal.approvalStatus !== "REJECTED"
+            ? "Objective changes sent to your manager for approval."
+            : "Objective updated.",
+        );
       } else {
-        await createGoal.mutateAsync({ input: { ...input, scope } });
-        toast.success("Objective added.");
+        await createGoal.mutateAsync({
+          input: {
+            ...input,
+            ...(assignmentMode ? { employeeId: assignedEmployeeId } : {}),
+            scope,
+          },
+        });
+        toast.success(assignmentMode ? "Objective assigned." : "Objective added and sent for manager approval.");
       }
       closeAddDrawer();
     } catch (error) {
@@ -569,7 +602,9 @@ export default function ObjectivesPage() {
       });
       if (selectedSubTopicId?.keyResultId === deleteSubTopicTarget.keyResultId) setSelectedSubTopicId(null);
       setDeleteSubTopicTarget(null);
-      toast.success("Sub-objective deleted.");
+      toast.success(meQuery.data?.role === "EMPLOYEE"
+        ? "Sub-objective removal request sent to your manager."
+        : "Sub-objective deleted.");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Unable to delete sub-objective.");
     }
@@ -618,8 +653,9 @@ export default function ObjectivesPage() {
     if (!deleteTarget) return;
     try {
       await deleteGoal.mutateAsync({ id: deleteTarget.id });
-      toast.success("Objective deleted.");
-      setExpanded((current) => current.filter((id) => id !== deleteTarget.id));
+      toast.success(meQuery.data?.role === "EMPLOYEE"
+        ? "Objective removal request sent to your manager."
+        : "Objective deleted.");
       setDeleteTarget(null);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Unable to delete objective.");
@@ -632,7 +668,16 @@ export default function ObjectivesPage() {
     setSearch("");
   };
 
-  if (goalsQuery.isLoading) return <PerformanceLoading label="Loading objectives" />;
+  if (assignmentMode && directReportsQuery.isLoading) return <PerformanceLoading label="Loading direct reports" />;
+  if (assignmentMode && directReportsQuery.error) {
+    return <PerformanceError message={directReportsQuery.error.message} onRetry={() => void directReportsQuery.refetch()} />;
+  }
+  if (assignmentMode && meQuery.data?.role !== "MANAGER") {
+    return <PerformanceError message="Only managers can assign objectives to employees." />;
+  }
+  if ((assignmentMode && assignedEmployeeId && goalsQuery.isLoading) || (!assignmentMode && goalsQuery.isLoading)) {
+    return <PerformanceLoading label="Loading objectives" />;
+  }
   if (goalsQuery.error) {
     return (
       <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
@@ -645,7 +690,23 @@ export default function ObjectivesPage() {
     <main className="mx-auto w-full max-w-[1500px] px-4 py-5 sm:px-6 lg:px-8">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-xl font-semibold tracking-tight">My Objectives</h1>
+          <h1 className="text-xl font-semibold tracking-tight">{assignmentMode ? "Assign Objectives" : "My Objectives"}</h1>
+          {assignmentMode && (
+            <label className="flex items-center gap-2 text-sm">
+              <span className="font-medium">Employee</span>
+              <select
+                aria-label="Assign objectives to"
+                value={assignedEmployeeId}
+                onChange={(event) => setAssignedEmployeeId(event.target.value)}
+                className="h-10 min-w-56 rounded-md border border-input bg-card px-3"
+              >
+                <option value="">Select a direct report</option>
+                {directReportsQuery.data?.items.map((employee) => (
+                  <option key={employee.id} value={employee.id}>{employee.fullName}</option>
+                ))}
+              </select>
+            </label>
+          )}
           <div className="relative">
             <button
               type="button"
@@ -744,11 +805,23 @@ export default function ObjectivesPage() {
             )}
           </div>
         </div>
-        <Button onClick={() => openAddDrawer()} className="gap-1.5">
-          <Plus aria-hidden="true" />
-          Add objective
-          <ChevronDown aria-hidden="true" className="ml-1 size-4" />
-        </Button>
+        <div className="flex items-center gap-2">
+          {!assignmentMode && meQuery.data?.role === "MANAGER" && (
+            <Button asChild type="button" variant="outline">
+              <Link href="/performance/objectives/assign">Assign objective</Link>
+            </Button>
+          )}
+          {assignmentMode && (
+            <Button asChild type="button" variant="ghost">
+              <Link href="/me/performance/objectives">Back to My Objectives</Link>
+            </Button>
+          )}
+          <Button onClick={() => openAddDrawer()} disabled={assignmentMode && !assignedEmployeeId} className="gap-1.5">
+            <Plus aria-hidden="true" />
+            {assignmentMode ? "Assign objective" : "Add objective"}
+            <ChevronDown aria-hidden="true" className="ml-1 size-4" />
+          </Button>
+        </div>
       </div>
 
       <section aria-label="Objective filters" className="mb-4 grid overflow-hidden rounded-lg border border-border bg-card md:grid-cols-[1fr_1fr_minmax(180px,1.8fr)_auto]">
@@ -851,7 +924,9 @@ export default function ObjectivesPage() {
                                 <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] ${STATUS_TONES[status]}`}>{status}</span>
                                 {goal.approvalStatus === "PENDING" && <span className="shrink-0 rounded-full bg-warning/15 px-2 py-0.5 text-[10px] text-warning">Pending approval</span>}
                                 {goal.approvalStatus === "REJECTED" && <span className="shrink-0 rounded-full bg-destructive/10 px-2 py-0.5 text-[10px] text-destructive">Rejected</span>}
-                                <Button type="button" variant="ghost" size="icon-xs" aria-label={`Add sub-objective to ${goal.title}`} title="Add sub-objective" onClick={() => addChildItem(goal, "Sub-objective")}>
+                                {goal.changeRequestPending && <span className="shrink-0 rounded-full bg-warning/15 px-2 py-0.5 text-[10px] text-warning">Change pending RM approval</span>}
+                                {goal.deletionRequested && <span className="shrink-0 rounded-full bg-warning/15 px-2 py-0.5 text-[10px] text-warning">Removal pending RM approval</span>}
+                                <Button type="button" variant="ghost" size="icon-xs" aria-label={`Add sub-objective to ${goal.title}`} title="Add sub-objective" disabled={goal.changeRequestPending || goal.deletionRequested} onClick={() => addChildItem(goal, "Sub-objective")}>
                                   <Plus aria-hidden="true" />
                                 </Button>
                               </div>
@@ -879,12 +954,21 @@ export default function ObjectivesPage() {
                                 </Button>
                                 {openGoalMenuId === goal.id && (
                                   <div role="menu" aria-label={`${goal.title} actions`} className="absolute right-0 top-full z-30 mt-1 w-44 rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-lg">
-                                    <button type="button" role="menuitem" onClick={() => addChildItem(goal, "Key result")} className="flex w-full items-center gap-2 rounded-sm px-3 py-2 text-left text-sm hover:bg-accent"><ListChecks aria-hidden="true" className="size-4" />Add key result</button>
-                                    <button type="button" role="menuitem" onClick={() => addChildItem(goal, "Task")} className="flex w-full items-center gap-2 rounded-sm px-3 py-2 text-left text-sm hover:bg-accent"><ClipboardList aria-hidden="true" className="size-4" />Add task</button>
+                                    <button type="button" role="menuitem" disabled={goal.changeRequestPending || goal.deletionRequested} onClick={() => addChildItem(goal, "Key result")} className="flex w-full items-center gap-2 rounded-sm px-3 py-2 text-left text-sm hover:bg-accent disabled:opacity-50"><ListChecks aria-hidden="true" className="size-4" />Add key result</button>
+                                    <button type="button" role="menuitem" disabled={goal.changeRequestPending || goal.deletionRequested} onClick={() => addChildItem(goal, "Task")} className="flex w-full items-center gap-2 rounded-sm px-3 py-2 text-left text-sm hover:bg-accent disabled:opacity-50"><ClipboardList aria-hidden="true" className="size-4" />Add task</button>
                                     <button type="button" role="menuitem" disabled={goal.status === "COMPLETED" || goal.status === "CANCELLED"} onClick={() => void closeObjective(goal)} className="flex w-full items-center gap-2 rounded-sm px-3 py-2 text-left text-sm hover:bg-accent disabled:opacity-50"><CheckCircle2 aria-hidden="true" className="size-4" />Close</button>
                                     <button type="button" role="menuitem" onClick={() => void cloneObjective(goal)} className="flex w-full items-center gap-2 rounded-sm px-3 py-2 text-left text-sm hover:bg-accent"><Copy aria-hidden="true" className="size-4" />Clone</button>
-                                    <button type="button" role="menuitem" onClick={() => { setOpenGoalMenuId(null); openEditDrawer(goal); }} className="flex w-full items-center gap-2 rounded-sm px-3 py-2 text-left text-sm hover:bg-accent"><Pencil aria-hidden="true" className="size-4" />Edit</button>
-                                    <button type="button" role="menuitem" onClick={() => { setOpenGoalMenuId(null); setDeleteTarget(goal); }} className="flex w-full items-center gap-2 rounded-sm px-3 py-2 text-left text-sm text-destructive hover:bg-accent"><Trash2 aria-hidden="true" className="size-4" />Delete</button>
+                                    <button type="button" role="menuitem" disabled={goal.changeRequestPending || goal.deletionRequested} onClick={() => { setOpenGoalMenuId(null); openEditDrawer(goal); }} className="flex w-full items-center gap-2 rounded-sm px-3 py-2 text-left text-sm hover:bg-accent disabled:opacity-50"><Pencil aria-hidden="true" className="size-4" />Edit</button>
+                                    <button
+                                      type="button"
+                                      role="menuitem"
+                                      disabled={goal.deletionRequested || goal.approvalStatus === "PENDING" || goal.approvalStatus === "REJECTED"}
+                                      title={goal.approvalStatus === "PENDING" || goal.approvalStatus === "REJECTED" ? "Available after manager approval" : undefined}
+                                      onClick={() => { setOpenGoalMenuId(null); setDeleteTarget(goal); }}
+                                      className="flex w-full items-center gap-2 rounded-sm px-3 py-2 text-left text-sm text-destructive hover:bg-accent disabled:opacity-50"
+                                    >
+                                      <Trash2 aria-hidden="true" className="size-4" />Request deletion
+                                    </button>
                                   </div>
                                 )}
                               </div>
@@ -905,6 +989,7 @@ export default function ObjectivesPage() {
                                     >
                                       <ListChecks aria-hidden="true" className="size-4 shrink-0 text-primary" />
                                       <span className={`truncate ${result.completed ? "text-muted-foreground line-through" : ""}`}>{result.name}</span>
+                                      {result.details.deletionRequested && <span className="shrink-0 rounded-full bg-warning/15 px-2 py-0.5 text-[10px] text-warning">Removal pending RM approval</span>}
                                     </button>
                                     <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground"><UserRound aria-hidden="true" className="size-3.5" />{goalScopeLabel(result.details.scope)}</span>
                                     <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground"><CalendarDays aria-hidden="true" className="size-3.5" />Due {formatDate(result.details.dueAt)}</span>
@@ -913,7 +998,7 @@ export default function ObjectivesPage() {
                                       <SubObjectiveProgressSlider
                                         name={result.name}
                                         progress={result.details.progress}
-                                        disabled={result.completed || goal.status === "COMPLETED" || goal.status === "CANCELLED"}
+                                        disabled={result.details.deletionRequested || goal.status === "CANCELLED"}
                                         onSave={(progress) => saveSubTopicProgress(goal, result, progress)}
                                       />
                                     </div>
@@ -931,9 +1016,9 @@ export default function ObjectivesPage() {
                                       </Button>
                                       {openSubTopicMenuId === result.id && (
                                         <div role="menu" aria-label={`Sub-objective ${result.name} actions`} className="absolute right-0 top-full z-30 mt-1 w-36 rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-lg">
-                                          <button type="button" role="menuitem" onClick={() => openSubTopicEdit(goal, result)} className="flex w-full items-center gap-2 rounded-sm px-3 py-2 text-left text-sm hover:bg-accent"><Pencil aria-hidden="true" className="size-4" />Edit</button>
+                                          <button type="button" role="menuitem" disabled={goal.changeRequestPending || goal.deletionRequested || result.details.deletionRequested} onClick={() => openSubTopicEdit(goal, result)} className="flex w-full items-center gap-2 rounded-sm px-3 py-2 text-left text-sm hover:bg-accent disabled:opacity-50"><Pencil aria-hidden="true" className="size-4" />Edit</button>
                                           <button type="button" role="menuitem" disabled={result.completed} onClick={() => void closeSubTopic(goal, result)} className="flex w-full items-center gap-2 rounded-sm px-3 py-2 text-left text-sm hover:bg-accent disabled:opacity-50"><CheckCircle2 aria-hidden="true" className="size-4" />Close</button>
-                                          <button type="button" role="menuitem" onClick={() => { setOpenSubTopicMenuId(null); setDeleteSubTopicTarget({ goalId: goal.id, keyResultId: result.id, name: result.name }); }} className="flex w-full items-center gap-2 rounded-sm px-3 py-2 text-left text-sm text-destructive hover:bg-accent"><Trash2 aria-hidden="true" className="size-4" />Delete</button>
+                                          <button type="button" role="menuitem" disabled={result.details.deletionRequested} onClick={() => { setOpenSubTopicMenuId(null); setDeleteSubTopicTarget({ goalId: goal.id, keyResultId: result.id, name: result.name }); }} className="flex w-full items-center gap-2 rounded-sm px-3 py-2 text-left text-sm text-destructive hover:bg-accent disabled:opacity-50"><Trash2 aria-hidden="true" className="size-4" />Request deletion</button>
                                         </div>
                                       )}
                                     </div>
@@ -1155,12 +1240,16 @@ export default function ObjectivesPage() {
       <Dialog open={Boolean(deleteSubTopicTarget)} onOpenChange={(open) => { if (!open) setDeleteSubTopicTarget(null); }}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Delete sub-objective?</DialogTitle>
-            <DialogDescription>This will permanently delete “{deleteSubTopicTarget?.name}” from its parent objective.</DialogDescription>
+            <DialogTitle>{meQuery.data?.role === "EMPLOYEE" ? "Request sub-objective removal?" : "Delete sub-objective?"}</DialogTitle>
+            <DialogDescription>
+              {meQuery.data?.role === "EMPLOYEE"
+                ? `“${deleteSubTopicTarget?.name}” will stay on the objective unless your manager approves this request.`
+                : `This will permanently delete “${deleteSubTopicTarget?.name}” from its parent objective.`}
+            </DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => setDeleteSubTopicTarget(null)}>Cancel</Button>
-            <Button type="button" variant="destructive" onClick={() => void confirmDeleteSubTopic()} disabled={deleteGoalKeyResult.isPending}>{deleteGoalKeyResult.isPending ? "Deleting..." : "Delete sub-objective"}</Button>
+            <Button type="button" variant="destructive" onClick={() => void confirmDeleteSubTopic()} disabled={deleteGoalKeyResult.isPending}>{deleteGoalKeyResult.isPending ? "Submitting..." : meQuery.data?.role === "EMPLOYEE" ? "Request removal" : "Delete sub-objective"}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -1176,8 +1265,15 @@ export default function ObjectivesPage() {
 
       <Dialog open={!!deleteTarget} onOpenChange={(open) => { if (!open) setDeleteTarget(null); }}>
         <DialogContent>
-          <DialogHeader><DialogTitle>Delete objective?</DialogTitle><DialogDescription>This will permanently delete “{deleteTarget?.title}” and its progress history.</DialogDescription></DialogHeader>
-          <DialogFooter><Button variant="outline" onClick={() => setDeleteTarget(null)}>Cancel</Button><Button variant="destructive" onClick={() => void confirmDelete()} disabled={deleteGoal.isPending}>{deleteGoal.isPending ? "Deleting..." : "Delete objective"}</Button></DialogFooter>
+          <DialogHeader>
+            <DialogTitle>{meQuery.data?.role === "EMPLOYEE" ? "Request objective removal?" : "Delete objective?"}</DialogTitle>
+            <DialogDescription>
+              {meQuery.data?.role === "EMPLOYEE"
+                ? `“${deleteTarget?.title}” will remain visible unless your manager approves this request.`
+                : `This will permanently delete “${deleteTarget?.title}” and its progress history.`}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter><Button variant="outline" onClick={() => setDeleteTarget(null)}>Cancel</Button><Button variant="destructive" onClick={() => void confirmDelete()} disabled={deleteGoal.isPending}>{deleteGoal.isPending ? "Submitting..." : meQuery.data?.role === "EMPLOYEE" ? "Request removal" : "Delete objective"}</Button></DialogFooter>
         </DialogContent>
       </Dialog>
     </main>

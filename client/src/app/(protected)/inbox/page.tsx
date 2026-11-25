@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Archive, Bell, Inbox } from "lucide-react";
 import { NotificationList } from "@/components/notifications/NotificationList";
 import { LeaveNotificationReviewDialog } from "@/components/notifications/LeaveNotificationReviewDialog";
@@ -44,6 +44,7 @@ export default function InboxPage() {
   const [page, setPage] = useState(1);
   const [selectedLeaveNotification, setSelectedLeaveNotification] = useState<AppNotification | null>(null);
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { data: me } = useMe();
   const pageSize = 20;
   const notificationCount = useUnreadNotificationCount();
@@ -54,6 +55,10 @@ export default function InboxPage() {
   const activeTabConfig = inboxTabs.find((tab) => tab.id === activeTab)!;
   const EmptyIcon = activeTabConfig.icon;
   const emptyState = emptyStates[activeTab];
+
+  useEffect(() => {
+    if (searchParams.get("tab") === "action") setActiveTab("action");
+  }, [searchParams]);
 
   function openNotification(notification: AppNotification) {
     if (

@@ -11,6 +11,7 @@ import {
   ClipboardCheck,
   Clock3,
   FolderKanban,
+  Target,
   Ticket,
 } from "lucide-react";
 import type { AppNotification, NotificationType } from "@/hooks/useNotifications";
@@ -33,6 +34,10 @@ const typeIcons: Record<NotificationType, typeof Bell> = {
   PROJECT_ROLE_CHANGED: FolderKanban,
   PROJECT_REMOVED: FolderKanban,
   TICKET_RAISED: Ticket,
+  OBJECTIVE_APPROVAL_REQUESTED: Target,
+  OBJECTIVE_CHANGE_REQUESTED: Target,
+  OBJECTIVE_ASSIGNED: Target,
+  OBJECTIVE_REVIEWED: Target,
 };
 
 function relativeTime(value: string) {
