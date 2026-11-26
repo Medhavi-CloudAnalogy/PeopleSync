@@ -75,6 +75,27 @@ describe("reportingChain", () => {
     });
   });
 
+  describe("employeeDirectory", () => {
+    it("shows stored phone numbers to all signed-in employees and applies organization filters", async () => {
+      prisma.employee.findMany.mockResolvedValue([employeeRow()]);
+      prisma.employee.count.mockResolvedValue(1);
+
+      const result = await run(
+        Q.employeeDirectory,
+        { page: 1, pageSize: 24, businessUnitId: "unit-1", costCentreId: "centre-1" },
+        ctxFor(prisma, "EMPLOYEE", { viewerEmployeeId: "viewer-1" }),
+      );
+
+      expect(result.items[0].phone).toBe("555-0100");
+      expect(prisma.employee.findMany.mock.calls[0][0].where).toMatchObject({
+        AND: expect.arrayContaining([
+          { businessUnitId: "unit-1" },
+          { costCentreId: "centre-1" },
+        ]),
+      });
+    });
+  });
+
   describe("orgTree", () => {
     it("promotes active employees whose manager exited to tree roots", async () => {
       prisma.employee.findMany.mockResolvedValue([]);
@@ -83,7 +104,24 @@ describe("reportingChain", () => {
 
       expect(prisma.employee.findMany.mock.calls[0][0].where).toEqual({
         status: { not: "EXITED" },
+        user: { is: { role: { not: "SUPER_ADMIN" } } },
         OR: [{ managerId: null }, { manager: { status: "EXITED" } }],
+      });
+    });
+
+    it("filters super admins from expanded reports and visible report counts", async () => {
+      prisma.employee.findMany
+        .mockResolvedValueOnce([employeeRow({ _count: { reports: 1 } })])
+        .mockResolvedValueOnce([]);
+
+      await run(Q.orgTree, {}, ctxFor(prisma, "EMPLOYEE"));
+
+      expect(prisma.employee.findMany.mock.calls[1][0].where).toMatchObject({
+        user: { is: { role: { not: "SUPER_ADMIN" } } },
+      });
+      expect(prisma.employee.findMany.mock.calls[0][0].select._count.select.reports.where).toMatchObject({
+        status: { not: "EXITED" },
+        user: { is: { role: { not: "SUPER_ADMIN" } } },
       });
     });
   });

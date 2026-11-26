@@ -277,6 +277,8 @@ export type DesignationPage = {
 
 export type DirectoryEmployee = {
   __typename?: 'DirectoryEmployee';
+  businessUnit?: Maybe<Scalars['String']['output']>;
+  costCentre?: Maybe<Scalars['String']['output']>;
   department: Scalars['String']['output'];
   designation: Scalars['String']['output'];
   employeeCode: Scalars['String']['output'];
@@ -1489,6 +1491,8 @@ export type QueryEmployeeCardArgs = {
 
 
 export type QueryEmployeeDirectoryArgs = {
+  businessUnitId?: InputMaybe<Scalars['ID']['input']>;
+  costCentreId?: InputMaybe<Scalars['ID']['input']>;
   departmentId?: InputMaybe<Scalars['ID']['input']>;
   designationId?: InputMaybe<Scalars['ID']['input']>;
   employmentType?: InputMaybe<EmploymentType>;
@@ -2572,6 +2576,8 @@ export type DesignationPageResolvers<ContextType = GraphQLContext, ParentType ex
 };
 
 export type DirectoryEmployeeResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['DirectoryEmployee'] = ResolversParentTypes['DirectoryEmployee']> = {
+  businessUnit?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  costCentre?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
   department?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   designation?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   employeeCode?: Resolver<ResolversTypes['String'], ParentType, ContextType>;

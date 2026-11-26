@@ -114,6 +114,23 @@ enum NotificationType {
   PROJECT_ROLE_CHANGED
   PROJECT_REMOVED
   TICKET_RAISED
+  OBJECTIVE_APPROVAL_REQUESTED
+  OBJECTIVE_CHANGE_REQUESTED
+  OBJECTIVE_ASSIGNED
+  OBJECTIVE_REVIEWED
+}
+
+enum GoalChangeType {
+  EDIT_GOAL
+  DELETE_GOAL
+  EDIT_KEY_RESULT
+  DELETE_KEY_RESULT
+}
+
+enum GoalChangeStatus {
+  PENDING
+  APPROVED
+  REJECTED
 }
 
 enum LeaveAccrual {
@@ -662,6 +679,7 @@ model PerformanceGoal {
   progress      Int                   @default(0)
   employee      Employee?             @relation(fields: [employeeId], references: [id], onDelete: Cascade)
   history       GoalHistory[]
+  changeRequests GoalChangeRequest[]
   successMetric SuccessMetric?
   keyResults    GoalKeyResult[]
   createdAt     DateTime              @default(now())
@@ -669,6 +687,24 @@ model PerformanceGoal {
 
   @@index([employeeId, status])
   @@index([dueAt])
+}
+
+model GoalChangeRequest {
+  id            String          @id @default(cuid())
+  goalId        String
+  keyResultId   String?
+  type          GoalChangeType
+  status        GoalChangeStatus @default(PENDING)
+  payload       Json?
+  note          String?
+  requestedById String
+  reviewedById  String?
+  createdAt     DateTime         @default(now())
+  reviewedAt    DateTime?
+  goal          PerformanceGoal  @relation(fields: [goalId], references: [id], onDelete: Cascade)
+
+  @@index([goalId, status])
+  @@index([status, createdAt])
 }
 
 model SuccessMetric {
@@ -687,12 +723,26 @@ model SuccessMetric {
 }
 
 model GoalKeyResult {
-  id        String          @id @default(cuid())
-  goalId    String
-  name      String
-  position  Int             @default(0)
-  goal      PerformanceGoal @relation(fields: [goalId], references: [id], onDelete: Cascade)
-  createdAt DateTime        @default(now())
+  id            String                @id @default(cuid())
+  goalId        String
+  name          String
+  description   String?
+  scope         GoalScope?
+  priority      GoalPriority?
+  startsAt      DateTime?             @db.Date
+  dueAt         DateTime?             @db.Date
+  progressType  GoalProgressType?
+  startValue    Float?
+  endValue      Float?
+  direction     GoalProgressDirection?
+  metricName    String?
+  autoUpdate    Boolean?
+  dataSource    GoalDataSource?
+  position      Int                   @default(0)
+  progress      Int                   @default(0)
+  completed     Boolean               @default(false)
+  goal          PerformanceGoal       @relation(fields: [goalId], references: [id], onDelete: Cascade)
+  createdAt     DateTime              @default(now())
 
   @@index([goalId, position])
 }

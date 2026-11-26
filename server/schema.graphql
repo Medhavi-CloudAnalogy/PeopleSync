@@ -240,6 +240,8 @@ type DesignationPage {
 }
 
 type DirectoryEmployee {
+  businessUnit: String
+  costCentre: String
   department: String!
   designation: String!
   employeeCode: String!
@@ -948,7 +950,7 @@ type Query {
   directReports(employeeId: ID, page: Int, pageSize: Int, search: String): DirectoryPage!
   employee(id: ID!): Employee
   employeeCard(employeeId: ID!): DirectoryEmployee
-  employeeDirectory(departmentId: ID, designationId: ID, employmentType: EmploymentType, locationId: ID, managerId: ID, page: Int, pageSize: Int, search: String, sortBy: DirectorySortField, sortDir: DirectorySortDirection, status: EmploymentStatus, teamId: ID): DirectoryPage!
+  employeeDirectory(businessUnitId: ID, costCentreId: ID, departmentId: ID, designationId: ID, employmentType: EmploymentType, locationId: ID, managerId: ID, page: Int, pageSize: Int, search: String, sortBy: DirectorySortField, sortDir: DirectorySortDirection, status: EmploymentStatus, teamId: ID): DirectoryPage!
   employeeLeaveBalances(employeeId: ID!, year: Int): [LeaveBalance!]!
   employeeOrganizationHistory(employeeId: ID!): [OrganizationHistoryEntry!]!
   employeeTimesheet(employeeId: ID!, weekStart: String!): Timesheet!
