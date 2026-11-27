@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
   directReports: [] as { id: string; fullName: string }[],
   role: "EMPLOYEE",
   create: vi.fn(),
+  addTask: vi.fn(),
   update: vi.fn(),
   updateKeyResult: vi.fn(),
   deleteKeyResult: vi.fn(),
@@ -34,6 +35,7 @@ vi.mock("@/hooks/performance/usePerformance", () => ({
   useGoals: () => ({ data: mocks.goals, isLoading: false, error: null, refetch: vi.fn() }),
   useMyGoals: () => ({ data: mocks.goals, isLoading: false, error: null, refetch: vi.fn() }),
   useCreateGoal: () => ({ mutateAsync: mocks.create, isPending: false }),
+  useAddGoalKeyResult: () => ({ mutateAsync: mocks.addTask, isPending: false }),
   useUpdateGoal: () => ({ mutateAsync: mocks.update, isPending: false }),
   useUpdateGoalKeyResult: () => ({ mutateAsync: mocks.updateKeyResult, isPending: false }),
   useDeleteGoalKeyResult: () => ({ mutateAsync: mocks.deleteKeyResult, isPending: false }),
@@ -111,6 +113,7 @@ beforeEach(() => {
     { ...makeGoal("goal-past", "Historical objective"), startsAt: "2024-07-01", dueAt: "2024-09-30" },
   ];
   mocks.create.mockReset().mockResolvedValue({ createGoal: { id: "goal-new" } });
+  mocks.addTask.mockReset().mockResolvedValue(true);
   mocks.update.mockReset().mockResolvedValue({ updateGoal: { id: "goal-1" } });
   mocks.updateKeyResult.mockReset().mockResolvedValue({ updateGoalKeyResult: { id: "goal-1-kr" } });
   mocks.deleteKeyResult.mockReset().mockResolvedValue({ deleteGoalKeyResult: true });
@@ -215,7 +218,7 @@ describe("ObjectivesPage", () => {
     expect(screen.queryByText("Client Interview Readiness")).not.toBeInTheDocument();
   });
 
-  it("confirms and saves a sub-objective slider value", async () => {
+  it("checks in a sub-objective progress value and optional note", async () => {
     const user = userEvent.setup();
     render(<ObjectivesPage />);
     await user.click(screen.getByRole("button", { name: "Expand Technical Learning & AI Enablement" }));
@@ -226,14 +229,26 @@ describe("ObjectivesPage", () => {
     fireEvent.change(slider, { target: { value: "65" } });
     expect(slider).toHaveValue("65");
     fireEvent.pointerUp(slider);
-    expect(screen.getByRole("dialog", { name: "Update sub-objective progress?" })).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Confirm update" }));
+    expect(screen.getByRole("dialog", { name: "Progress and status" })).toBeInTheDocument();
+    expect(screen.getByText("Current value:")).toBeInTheDocument();
+    expect(screen.getByText("Target:")).toBeInTheDocument();
+    const newValueInput = screen.getByRole("spinbutton", { name: "New value" });
+    fireEvent.change(newValueInput, { target: { value: "101" } });
+    expect(screen.getByRole("alert")).toHaveTextContent("Enter a whole number from 0 to 100.");
+    expect(screen.getByRole("button", { name: "Check-in" })).toBeDisabled();
+    fireEvent.change(newValueInput, { target: { value: "65" } });
+    expect(screen.getByRole("status", { name: "New status: Needs attention" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Add note" }));
+    fireEvent.change(screen.getByRole("textbox", { name: "Update note" }), {
+      target: { value: "Completed the first API milestone." },
+    });
+    await user.click(screen.getByRole("button", { name: "Check-in" }));
 
     await waitFor(() => {
       expect(mocks.updateKeyResult).toHaveBeenCalledWith({
         goalId: "goal-1",
         keyResultId: "goal-1-kr",
-        input: { progress: 65 },
+        input: { progress: 65, comment: "Completed the first API milestone." },
       });
     });
   });
@@ -371,24 +386,36 @@ describe("ObjectivesPage", () => {
     expect(mocks.toastSuccess).toHaveBeenCalledWith("Objective changes sent to your manager for approval.");
   });
 
-  it("adds a sub-objective from the plus button through the existing key result flow", async () => {
+  it("opens the reference-style parent task drawer when adding a sub-objective", async () => {
     const user = userEvent.setup();
     render(<ObjectivesPage />);
 
     await user.click(screen.getByRole("button", { name: "Expand Technical Learning & AI Enablement" }));
     expect(screen.getByText("Complete the first milestone")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Add sub-objective to Technical Learning & AI Enablement" }));
-    fireEvent.change(screen.getByRole("textbox", { name: "Sub-objective" }), {
+    expect(screen.getByRole("heading", { name: "Add Sub-objective" })).toBeInTheDocument();
+    expect(screen.getByText("This will become the parent of the sub-objective you're creating")).toBeInTheDocument();
+    fireEvent.change(screen.getByRole("textbox", { name: "Task name" }), {
       target: { value: "Improve API design skills" },
     });
-    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Save changes" }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
 
-    expect(mocks.update).toHaveBeenCalledWith(expect.objectContaining({
-      id: "goal-1",
+    expect(mocks.addTask).toHaveBeenCalledWith({
+      goalId: "goal-1",
       input: expect.objectContaining({
-        keyResults: ["Complete the first milestone", "Improve API design skills"],
+        name: "Improve API design skills",
+        scope: "INDIVIDUAL",
+        priority: "MEDIUM",
+        startsAt: currentQuarterRange().start,
+        dueAt: currentQuarterRange().end,
+        successMetric: expect.objectContaining({
+          progressType: "PERCENTAGE",
+          startValue: 0,
+          endValue: 100,
+        }),
       }),
-    }));
+    });
+    expect(mocks.update).not.toHaveBeenCalled();
   });
 
   it("aligns sub-objective columns with the parent objective row", async () => {
@@ -424,25 +451,43 @@ describe("ObjectivesPage", () => {
     }));
   });
 
-  it("adds a task from the objective action menu as a key result", async () => {
+  it("opens a parent-aware task drawer and saves independent task details", async () => {
     const user = userEvent.setup();
     render(<ObjectivesPage />);
 
     await user.click(screen.getByRole("button", { name: "Actions for Technical Learning & AI Enablement" }));
     await user.click(screen.getByRole("menuitem", { name: "Add task" }));
-    expect(screen.getByRole("textbox", { name: "Task" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Add Task" })).toBeInTheDocument();
+    expect(screen.getByText("This will become the parent of the task you're creating")).toBeInTheDocument();
+    expect(within(screen.getByRole("dialog")).getByText("Technical Learning & AI Enablement")).toBeInTheDocument();
+    expect(within(screen.getByRole("dialog")).getByText("Alex Lee")).toBeInTheDocument();
 
-    fireEvent.change(screen.getByRole("textbox", { name: "Task" }), {
+    fireEvent.change(screen.getByRole("textbox", { name: "Task name" }), {
       target: { value: "Complete API design course" },
     });
-    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Save changes" }));
+    await user.click(screen.getByRole("button", { name: /Add description/ }));
+    fireEvent.change(screen.getByRole("textbox", { name: "Task description" }), {
+      target: { value: "Finish the API course and document learnings." },
+    });
+    await user.click(screen.getByRole("button", { name: "Save" }));
 
-    expect(mocks.update).toHaveBeenCalledWith(expect.objectContaining({
-      id: "goal-1",
+    expect(mocks.addTask).toHaveBeenCalledWith({
+      goalId: "goal-1",
       input: expect.objectContaining({
-        keyResults: ["Complete the first milestone", "Complete API design course"],
+        name: "Complete API design course",
+        description: "Finish the API course and document learnings.",
+        scope: "INDIVIDUAL",
+        startsAt: currentQuarterRange().start,
+        dueAt: currentQuarterRange().end,
+        successMetric: expect.objectContaining({
+          progressType: "PERCENTAGE",
+          startValue: 0,
+          endValue: 100,
+          direction: "INCREASE_FROM",
+        }),
       }),
-    }));
+    });
+    expect(mocks.update).not.toHaveBeenCalled();
   });
 
   it("opens a focused subtopic panel with parent progress and activity", async () => {
