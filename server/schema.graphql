@@ -441,6 +441,16 @@ type GoalKeyResult {
   position: Int!
 }
 
+input GoalKeyResultCreateInput {
+  description: String
+  dueAt: String!
+  name: String!
+  priority: GoalPriority!
+  scope: GoalScope!
+  startsAt: String!
+  successMetric: SuccessMetricInput!
+}
+
 type GoalKeyResultDetails {
   deletionRequested: Boolean!
   description: String
@@ -454,6 +464,7 @@ type GoalKeyResultDetails {
 }
 
 input GoalKeyResultUpdateInput {
+  comment: String
   completed: Boolean
   description: String
   dueAt: String
@@ -654,6 +665,7 @@ type LogLeave {
 
 type Mutation {
   addEmergencyContact(employeeId: ID!, input: EmergencyContactInput!): EmergencyContact!
+  addGoalKeyResult(goalId: ID!, input: GoalKeyResultCreateInput!): Boolean!
   adjustLeaveBalance(input: AdjustLeaveBalanceInput!): LeaveBalance!
   allocateLeaveBalances(year: Int!): Int!
   applyLeave(input: ApplyLeaveInput!): LeaveRequest!

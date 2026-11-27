@@ -97,12 +97,23 @@ export const performanceTypeDefs = `#graphql
     name: String
     completed: Boolean
     progress: Int
+    comment: String
     description: String
     scope: GoalScope
     priority: GoalPriority
     startsAt: String
     dueAt: String
     successMetric: SuccessMetricInput
+  }
+
+  input GoalKeyResultCreateInput {
+    name: String!
+    description: String
+    scope: GoalScope!
+    priority: GoalPriority!
+    startsAt: String!
+    dueAt: String!
+    successMetric: SuccessMetricInput!
   }
 
   type PerformanceFeedback {
@@ -171,6 +182,7 @@ export const performanceTypeDefs = `#graphql
     updateGoalProgress(id: ID!, progress: Int!, comment: String): PerformanceGoal!
     reviewGoal(id: ID!, decision: GoalApprovalDecision!, note: String): PerformanceGoal!
     reviewGoalChangeRequest(id: ID!, decision: GoalChangeDecision!, note: String): Boolean!
+    addGoalKeyResult(goalId: ID!, input: GoalKeyResultCreateInput!): Boolean!
     updateGoalKeyResult(goalId: ID!, keyResultId: ID!, input: GoalKeyResultUpdateInput!): GoalKeyResult!
     deleteGoalKeyResult(goalId: ID!, keyResultId: ID!): Boolean!
     createFeedback(input: PerformanceFeedbackInput!): PerformanceFeedback!

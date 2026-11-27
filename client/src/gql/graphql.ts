@@ -65,7 +65,18 @@ export type GoalDataSource =
   | 'JIRA'
   | 'SALESFORCE';
 
+export type GoalKeyResultCreateInput = {
+  description?: string | null | undefined;
+  dueAt: string;
+  name: string;
+  priority: GoalPriority;
+  scope: GoalScope;
+  startsAt: string;
+  successMetric: SuccessMetricInput;
+};
+
 export type GoalKeyResultUpdateInput = {
+  comment?: string | null | undefined;
   completed?: boolean | null | undefined;
   description?: string | null | undefined;
   dueAt?: string | null | undefined;
@@ -304,6 +315,14 @@ export type UpdatePerformanceGoalKeyResultMutationVariables = Exact<{
 
 
 export type UpdatePerformanceGoalKeyResultMutation = { updateGoalKeyResult: { id: string, name: string, position: number, completed: boolean, details: { progress: number, deletionRequested: boolean, description: string | null, scope: GoalScope, priority: GoalPriority, startsAt: string, dueAt: string, successMetric: { progressType: GoalProgressType, startValue: number, endValue: number, direction: GoalProgressDirection, metricName: string | null, autoUpdate: boolean, dataSource: GoalDataSource | null } | null, employee: { id: string, employeeCode: string, firstName: string, lastName: string } | null } } };
+
+export type AddPerformanceGoalKeyResultMutationVariables = Exact<{
+  goalId: string | number;
+  input: GoalKeyResultCreateInput;
+}>;
+
+
+export type AddPerformanceGoalKeyResultMutation = { addGoalKeyResult: boolean };
 
 export type DeletePerformanceGoalKeyResultMutationVariables = Exact<{
   goalId: string | number;
@@ -1494,6 +1513,11 @@ export const UpdatePerformanceGoalKeyResultDocument = new TypedDocumentString(`
   }
 }
     `) as unknown as TypedDocumentString<UpdatePerformanceGoalKeyResultMutation, UpdatePerformanceGoalKeyResultMutationVariables>;
+export const AddPerformanceGoalKeyResultDocument = new TypedDocumentString(`
+    mutation AddPerformanceGoalKeyResult($goalId: ID!, $input: GoalKeyResultCreateInput!) {
+  addGoalKeyResult(goalId: $goalId, input: $input)
+}
+    `) as unknown as TypedDocumentString<AddPerformanceGoalKeyResultMutation, AddPerformanceGoalKeyResultMutationVariables>;
 export const DeletePerformanceGoalKeyResultDocument = new TypedDocumentString(`
     mutation DeletePerformanceGoalKeyResult($goalId: ID!, $keyResultId: ID!) {
   deleteGoalKeyResult(goalId: $goalId, keyResultId: $keyResultId)

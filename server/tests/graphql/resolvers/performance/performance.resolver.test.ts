@@ -156,6 +156,41 @@ describe("performance objectives", () => {
     expect(prisma.goalKeyResult.delete).toHaveBeenCalledWith({ where: { id: "key-result" } });
   });
 
+  it("records a check-in note while changing sub-objective progress", async () => {
+    prisma.performanceGoal.findFirst.mockResolvedValue({
+      id: "goal",
+      employeeId: "employee",
+      scope: "INDIVIDUAL",
+    });
+    prisma.goalKeyResult.findFirst.mockResolvedValue({ id: "key-result" });
+    prisma.performanceGoal.findUnique.mockResolvedValue({
+      id: "goal",
+      employeeId: "employee",
+      status: "IN_PROGRESS",
+      progress: 20,
+      history: [{ comment: "Objective submitted for manager approval" }],
+      keyResults: [{ id: "key-result", completed: false }],
+    });
+    prisma.goalKeyResult.update.mockResolvedValue({ id: "key-result", completed: false });
+    prisma.$queryRaw.mockResolvedValue([{ progress: 65 }]);
+
+    await run(performanceGoalResolvers.Mutation.updateGoalKeyResult, {
+      goalId: "goal",
+      keyResultId: "key-result",
+      input: { progress: 65, comment: "Completed the first API milestone." },
+    }, ctxFor(prisma, "EMPLOYEE", { viewerEmployeeId: "employee" }));
+
+    expect(prisma.goalHistory.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        goalId: "goal",
+        progress: 20,
+        status: "IN_PROGRESS",
+        comment: "Completed the first API milestone.",
+      }),
+    });
+    expect(prisma.performanceGoal.update).not.toHaveBeenCalled();
+  });
+
   it("saves independent sub-objective details without changing its parent fields", async () => {
     prisma.performanceGoal.findFirst.mockResolvedValue({ id: "goal", scope: "INDIVIDUAL" });
     prisma.goalKeyResult.findFirst.mockResolvedValue({ id: "key-result" });
@@ -579,6 +614,159 @@ describe("performance objectives", () => {
     expect(prisma.auditLog.create).not.toHaveBeenCalled();
     expect(prisma.$queryRaw).toHaveBeenCalled();
     expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+  });
+
+  it("adds a task with its own metric and timeframe", async () => {
+    prisma.employee.findMany.mockResolvedValue([{ id: "owner", managerId: "manager" }]);
+    prisma.performanceGoal.findFirst.mockResolvedValue({
+      id: "goal",
+      employeeId: "owner",
+      scope: "INDIVIDUAL",
+      status: "IN_PROGRESS",
+      progress: 0,
+      startsAt: new Date("2026-10-01T00:00:00.000Z"),
+      dueAt: new Date("2026-12-31T00:00:00.000Z"),
+      history: [{ comment: "Objective approved" }],
+      keyResults: [],
+    });
+    prisma.goalKeyResult.count.mockResolvedValue(0);
+    prisma.goalKeyResult.create.mockResolvedValue({ id: "task-1", name: "Improve NPS" });
+    prisma.$queryRaw.mockResolvedValueOnce([{ progress: 0 }]);
+
+    await expect(run(performanceGoalResolvers.Mutation.addGoalKeyResult, {
+      goalId: "goal",
+      input: {
+        name: "Improve NPS",
+        description: "Raise customer survey scores",
+        scope: "INDIVIDUAL",
+        priority: "MEDIUM",
+        startsAt: "2026-10-01",
+        dueAt: "2026-12-31",
+        successMetric: {
+          progressType: "PERCENTAGE",
+          startValue: 0,
+          endValue: 100,
+          direction: "INCREASE_FROM",
+          autoUpdate: false,
+        },
+      },
+    }, ctxFor(prisma, "HR", { viewerEmployeeId: "manager" }))).resolves.toBe(true);
+
+    expect(prisma.goalKeyResult.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        goalId: "goal",
+        name: "Improve NPS",
+        description: "Raise customer survey scores",
+        startsAt: new Date("2026-10-01T00:00:00.000Z"),
+        dueAt: new Date("2026-12-31T00:00:00.000Z"),
+        startValue: 0,
+        endValue: 100,
+        progressType: "PERCENTAGE",
+        position: 0,
+      }),
+    });
+  });
+
+  it("queues a new task for manager approval when an employee adds it to an approved objective", async () => {
+    prisma.performanceGoal.findFirst.mockResolvedValue({
+      id: "goal",
+      employeeId: "owner",
+      scope: "INDIVIDUAL",
+      status: "IN_PROGRESS",
+      progress: 0,
+      history: [
+        { comment: "Objective submitted for manager approval" },
+        { comment: "Objective approved" },
+      ],
+      keyResults: [],
+    });
+    prisma.$queryRaw
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([{ id: "request-1" }])
+      .mockResolvedValueOnce([]);
+    prisma.employee.findUnique.mockResolvedValue({
+      manager: { id: "manager", status: "ACTIVE", user: { isActive: true } },
+    });
+
+    await expect(run(performanceGoalResolvers.Mutation.addGoalKeyResult, {
+      goalId: "goal",
+      input: {
+        name: "Improve NPS",
+        description: null,
+        scope: "INDIVIDUAL",
+        priority: "MEDIUM",
+        startsAt: "2026-10-01",
+        dueAt: "2026-12-31",
+        successMetric: {
+          progressType: "PERCENTAGE",
+          startValue: 0,
+          endValue: 100,
+          direction: "INCREASE_FROM",
+          autoUpdate: false,
+        },
+      },
+    }, ctxFor(prisma, "EMPLOYEE", { viewerEmployeeId: "owner" }))).resolves.toBe(true);
+
+    expect(prisma.goalKeyResult.create).not.toHaveBeenCalled();
+    expect(prisma.$queryRaw).toHaveBeenCalledTimes(3);
+  });
+
+  it("creates a queued task when its manager approves the task request", async () => {
+    prisma.$queryRaw
+      .mockResolvedValueOnce([{
+        id: "request-1",
+        goalId: "goal",
+        keyResultId: null,
+        type: "EDIT_KEY_RESULT",
+        payload: {
+          name: "Improve NPS",
+          description: "Raise customer survey scores",
+          scope: "INDIVIDUAL",
+          priority: "MEDIUM",
+          startsAt: "2026-10-01",
+          dueAt: "2026-12-31",
+          successMetric: {
+            progressType: "PERCENTAGE",
+            startValue: 0,
+            endValue: 100,
+            direction: "INCREASE_FROM",
+            autoUpdate: false,
+          },
+        },
+        requestedById: "owner",
+      }])
+      .mockResolvedValueOnce([{ progress: 0 }])
+      .mockResolvedValueOnce([]);
+    prisma.performanceGoal.findUnique.mockResolvedValue({
+      id: "goal",
+      title: "Increase customer satisfaction",
+      employeeId: "owner",
+      scope: "INDIVIDUAL",
+      status: "IN_PROGRESS",
+      progress: 0,
+      employee: { id: "owner", managerId: "manager" },
+      history: [
+        { comment: "Objective submitted for manager approval" },
+        { comment: "Objective approved" },
+      ],
+      keyResults: [],
+    });
+    prisma.goalKeyResult.count.mockResolvedValue(0);
+    prisma.goalKeyResult.create.mockResolvedValue({ id: "task-1" });
+
+    await expect(run(performanceGoalResolvers.Mutation.reviewGoalChangeRequest, {
+      id: "request-1",
+      decision: "APPROVE",
+    }, ctxFor(prisma, "MANAGER", { viewerEmployeeId: "manager" }))).resolves.toBe(true);
+
+    expect(prisma.goalKeyResult.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        goalId: "goal",
+        name: "Improve NPS",
+        description: "Raise customer survey scores",
+        position: 0,
+      }),
+    });
   });
 
   it("does not allow an employee to request deletion before the objective is approved", async () => {

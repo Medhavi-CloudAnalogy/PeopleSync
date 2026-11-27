@@ -230,6 +230,12 @@ const UPDATE_GOAL_KEY_RESULT = graphql(`
   }
 `);
 
+const ADD_GOAL_KEY_RESULT = graphql(`
+  mutation AddPerformanceGoalKeyResult($goalId: ID!, $input: GoalKeyResultCreateInput!) {
+    addGoalKeyResult(goalId: $goalId, input: $input)
+  }
+`);
+
 const DELETE_GOAL_KEY_RESULT = graphql(`
   mutation DeletePerformanceGoalKeyResult($goalId: ID!, $keyResultId: ID!) {
     deleteGoalKeyResult(goalId: $goalId, keyResultId: $keyResultId)
@@ -360,6 +366,7 @@ export const useCreateGoal = () => {
   });
 };
 export const useUpdateGoal = () => usePerformanceMutation(UPDATE_GOAL);
+export const useAddGoalKeyResult = () => usePerformanceMutation(ADD_GOAL_KEY_RESULT);
 export const useUpdateGoalKeyResult = () => usePerformanceMutation(UPDATE_GOAL_KEY_RESULT);
 export const useDeleteGoalKeyResult = () => usePerformanceMutation(DELETE_GOAL_KEY_RESULT);
 export const useDeleteGoal = () => usePerformanceMutation(DELETE_GOAL);

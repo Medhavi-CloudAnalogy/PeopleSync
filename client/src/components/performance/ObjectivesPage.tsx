@@ -45,6 +45,7 @@ import type {
 } from "@/gql/graphql";
 import {
   useCreateGoal,
+  useAddGoalKeyResult,
   useDeleteGoalKeyResult,
   useDeleteGoal,
   useMyGoals,
@@ -55,6 +56,7 @@ import {
 } from "@/hooks/performance/usePerformance";
 import { PerformanceEmpty, PerformanceError, PerformanceLoading } from "./PerformancePageStates";
 import SubObjectiveProgressSlider from "./SubObjectiveProgressSlider";
+import AddTaskDrawer from "./AddTaskDrawer";
 import { useMe } from "@/hooks/auth/useMe";
 import { useDirectReports } from "@/hooks/directory/useDirectory";
 
@@ -197,12 +199,15 @@ export default function ObjectivesPage({ assignmentMode = false }: { assignmentM
   const [addOpen, setAddOpen] = useState(false);
   const [addStep, setAddStep] = useState(1);
   const [addError, setAddError] = useState<string | null>(null);
-  const [addedKeyResultLabel, setAddedKeyResultLabel] = useState<"Sub-objective" | "Key result" | "Task" | null>(null);
+  const [addedKeyResultLabel, setAddedKeyResultLabel] = useState<"Sub-objective" | "Key result" | null>(null);
   const [progressGoal, setProgressGoal] = useState<Goal | null>(null);
   const [progressValue, setProgressValue] = useState(0);
   const [progressComment, setProgressComment] = useState("");
   const [deleteTarget, setDeleteTarget] = useState<Goal | null>(null);
   const [editingGoal, setEditingGoal] = useState<Goal | null>(null);
+  const [taskParent, setTaskParent] = useState<Goal | null>(null);
+  const [taskItemLabel, setTaskItemLabel] = useState<"Task" | "Sub-objective">("Task");
+  const addGoalKeyResult = useAddGoalKeyResult();
 
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -343,7 +348,7 @@ export default function ObjectivesPage({ assignmentMode = false }: { assignmentM
     setProgressComment("");
   };
 
-  const openEditDrawer = (goal: Goal, addItemLabel?: "Sub-objective" | "Key result" | "Task") => {
+  const openEditDrawer = (goal: Goal, addItemLabel?: "Sub-objective" | "Key result") => {
     setEditingGoal(goal);
     setTitle(goal.title);
     setDescription(goal.description ?? "");
@@ -372,9 +377,39 @@ export default function ObjectivesPage({ assignmentMode = false }: { assignmentM
     setAddOpen(true);
   };
 
-  const addChildItem = (goal: Goal, label: "Sub-objective" | "Key result" | "Task") => {
+  const addChildItem = (goal: Goal, label: "Sub-objective" | "Key result") => {
     setOpenGoalMenuId(null);
     openEditDrawer(goal, label);
+  };
+
+  const openAddTask = (goal: Goal, itemLabel: "Task" | "Sub-objective" = "Task") => {
+    setOpenGoalMenuId(null);
+    setTaskItemLabel(itemLabel);
+    setTaskParent(goal);
+  };
+
+  const saveTask = async (
+    goalId: string,
+    input: Parameters<typeof addGoalKeyResult.mutateAsync>[0]["input"],
+  ) => {
+    const parent = taskParent;
+    try {
+      await addGoalKeyResult.mutateAsync({ goalId, input });
+      const needsManagerApproval = meQuery.data?.role === "EMPLOYEE" &&
+        parent &&
+        parent.approvalStatus !== "PENDING" &&
+        parent.approvalStatus !== "REJECTED";
+      toast.success(
+        needsManagerApproval
+          ? `${taskItemLabel} sent to your manager for approval.`
+          : parent?.approvalStatus === "PENDING"
+            ? `${taskItemLabel} added. It will be included when your objective is approved.`
+            : `${taskItemLabel} added.`,
+      );
+      setTaskParent(null);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Unable to add task.");
+    }
   };
 
   const goToMeasurement = () => {
@@ -580,12 +615,13 @@ export default function ObjectivesPage({ assignmentMode = false }: { assignmentM
     goal: Goal,
     result: Goal["keyResults"][number],
     progress: number,
+    comment?: string,
   ) => {
     try {
       await updateGoalKeyResult.mutateAsync({
         goalId: goal.id,
         keyResultId: result.id,
-        input: { progress },
+        input: { progress, ...(comment ? { comment } : {}) },
       });
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Unable to update sub-objective progress.");
@@ -926,7 +962,7 @@ export default function ObjectivesPage({ assignmentMode = false }: { assignmentM
                                 {goal.approvalStatus === "REJECTED" && <span className="shrink-0 rounded-full bg-destructive/10 px-2 py-0.5 text-[10px] text-destructive">Rejected</span>}
                                 {goal.changeRequestPending && <span className="shrink-0 rounded-full bg-warning/15 px-2 py-0.5 text-[10px] text-warning">Change pending RM approval</span>}
                                 {goal.deletionRequested && <span className="shrink-0 rounded-full bg-warning/15 px-2 py-0.5 text-[10px] text-warning">Removal pending RM approval</span>}
-                                <Button type="button" variant="ghost" size="icon-xs" aria-label={`Add sub-objective to ${goal.title}`} title="Add sub-objective" disabled={goal.changeRequestPending || goal.deletionRequested} onClick={() => addChildItem(goal, "Sub-objective")}>
+                                <Button type="button" variant="ghost" size="icon-xs" aria-label={`Add sub-objective to ${goal.title}`} title="Add sub-objective" disabled={goal.changeRequestPending || goal.deletionRequested} onClick={() => openAddTask(goal, "Sub-objective")}>
                                   <Plus aria-hidden="true" />
                                 </Button>
                               </div>
@@ -955,7 +991,7 @@ export default function ObjectivesPage({ assignmentMode = false }: { assignmentM
                                 {openGoalMenuId === goal.id && (
                                   <div role="menu" aria-label={`${goal.title} actions`} className="absolute right-0 top-full z-30 mt-1 w-44 rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-lg">
                                     <button type="button" role="menuitem" disabled={goal.changeRequestPending || goal.deletionRequested} onClick={() => addChildItem(goal, "Key result")} className="flex w-full items-center gap-2 rounded-sm px-3 py-2 text-left text-sm hover:bg-accent disabled:opacity-50"><ListChecks aria-hidden="true" className="size-4" />Add key result</button>
-                                    <button type="button" role="menuitem" disabled={goal.changeRequestPending || goal.deletionRequested} onClick={() => addChildItem(goal, "Task")} className="flex w-full items-center gap-2 rounded-sm px-3 py-2 text-left text-sm hover:bg-accent disabled:opacity-50"><ClipboardList aria-hidden="true" className="size-4" />Add task</button>
+                                    <button type="button" role="menuitem" disabled={goal.changeRequestPending || goal.deletionRequested} onClick={() => openAddTask(goal)} className="flex w-full items-center gap-2 rounded-sm px-3 py-2 text-left text-sm hover:bg-accent disabled:opacity-50"><ClipboardList aria-hidden="true" className="size-4" />Add task</button>
                                     <button type="button" role="menuitem" disabled={goal.status === "COMPLETED" || goal.status === "CANCELLED"} onClick={() => void closeObjective(goal)} className="flex w-full items-center gap-2 rounded-sm px-3 py-2 text-left text-sm hover:bg-accent disabled:opacity-50"><CheckCircle2 aria-hidden="true" className="size-4" />Close</button>
                                     <button type="button" role="menuitem" onClick={() => void cloneObjective(goal)} className="flex w-full items-center gap-2 rounded-sm px-3 py-2 text-left text-sm hover:bg-accent"><Copy aria-hidden="true" className="size-4" />Clone</button>
                                     <button type="button" role="menuitem" disabled={goal.changeRequestPending || goal.deletionRequested} onClick={() => { setOpenGoalMenuId(null); openEditDrawer(goal); }} className="flex w-full items-center gap-2 rounded-sm px-3 py-2 text-left text-sm hover:bg-accent disabled:opacity-50"><Pencil aria-hidden="true" className="size-4" />Edit</button>
@@ -998,8 +1034,9 @@ export default function ObjectivesPage({ assignmentMode = false }: { assignmentM
                                       <SubObjectiveProgressSlider
                                         name={result.name}
                                         progress={result.details.progress}
+                                        target={result.details.successMetric?.endValue ?? 100}
                                         disabled={result.details.deletionRequested || goal.status === "CANCELLED"}
-                                        onSave={(progress) => saveSubTopicProgress(goal, result, progress)}
+                                        onSave={(progress, comment) => saveSubTopicProgress(goal, result, progress, comment)}
                                       />
                                     </div>
                                     <div className="relative flex justify-end">
@@ -1044,6 +1081,20 @@ export default function ObjectivesPage({ assignmentMode = false }: { assignmentM
           );
         })}
       </section>
+
+      {taskParent && (
+        <AddTaskDrawer
+          parent={taskParent}
+          itemLabel={taskItemLabel}
+          ownerName={taskParent.employee
+            ? `${taskParent.employee.firstName} ${taskParent.employee.lastName}`.trim()
+            : "Organization"}
+          open
+          isSaving={addGoalKeyResult.isPending}
+          onClose={() => setTaskParent(null)}
+          onSave={saveTask}
+        />
+      )}
 
       <SideDrawer
         open={addOpen}

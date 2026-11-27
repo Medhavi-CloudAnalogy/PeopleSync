@@ -75,6 +75,7 @@ const goalKeyResultUpdateInput = z.object({
   name: z.string().trim().min(1).max(200).optional(),
   completed: z.boolean().optional(),
   progress: z.number().int().min(0).max(100).optional(),
+  comment: z.string().trim().max(1000).nullish(),
   description: z.string().trim().max(2000).nullish(),
   scope: z.enum(["INDIVIDUAL", "ORGANIZATION"]).nullish(),
   priority: z.enum(["LOW", "MEDIUM", "HIGH", "CRITICAL"]).nullish(),
@@ -82,6 +83,15 @@ const goalKeyResultUpdateInput = z.object({
   dueAt: date.nullish(),
   successMetric: successMetricInput.nullish(),
 }).refine((value) => Object.keys(value).length > 0);
+const goalKeyResultCreateInput = z.object({
+  name: z.string().trim().min(1).max(200),
+  description: z.string().trim().max(2000).nullish(),
+  scope: z.enum(["INDIVIDUAL", "ORGANIZATION"]),
+  priority: z.enum(["LOW", "MEDIUM", "HIGH", "CRITICAL"]),
+  startsAt: date,
+  dueAt: date,
+  successMetric: successMetricInput,
+});
 
 const goalInclude = {
   employee: { select: employeeSelect },
@@ -289,6 +299,30 @@ async function applyGoalKeyResultEdit(
     WHERE "id" = ${keyResultId}
   `;
   return updated;
+}
+
+async function createGoalKeyResult(
+  tx: Prisma.TransactionClient,
+  goalId: string,
+  input: z.infer<typeof goalKeyResultCreateInput>,
+) {
+  const startsAt = parseDate(input.startsAt);
+  const dueAt = parseDate(input.dueAt);
+  if (dueAt < startsAt) throw fail("Sub-objective due date must be on or after its start date");
+  const position = await tx.goalKeyResult.count({ where: { goalId } });
+  return tx.goalKeyResult.create({
+    data: {
+      goalId,
+      name: input.name,
+      description: input.description ?? null,
+      scope: input.scope,
+      priority: input.priority,
+      startsAt,
+      dueAt,
+      ...metricData(input.successMetric),
+      position,
+    },
+  });
 }
 
 async function applyGoalEdit(
@@ -837,6 +871,90 @@ export const performanceGoalResolvers = {
         return true;
       });
     },
+    addGoalKeyResult: async (
+      _: unknown,
+      args: { goalId: string; input: z.infer<typeof goalKeyResultCreateInput> },
+      ctx: GraphQLContext,
+    ) => {
+      const actor = requireAuth(ctx);
+      const input = parseInput(goalKeyResultCreateInput, args.input);
+      const allowed = await allowedEmployeeIds(ctx);
+      return ctx.prisma.$transaction(async (tx) => {
+        const goal = await tx.performanceGoal.findFirst({
+          where: { id: args.goalId, OR: [{ employeeId: { in: allowed } }, { scope: "ORGANIZATION" }] },
+          include: { history: true, keyResults: true },
+        });
+        if (!goal) throw fail("Objective not found", "NOT_FOUND");
+        if (goal.scope === "ORGANIZATION" && !isHr(actor.role)) {
+          throw fail("Only HR can manage organization-wide objectives", "FORBIDDEN");
+        }
+        if (goal.status === "COMPLETED" || goal.status === "CANCELLED") {
+          throw fail("A completed or cancelled objective cannot be changed", "CONFLICT");
+        }
+        const currentApprovalStatus = approvalStatus(goal.history);
+        const viewerEmployeeId = await ctx.getViewerEmployeeId();
+        const isEmployeeOwner = actor.role === "EMPLOYEE" &&
+          goal.employeeId !== null &&
+          goal.employeeId === viewerEmployeeId;
+        const needsReview = isEmployeeOwner &&
+          currentApprovalStatus !== "PENDING" &&
+          currentApprovalStatus !== "REJECTED";
+
+        if (needsReview) {
+          const requestId = await createGoalChangeRequest(tx, {
+            goalId: goal.id,
+            type: "EDIT_KEY_RESULT",
+            payload: input,
+            requestedById: viewerEmployeeId,
+          });
+          await notifyObjective(tx, await submissionRecipients(tx, viewerEmployeeId), viewerEmployeeId, {
+            type: "OBJECTIVE_CHANGE_REQUESTED",
+            title: "New sub-objective awaiting your review",
+            body: input.name,
+            entity: "GoalChangeRequest",
+            entityId: requestId,
+            link: "/inbox?tab=action",
+          });
+          return true;
+        }
+
+        await createGoalKeyResult(tx, goal.id, input);
+        if (currentApprovalStatus === "NOT_REQUIRED" || currentApprovalStatus === "APPROVED") {
+          const progress = progressFromKeyResults(await loadGoalKeyResultProgress(tx, goal.id));
+          await tx.performanceGoal.update({
+            where: { id: goal.id },
+            data: { progress, status: progressStatus(progress) },
+          });
+        }
+        if (currentApprovalStatus === "REJECTED" && isEmployeeOwner && viewerEmployeeId) {
+          await tx.goalHistory.create({
+            data: {
+              goalId: goal.id,
+              actorId: viewerEmployeeId,
+              progress: goal.progress,
+              status: goal.status,
+              comment: RESUBMITTED_FOR_APPROVAL,
+              createdAt: nextHistoryTime(goal.history),
+            },
+          });
+          await notifyObjective(tx, await submissionRecipients(tx, viewerEmployeeId), viewerEmployeeId, {
+            type: "OBJECTIVE_APPROVAL_REQUESTED",
+            title: "Objective resubmitted for your review",
+            body: goal.title,
+            entity: "PerformanceGoal",
+            entityId: goal.id,
+            link: "/inbox?tab=action",
+          });
+        }
+        await writeAudit(tx, actor.id, {
+          action: "performance.goal.key-result.create",
+          entity: "PerformanceGoal",
+          entityId: goal.id,
+          changes: input as Prisma.InputJsonValue,
+        });
+        return true;
+      });
+    },
     updateGoalKeyResult: async (
       _: unknown,
       args: { goalId: string; keyResultId: string; input: z.infer<typeof goalKeyResultUpdateInput> },
@@ -851,7 +969,7 @@ export const performanceGoalResolvers = {
         });
         if (!goal) throw fail("Goal not found", "NOT_FOUND");
         const currentApprovalStatus = approvalStatus(goal.history);
-        const progressOnly = Object.keys(input).every((key) => key === "progress" || key === "completed");
+        const progressOnly = Object.keys(input).every((key) => key === "progress" || key === "completed" || key === "comment");
         if (goal.status === "CANCELLED" || (goal.status === "COMPLETED" && !progressOnly)) {
           throw fail("A completed or cancelled goal cannot be changed", "CONFLICT");
         }
@@ -886,24 +1004,29 @@ export const performanceGoalResolvers = {
         }
         const keyResult = await applyGoalKeyResultEdit(tx, args.keyResultId, directInput);
         const keyResults = await loadGoalKeyResultProgress(tx, goal.id);
-        if (currentApprovalStatus === "NOT_REQUIRED" || currentApprovalStatus === "APPROVED") {
+        const canRecalculateParent = currentApprovalStatus === "NOT_REQUIRED" || currentApprovalStatus === "APPROVED";
+        let parentProgress = goal.progress;
+        let parentStatus = goal.status;
+        if (canRecalculateParent) {
           const progress = progressFromKeyResults(keyResults);
           const status = progressStatus(progress);
+          parentProgress = progress;
+          parentStatus = status;
           await tx.performanceGoal.update({
             where: { id: goal.id },
             data: { progress, status },
           });
-          if (progress !== goal.progress) {
-            await tx.goalHistory.create({
-              data: {
-                goalId: goal.id,
-                actorId: await ctx.getViewerEmployeeId(),
-                progress,
-                status,
-                comment: "Progress recalculated from sub-objectives",
-              },
-            });
-          }
+        }
+        if (input.comment?.trim() || (canRecalculateParent && parentProgress !== goal.progress)) {
+          await tx.goalHistory.create({
+            data: {
+              goalId: goal.id,
+              actorId: await ctx.getViewerEmployeeId(),
+              progress: parentProgress,
+              status: parentStatus,
+              comment: input.comment?.trim() || "Progress recalculated from sub-objectives",
+            },
+          });
         }
         if (currentApprovalStatus === "REJECTED" && isEmployeeOwner && !progressOnly) {
           await tx.goalHistory.create({
@@ -1165,9 +1288,13 @@ export const performanceGoalResolvers = {
             const changes = parseInput(goalUpdateInput, request.payload);
             await applyGoalEdit(tx, goal, changes);
           } else if (request.type === "EDIT_KEY_RESULT") {
-            if (!request.keyResultId) throw fail("Sub-objective edit request is invalid", "BAD_USER_INPUT");
-            const changes = parseInput(goalKeyResultUpdateInput, request.payload);
-            await applyGoalKeyResultEdit(tx, request.keyResultId, changes);
+            if (request.keyResultId) {
+              const changes = parseInput(goalKeyResultUpdateInput, request.payload);
+              await applyGoalKeyResultEdit(tx, request.keyResultId, changes);
+            } else {
+              const changes = parseInput(goalKeyResultCreateInput, request.payload);
+              await createGoalKeyResult(tx, goal.id, changes);
+            }
             const currentApprovalStatus = approvalStatus(goal.history);
             if (currentApprovalStatus === "NOT_REQUIRED" || currentApprovalStatus === "APPROVED") {
               const progress = progressFromKeyResults(await loadGoalKeyResultProgress(tx, goal.id));

@@ -474,6 +474,16 @@ export type GoalKeyResult = {
   position: Scalars['Int']['output'];
 };
 
+export type GoalKeyResultCreateInput = {
+  description?: InputMaybe<Scalars['String']['input']>;
+  dueAt: Scalars['String']['input'];
+  name: Scalars['String']['input'];
+  priority: GoalPriority;
+  scope: GoalScope;
+  startsAt: Scalars['String']['input'];
+  successMetric: SuccessMetricInput;
+};
+
 export type GoalKeyResultDetails = {
   __typename?: 'GoalKeyResultDetails';
   deletionRequested: Scalars['Boolean']['output'];
@@ -488,6 +498,7 @@ export type GoalKeyResultDetails = {
 };
 
 export type GoalKeyResultUpdateInput = {
+  comment?: InputMaybe<Scalars['String']['input']>;
   completed?: InputMaybe<Scalars['Boolean']['input']>;
   description?: InputMaybe<Scalars['String']['input']>;
   dueAt?: InputMaybe<Scalars['String']['input']>;
@@ -688,6 +699,7 @@ export type LogLeave = {
 export type Mutation = {
   __typename?: 'Mutation';
   addEmergencyContact: EmergencyContact;
+  addGoalKeyResult: Scalars['Boolean']['output'];
   adjustLeaveBalance: LeaveBalance;
   allocateLeaveBalances: Scalars['Int']['output'];
   applyLeave: LeaveRequest;
@@ -757,6 +769,12 @@ export type Mutation = {
 export type MutationAddEmergencyContactArgs = {
   employeeId: Scalars['ID']['input'];
   input: EmergencyContactInput;
+};
+
+
+export type MutationAddGoalKeyResultArgs = {
+  goalId: Scalars['ID']['input'];
+  input: GoalKeyResultCreateInput;
 };
 
 
@@ -2278,6 +2296,7 @@ export type ResolversTypes = {
   GoalDataSource: GoalDataSource;
   GoalHistory: ResolverTypeWrapper<GoalHistory>;
   GoalKeyResult: ResolverTypeWrapper<GoalKeyResult>;
+  GoalKeyResultCreateInput: GoalKeyResultCreateInput;
   GoalKeyResultDetails: ResolverTypeWrapper<GoalKeyResultDetails>;
   GoalKeyResultUpdateInput: GoalKeyResultUpdateInput;
   GoalPriority: GoalPriority;
@@ -2419,6 +2438,7 @@ export type ResolversParentTypes = {
   GoalChangeRequest: GoalChangeRequest;
   GoalHistory: GoalHistory;
   GoalKeyResult: GoalKeyResult;
+  GoalKeyResultCreateInput: GoalKeyResultCreateInput;
   GoalKeyResultDetails: GoalKeyResultDetails;
   GoalKeyResultUpdateInput: GoalKeyResultUpdateInput;
   ID: Scalars['ID']['output'];
@@ -2907,6 +2927,7 @@ export type LogLeaveResolvers<ContextType = GraphQLContext, ParentType extends R
 
 export type MutationResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['Mutation'] = ResolversParentTypes['Mutation']> = {
   addEmergencyContact?: Resolver<ResolversTypes['EmergencyContact'], ParentType, ContextType, RequireFields<MutationAddEmergencyContactArgs, 'employeeId' | 'input'>>;
+  addGoalKeyResult?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationAddGoalKeyResultArgs, 'goalId' | 'input'>>;
   adjustLeaveBalance?: Resolver<ResolversTypes['LeaveBalance'], ParentType, ContextType, RequireFields<MutationAdjustLeaveBalanceArgs, 'input'>>;
   allocateLeaveBalances?: Resolver<ResolversTypes['Int'], ParentType, ContextType, RequireFields<MutationAllocateLeaveBalancesArgs, 'year'>>;
   applyLeave?: Resolver<ResolversTypes['LeaveRequest'], ParentType, ContextType, RequireFields<MutationApplyLeaveArgs, 'input'>>;
