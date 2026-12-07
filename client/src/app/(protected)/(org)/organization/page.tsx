@@ -23,7 +23,7 @@ export default function OrganizationOverviewPage() {
       <PageHeader
         title="Organization"
         description="Understand your people structure, reporting relationships and organization distribution."
-        actions={<Button asChild className="gap-2"><Link href="/organization/chart"><Network className="size-4" />Organization chart</Link></Button>}
+        actions={<Button asChild className="gap-2"><Link href="/org/employees/tree"><Network className="size-4" />Organization chart</Link></Button>}
       />
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -37,7 +37,7 @@ export default function OrganizationOverviewPage() {
           <p className="mt-4 text-2xl font-semibold">{stats.data?.byDepartment.length ?? "—"}</p>
           <p className="text-sm text-muted-foreground">Departments represented</p>
         </Link>
-        <Link href="/organization/chart" className="rounded-lg border bg-card p-5 hover:border-primary/50">
+        <Link href="/org/employees/tree" className="rounded-lg border bg-card p-5 hover:border-primary/50">
           <GitFork className="size-5 text-primary" />
           <p className="mt-4 text-2xl font-semibold">{reports.data?.total ?? "—"}</p>
           <p className="text-sm text-muted-foreground">Your direct reports</p>
@@ -62,7 +62,7 @@ export default function OrganizationOverviewPage() {
           )}
         </section>
         <section className="rounded-lg border bg-card p-5">
-          <div className="flex items-center justify-between"><h2 className="font-semibold">My direct reports</h2><Link className="text-sm text-primary" href="/organization/chart">View chart</Link></div>
+          <div className="flex items-center justify-between"><h2 className="font-semibold">My direct reports</h2><Link className="text-sm text-primary" href="/org/employees/tree">View chart</Link></div>
           <div className="mt-4 space-y-2">
             {reports.data?.items.map((employee) => (
               <Link key={employee.id} href={`/employees/${employee.id}`} className="block rounded-md bg-muted/40 px-3 py-2 text-sm">

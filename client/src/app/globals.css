@@ -295,6 +295,7 @@
   --shell-card-text: #253746;
   --shell-muted: #6c7f90;
   --shell-border: #dce5ed;
+  --org-tree-line: color-mix(in srgb, var(--theme-header) 35%, #64748b);
   background-color: var(--shell-bg);
   color: var(--shell-text);
   --theme-header: #0968bd;
@@ -324,6 +325,7 @@
   --shell-card-text: #dce7ee;
   --shell-muted: #91a9bb;
   --shell-border: #16364c;
+  --org-tree-line: color-mix(in srgb, var(--theme-accent) 42%, #c4d2dc);
   background-color: var(--shell-bg);
   color: var(--shell-text);
 }
@@ -697,4 +699,125 @@
   .login-social button {
     height: 2rem;
   }
+}
+
+.org-tree-canvas {
+  position: relative;
+  min-height: 480px;
+  height: min(72vh, 760px);
+  overflow: hidden;
+  touch-action: none;
+  cursor: grab;
+  background-color: var(--shell-bg, var(--background));
+  background-image: radial-gradient(color-mix(in srgb, var(--shell-muted, #91a9bb) 25%, transparent) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+
+.org-tree-canvas.is-dragging {
+  cursor: grabbing;
+}
+
+.org-tree-content {
+  position: absolute;
+  top: 2rem;
+  left: 50%;
+  width: max-content;
+  transform-origin: top center;
+  will-change: transform;
+}
+
+.org-tree-forest,
+.org-tree-children {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  width: max-content;
+}
+
+.org-tree-forest {
+  gap: 1.5rem;
+}
+
+.org-tree-node {
+  position: relative;
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: center;
+}
+
+.org-tree-child-node {
+  padding: 1.5rem 0.75rem 0;
+}
+
+.org-tree-child-node::before {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  height: 1.5rem;
+  border-left: 2px solid var(--org-tree-line, var(--shell-border, var(--border)));
+  content: "";
+}
+
+.org-tree-child-node::after {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  border-top: 2px solid var(--org-tree-line, var(--shell-border, var(--border)));
+  content: "";
+}
+
+.org-tree-child-node:first-child::after {
+  left: 50%;
+}
+
+.org-tree-child-node:last-child::after {
+  right: 50%;
+}
+
+.org-tree-child-node:only-child::after {
+  display: none;
+}
+
+.org-tree-connector-down {
+  height: 1.5rem;
+  border-left: 2px solid var(--org-tree-line, var(--shell-border, var(--border)));
+}
+
+.org-tree-card {
+  z-index: 1;
+  width: 11.5rem;
+  padding: 0.65rem;
+  border: 1px solid var(--shell-border, var(--border));
+  border-radius: 0.5rem;
+  background-color: var(--shell-card, var(--card));
+  color: var(--shell-card-text, var(--card-foreground));
+  box-shadow: 0 4px 12px rgb(0 0 0 / 8%);
+}
+
+.org-tree-card:hover {
+  border-color: var(--theme-accent, var(--primary));
+}
+
+.org-tree-toggle {
+  z-index: 2;
+  margin-top: -1px;
+  border-radius: 9999px;
+  background-color: var(--shell-card, var(--card));
+}
+
+.org-tree-zoom-controls {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.35rem;
+  border: 1px solid var(--shell-border, var(--border));
+  border-radius: 0.5rem;
+  background-color: var(--shell-card, var(--card));
+  box-shadow: 0 4px 12px rgb(0 0 0 / 10%);
 }

@@ -61,7 +61,7 @@ export type TimesheetStatus =
 
 export type DirectoryPersonFieldsFragment = { id: string, employeeCode: string, firstName: string, lastName: string, fullName: string, designation: string };
 
-export type DirectoryEmployeeFieldsFragment = { id: string, employeeCode: string, firstName: string, lastName: string, fullName: string, workEmail: string, phone: string | null, designation: string, department: string, team: string | null, location: string, employmentType: EmploymentType, status: EmploymentStatus, joinedAt: string, reportsCount: number, secondaryManager: { id: string, employeeCode: string, firstName: string, lastName: string, fullName: string, designation: string } | null, manager: { id: string, employeeCode: string, firstName: string, lastName: string, fullName: string, designation: string } | null };
+export type DirectoryEmployeeFieldsFragment = { id: string, employeeCode: string, firstName: string, lastName: string, fullName: string, workEmail: string, phone: string | null, designation: string, department: string, team: string | null, businessUnit: string | null, costCentre: string | null, location: string, employmentType: EmploymentType, status: EmploymentStatus, joinedAt: string, reportsCount: number, secondaryManager: { id: string, employeeCode: string, firstName: string, lastName: string, fullName: string, designation: string } | null, manager: { id: string, employeeCode: string, firstName: string, lastName: string, fullName: string, designation: string } | null };
 
 export type DirectoryListQueryVariables = Exact<{
   page?: number | null | undefined;
@@ -72,6 +72,8 @@ export type DirectoryListQueryVariables = Exact<{
   locationId?: string | number | null | undefined;
   teamId?: string | number | null | undefined;
   managerId?: string | number | null | undefined;
+  businessUnitId?: string | number | null | undefined;
+  costCentreId?: string | number | null | undefined;
   status?: EmploymentStatus | null | undefined;
   employmentType?: EmploymentType | null | undefined;
   sortBy?: DirectorySortField | null | undefined;
@@ -79,26 +81,26 @@ export type DirectoryListQueryVariables = Exact<{
 }>;
 
 
-export type DirectoryListQuery = { employeeDirectory: { total: number, page: number, pageSize: number, items: Array<{ id: string, employeeCode: string, firstName: string, lastName: string, fullName: string, workEmail: string, phone: string | null, designation: string, department: string, team: string | null, location: string, employmentType: EmploymentType, status: EmploymentStatus, joinedAt: string, reportsCount: number, secondaryManager: { id: string, employeeCode: string, firstName: string, lastName: string, fullName: string, designation: string } | null, manager: { id: string, employeeCode: string, firstName: string, lastName: string, fullName: string, designation: string } | null }> } };
+export type DirectoryListQuery = { employeeDirectory: { total: number, page: number, pageSize: number, items: Array<{ id: string, employeeCode: string, firstName: string, lastName: string, fullName: string, workEmail: string, phone: string | null, designation: string, department: string, team: string | null, businessUnit: string | null, costCentre: string | null, location: string, employmentType: EmploymentType, status: EmploymentStatus, joinedAt: string, reportsCount: number, secondaryManager: { id: string, employeeCode: string, firstName: string, lastName: string, fullName: string, designation: string } | null, manager: { id: string, employeeCode: string, firstName: string, lastName: string, fullName: string, designation: string } | null }> } };
 
 export type DirectoryCardQueryVariables = Exact<{
   employeeId: string | number;
 }>;
 
 
-export type DirectoryCardQuery = { employeeCard: { id: string, employeeCode: string, firstName: string, lastName: string, fullName: string, workEmail: string, phone: string | null, designation: string, department: string, team: string | null, location: string, employmentType: EmploymentType, status: EmploymentStatus, joinedAt: string, reportsCount: number, secondaryManager: { id: string, employeeCode: string, firstName: string, lastName: string, fullName: string, designation: string } | null, manager: { id: string, employeeCode: string, firstName: string, lastName: string, fullName: string, designation: string } | null } | null };
+export type DirectoryCardQuery = { employeeCard: { id: string, employeeCode: string, firstName: string, lastName: string, fullName: string, workEmail: string, phone: string | null, designation: string, department: string, team: string | null, businessUnit: string | null, costCentre: string | null, location: string, employmentType: EmploymentType, status: EmploymentStatus, joinedAt: string, reportsCount: number, secondaryManager: { id: string, employeeCode: string, firstName: string, lastName: string, fullName: string, designation: string } | null, manager: { id: string, employeeCode: string, firstName: string, lastName: string, fullName: string, designation: string } | null } | null };
 
 export type DirectoryMyManagerQueryVariables = Exact<{ [key: string]: never; }>;
 
 
-export type DirectoryMyManagerQuery = { myManager: { id: string, employeeCode: string, firstName: string, lastName: string, fullName: string, workEmail: string, phone: string | null, designation: string, department: string, team: string | null, location: string, employmentType: EmploymentType, status: EmploymentStatus, joinedAt: string, reportsCount: number, secondaryManager: { id: string, employeeCode: string, firstName: string, lastName: string, fullName: string, designation: string } | null, manager: { id: string, employeeCode: string, firstName: string, lastName: string, fullName: string, designation: string } | null } | null };
+export type DirectoryMyManagerQuery = { myManager: { id: string, employeeCode: string, firstName: string, lastName: string, fullName: string, workEmail: string, phone: string | null, designation: string, department: string, team: string | null, businessUnit: string | null, costCentre: string | null, location: string, employmentType: EmploymentType, status: EmploymentStatus, joinedAt: string, reportsCount: number, secondaryManager: { id: string, employeeCode: string, firstName: string, lastName: string, fullName: string, designation: string } | null, manager: { id: string, employeeCode: string, firstName: string, lastName: string, fullName: string, designation: string } | null } | null };
 
 export type DirectoryReportingChainQueryVariables = Exact<{
   employeeId?: string | number | null | undefined;
 }>;
 
 
-export type DirectoryReportingChainQuery = { reportingChain: Array<{ id: string, employeeCode: string, firstName: string, lastName: string, fullName: string, workEmail: string, phone: string | null, designation: string, department: string, team: string | null, location: string, employmentType: EmploymentType, status: EmploymentStatus, joinedAt: string, reportsCount: number, secondaryManager: { id: string, employeeCode: string, firstName: string, lastName: string, fullName: string, designation: string } | null, manager: { id: string, employeeCode: string, firstName: string, lastName: string, fullName: string, designation: string } | null }> };
+export type DirectoryReportingChainQuery = { reportingChain: Array<{ id: string, employeeCode: string, firstName: string, lastName: string, fullName: string, workEmail: string, phone: string | null, designation: string, department: string, team: string | null, businessUnit: string | null, costCentre: string | null, location: string, employmentType: EmploymentType, status: EmploymentStatus, joinedAt: string, reportsCount: number, secondaryManager: { id: string, employeeCode: string, firstName: string, lastName: string, fullName: string, designation: string } | null, manager: { id: string, employeeCode: string, firstName: string, lastName: string, fullName: string, designation: string } | null }> };
 
 export type DirectoryDirectReportsQueryVariables = Exact<{
   employeeId?: string | number | null | undefined;
@@ -108,7 +110,7 @@ export type DirectoryDirectReportsQueryVariables = Exact<{
 }>;
 
 
-export type DirectoryDirectReportsQuery = { directReports: { total: number, page: number, pageSize: number, items: Array<{ id: string, employeeCode: string, firstName: string, lastName: string, fullName: string, workEmail: string, phone: string | null, designation: string, department: string, team: string | null, location: string, employmentType: EmploymentType, status: EmploymentStatus, joinedAt: string, reportsCount: number, secondaryManager: { id: string, employeeCode: string, firstName: string, lastName: string, fullName: string, designation: string } | null, manager: { id: string, employeeCode: string, firstName: string, lastName: string, fullName: string, designation: string } | null }> } };
+export type DirectoryDirectReportsQuery = { directReports: { total: number, page: number, pageSize: number, items: Array<{ id: string, employeeCode: string, firstName: string, lastName: string, fullName: string, workEmail: string, phone: string | null, designation: string, department: string, team: string | null, businessUnit: string | null, costCentre: string | null, location: string, employmentType: EmploymentType, status: EmploymentStatus, joinedAt: string, reportsCount: number, secondaryManager: { id: string, employeeCode: string, firstName: string, lastName: string, fullName: string, designation: string } | null, manager: { id: string, employeeCode: string, firstName: string, lastName: string, fullName: string, designation: string } | null }> } };
 
 export type DirectoryOrgRootsQueryVariables = Exact<{
   rootId?: string | number | null | undefined;
@@ -118,7 +120,7 @@ export type DirectoryOrgRootsQueryVariables = Exact<{
 }>;
 
 
-export type DirectoryOrgRootsQuery = { orgTree: Array<{ reportsCount: number, employee: { id: string, employeeCode: string, firstName: string, lastName: string, fullName: string, workEmail: string, phone: string | null, designation: string, department: string, team: string | null, location: string, employmentType: EmploymentType, status: EmploymentStatus, joinedAt: string, reportsCount: number, secondaryManager: { id: string, employeeCode: string, firstName: string, lastName: string, fullName: string, designation: string } | null, manager: { id: string, employeeCode: string, firstName: string, lastName: string, fullName: string, designation: string } | null }, children: Array<{ reportsCount: number, employee: { id: string, employeeCode: string, firstName: string, lastName: string, fullName: string, workEmail: string, phone: string | null, designation: string, department: string, team: string | null, location: string, employmentType: EmploymentType, status: EmploymentStatus, joinedAt: string, reportsCount: number, secondaryManager: { id: string, employeeCode: string, firstName: string, lastName: string, fullName: string, designation: string } | null, manager: { id: string, employeeCode: string, firstName: string, lastName: string, fullName: string, designation: string } | null } }> }> };
+export type DirectoryOrgRootsQuery = { orgTree: Array<{ reportsCount: number, employee: { id: string, employeeCode: string, firstName: string, lastName: string, fullName: string, workEmail: string, phone: string | null, designation: string, department: string, team: string | null, businessUnit: string | null, costCentre: string | null, location: string, employmentType: EmploymentType, status: EmploymentStatus, joinedAt: string, reportsCount: number, secondaryManager: { id: string, employeeCode: string, firstName: string, lastName: string, fullName: string, designation: string } | null, manager: { id: string, employeeCode: string, firstName: string, lastName: string, fullName: string, designation: string } | null }, children: Array<{ reportsCount: number, employee: { id: string, employeeCode: string, firstName: string, lastName: string, fullName: string, workEmail: string, phone: string | null, designation: string, department: string, team: string | null, businessUnit: string | null, costCentre: string | null, location: string, employmentType: EmploymentType, status: EmploymentStatus, joinedAt: string, reportsCount: number, secondaryManager: { id: string, employeeCode: string, firstName: string, lastName: string, fullName: string, designation: string } | null, manager: { id: string, employeeCode: string, firstName: string, lastName: string, fullName: string, designation: string } | null } }> }> };
 
 export type DirectoryOrgChildrenQueryVariables = Exact<{
   rootId?: string | number | null | undefined;
@@ -128,7 +130,7 @@ export type DirectoryOrgChildrenQueryVariables = Exact<{
 }>;
 
 
-export type DirectoryOrgChildrenQuery = { orgTree: Array<{ children: Array<{ reportsCount: number, employee: { id: string, employeeCode: string, firstName: string, lastName: string, fullName: string, workEmail: string, phone: string | null, designation: string, department: string, team: string | null, location: string, employmentType: EmploymentType, status: EmploymentStatus, joinedAt: string, reportsCount: number, secondaryManager: { id: string, employeeCode: string, firstName: string, lastName: string, fullName: string, designation: string } | null, manager: { id: string, employeeCode: string, firstName: string, lastName: string, fullName: string, designation: string } | null } }> }> };
+export type DirectoryOrgChildrenQuery = { orgTree: Array<{ children: Array<{ reportsCount: number, employee: { id: string, employeeCode: string, firstName: string, lastName: string, fullName: string, workEmail: string, phone: string | null, designation: string, department: string, team: string | null, businessUnit: string | null, costCentre: string | null, location: string, employmentType: EmploymentType, status: EmploymentStatus, joinedAt: string, reportsCount: number, secondaryManager: { id: string, employeeCode: string, firstName: string, lastName: string, fullName: string, designation: string } | null, manager: { id: string, employeeCode: string, firstName: string, lastName: string, fullName: string, designation: string } | null } }> }> };
 
 export type TimesheetEntryFieldsFragment = { id: string, date: string, minutes: number, comment: string | null, status: EntryStatus, reviewNote: string | null, reviewedAt: string | null, reviewedBy: { id: string, firstName: string, lastName: string } | null };
 
@@ -281,6 +283,8 @@ export const DirectoryEmployeeFieldsFragmentDoc = new TypedDocumentString(`
   designation
   department
   team
+  businessUnit
+  costCentre
   location
   employmentType
   status
@@ -386,7 +390,7 @@ fragment TaskFields on TaskRef {
   }
 }`, {"fragmentName":"TimesheetFields"}) as unknown as TypedDocumentString<TimesheetFieldsFragment, unknown>;
 export const DirectoryListDocument = new TypedDocumentString(`
-    query DirectoryList($page: Int, $pageSize: Int, $search: String, $departmentId: ID, $designationId: ID, $locationId: ID, $teamId: ID, $managerId: ID, $status: EmploymentStatus, $employmentType: EmploymentType, $sortBy: DirectorySortField, $sortDir: DirectorySortDirection) {
+    query DirectoryList($page: Int, $pageSize: Int, $search: String, $departmentId: ID, $designationId: ID, $locationId: ID, $teamId: ID, $managerId: ID, $businessUnitId: ID, $costCentreId: ID, $status: EmploymentStatus, $employmentType: EmploymentType, $sortBy: DirectorySortField, $sortDir: DirectorySortDirection) {
   employeeDirectory(
     page: $page
     pageSize: $pageSize
@@ -396,6 +400,8 @@ export const DirectoryListDocument = new TypedDocumentString(`
     locationId: $locationId
     teamId: $teamId
     managerId: $managerId
+    businessUnitId: $businessUnitId
+    costCentreId: $costCentreId
     status: $status
     employmentType: $employmentType
     sortBy: $sortBy
@@ -428,6 +434,8 @@ fragment DirectoryEmployeeFields on DirectoryEmployee {
   designation
   department
   team
+  businessUnit
+  costCentre
   location
   employmentType
   status
@@ -465,6 +473,8 @@ fragment DirectoryEmployeeFields on DirectoryEmployee {
   designation
   department
   team
+  businessUnit
+  costCentre
   location
   employmentType
   status
@@ -502,6 +512,8 @@ fragment DirectoryEmployeeFields on DirectoryEmployee {
   designation
   department
   team
+  businessUnit
+  costCentre
   location
   employmentType
   status
@@ -539,6 +551,8 @@ fragment DirectoryEmployeeFields on DirectoryEmployee {
   designation
   department
   team
+  businessUnit
+  costCentre
   location
   employmentType
   status
@@ -586,6 +600,8 @@ fragment DirectoryEmployeeFields on DirectoryEmployee {
   designation
   department
   team
+  businessUnit
+  costCentre
   location
   employmentType
   status
@@ -638,6 +654,8 @@ fragment DirectoryEmployeeFields on DirectoryEmployee {
   designation
   department
   team
+  businessUnit
+  costCentre
   location
   employmentType
   status
@@ -686,6 +704,8 @@ fragment DirectoryEmployeeFields on DirectoryEmployee {
   designation
   department
   team
+  businessUnit
+  costCentre
   location
   employmentType
   status

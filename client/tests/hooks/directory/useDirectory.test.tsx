@@ -7,6 +7,7 @@ vi.mock("@/lib/firebase", () => ({ auth: { currentUser: null, authStateReady: as
 
 import {
   useEmployeeDirectory,
+  useInfiniteEmployeeDirectory,
   useOrgChildren,
   useOrgRoots,
   type DirectoryEmployee,
@@ -43,6 +44,8 @@ const person = (id: string): DirectoryEmployee => ({
   designation: "Lead",
   department: "Engineering",
   team: null,
+  businessUnit: null,
+  costCentre: null,
   location: "Remote",
   employmentType: "FULL_TIME",
   status: "ACTIVE",
@@ -62,6 +65,31 @@ describe("directory hooks", () => {
     await waitFor(() => expect(result.current.data).toEqual(page));
     expect(sentBody().variables).toEqual(filters);
     expect(sentBody().query).toContain("employeeDirectory");
+  });
+
+  it("loads the next directory page and stops at the reported total", async () => {
+    fetchMock.mockImplementation(async (_url: string, init: RequestInit) => {
+      const { variables } = JSON.parse(init.body as string) as { variables: { page: number; pageSize: number } };
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          data: { employeeDirectory: { items: [], total: 3, page: variables.page, pageSize: variables.pageSize } },
+        }),
+      };
+    });
+    const { result } = renderHook(() => useInfiniteEmployeeDirectory({ search: "Asha" }, 2), { wrapper: setup().wrapper });
+
+    await waitFor(() => expect(result.current.data?.pages).toHaveLength(1));
+    expect(result.current.hasNextPage).toBe(true);
+
+    await result.current.fetchNextPage();
+
+    await waitFor(() => expect(result.current.data?.pages).toHaveLength(2));
+    expect(result.current.hasNextPage).toBe(false);
+    expect(fetchMock.mock.calls.map((call) =>
+      (JSON.parse(call[1].body as string) as { variables: { page: number } }).variables.page,
+    )).toEqual([1, 2]);
   });
 
   it("returns root nodes with their selected first-level children", async () => {

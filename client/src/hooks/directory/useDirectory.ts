@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { graphql } from "@/gql";
 import type {
   DirectoryEmployeeFieldsFragment,
@@ -44,6 +44,8 @@ graphql(`
     designation
     department
     team
+    businessUnit
+    costCentre
     location
     employmentType
     status
@@ -64,6 +66,8 @@ const DIRECTORY_LIST = graphql(`
     $locationId: ID
     $teamId: ID
     $managerId: ID
+    $businessUnitId: ID
+    $costCentreId: ID
     $status: EmploymentStatus
     $employmentType: EmploymentType
     $sortBy: DirectorySortField
@@ -78,6 +82,8 @@ const DIRECTORY_LIST = graphql(`
       locationId: $locationId
       teamId: $teamId
       managerId: $managerId
+      businessUnitId: $businessUnitId
+      costCentreId: $costCentreId
       status: $status
       employmentType: $employmentType
       sortBy: $sortBy
@@ -150,6 +156,20 @@ export const useEmployeeDirectory = (filters: DirectoryFilters = {}) =>
     placeholderData: keepPreviousData,
     queryFn: () => gqlRequest(DIRECTORY_LIST, filters),
     select: (d) => d.employeeDirectory,
+  });
+
+export const useInfiniteEmployeeDirectory = (
+  filters: Omit<DirectoryFilters, "page"> = {},
+  pageSize = 24,
+) =>
+  useInfiniteQuery({
+    queryKey: ["directory", "infinite-list", filters, pageSize],
+    initialPageParam: 1,
+    queryFn: ({ pageParam }) => gqlRequest(DIRECTORY_LIST, { ...filters, page: pageParam, pageSize }),
+    getNextPageParam: (lastPage) => {
+      const { page, pageSize: size, total } = lastPage.employeeDirectory;
+      return page * size < total ? page + 1 : undefined;
+    },
   });
 
 export const useEmployeeCard = (employeeId?: string) =>

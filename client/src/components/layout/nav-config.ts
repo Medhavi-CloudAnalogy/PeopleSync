@@ -1,5 +1,6 @@
 import {
   BadgeCheck,
+  BriefcaseBusiness,
   Building2,
   CircleDollarSign,
   Headset,
@@ -14,6 +15,8 @@ import {
   Users2,
   ClipboardCheck,
   FolderKanban,
+  FolderOpen,
+  GitFork,
   ListChecks,
   type LucideIcon,
 } from "lucide-react";
@@ -24,6 +27,7 @@ export type NavItem = {
   label: string;
   href: string;
   icon: LucideIcon;
+  children?: NavItem[];
   roles?: Role[];
   hideForRoles?: Role[];
   placeholder?: boolean;
@@ -41,6 +45,33 @@ const soon = (label: string, icon: LucideIcon, badge?: number): NavItem => ({
   badge,
   hideForRoles: ["SUPER_ADMIN"],
 });
+
+const orgMenu: NavItem = {
+  label: "Org",
+  href: "/organization",
+  icon: Building2,
+  children: [
+    {
+      label: "Employees",
+      href: "#employees",
+      icon: Users2,
+      children: [
+        { label: "Employee Directory", href: "/org/employees/directory", icon: Users2 },
+        { label: "Organization tree", href: "/org/employees/tree", icon: GitFork },
+      ],
+    },
+    {
+      label: "Documents",
+      href: "#documents",
+      icon: FolderOpen,
+      children: [
+        { label: "Organisation Document", href: "#organisation-document", icon: ScrollText, placeholder: true },
+      ],
+    },
+    { label: "Engage", href: "#engage", icon: MessageCircleMore, placeholder: true },
+    { label: "Hiring", href: "#hiring", icon: BriefcaseBusiness, placeholder: true },
+  ],
+};
 
 export const MY_SPACE: NavItem[] = [
   { label: "Home", href: "/dashboard", icon: LayoutDashboard },
@@ -82,8 +113,7 @@ export const MY_SPACE: NavItem[] = [
   },
   soon("My Team", Users),
   soon("My Finances", CircleDollarSign),
-  { label: "Org", href: "/organization", icon: Building2 },
-  soon("Engage", MessageCircleMore),
+  orgMenu,
   soon("Helpdesk", Headset),
   soon("Performance", TrendingUp),
 ];
@@ -94,12 +124,12 @@ export const ADMIN: NavSection[] = [
     items: [
       { label: "Employees", href: "/employees", icon: Users2, roles: HR_ROLES },
       { label: "Teams", href: "/teams", icon: Users, roles: HR_ROLES },
-      { label: "Org chart", href: "/organization/chart", icon: Users2 },
     ],
   },
   {
     section: "Organization",
     items: [
+      orgMenu,
       {
         label: "Departments",
         href: "/departments",
