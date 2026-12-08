@@ -339,6 +339,13 @@ type EmployeePage {
   total: Int!
 }
 
+type EmployeeProfile {
+  firstName: String!
+  fullName: String!
+  id: ID!
+  lastName: String!
+}
+
 type EmployeeRef {
   employeeCode: String!
   firstName: String!
@@ -1392,6 +1399,7 @@ input UpdateEmployeeInput {
 
 type User {
   email: String!
+  employee: EmployeeProfile
   id: ID!
   role: Role!
 }
