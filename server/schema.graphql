@@ -201,6 +201,7 @@ type DashboardStats {
   onNoticeEmployees: Int!
   pendingApprovals: Int!
   presentToday: Int!
+  today: String!
   totalEmployees: Int!
   upcomingAnniversaries: [Anniversary!]!
   upcomingBirthdays: [Birthday!]!

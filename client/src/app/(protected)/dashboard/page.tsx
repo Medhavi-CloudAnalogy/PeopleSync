@@ -3,11 +3,8 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import {
-  ArrowUpRight,
-  Cake,
   CalendarDays,
   Check,
-  ChevronDown,
   Clock3,
   Gift,
   Inbox,
@@ -24,13 +21,8 @@ import { useMe } from "@/hooks/auth/useMe";
 import { useDashboardStats } from "@/hooks/dashboard/useDashboardStats";
 import { useMyLeaveBalances, useOnLeaveToday } from "@/hooks/leave/useLeave";
 import InfinitePostFeed from "@/components/dashboard/InfinitePostFeed";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import EmployeeMilestones from "@/components/dashboard/EmployeeMilestones";
 import { ListSkeleton } from "@/components/common/LoadingSkeleton";
-
-const MONTHS = [
-  "Jan", "Feb", "Mar", "Apr", "May", "Jun",
-  "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
-];
 
 function LiveClock() {
   const [now, setNow] = useState<Date | null>(null);
@@ -280,85 +272,7 @@ export default function DashboardPage() {
             </button>
           </section>
 
-          <Tabs defaultValue="birthdays" className="dashboard-card app-theme-border overflow-hidden rounded-md border">
-            <div className="app-theme-divider flex items-center border-b px-3">
-              <TabsList aria-label="Employee milestones" className="min-w-0 flex-1 flex-wrap justify-start gap-x-5 gap-y-1 bg-transparent p-0">
-                <TabsTrigger
-                  value="birthdays"
-                  className="dashboard-tab-trigger app-theme-accent flex items-center gap-2 border-b-2 border-transparent px-1 py-3 text-sm font-medium text-[var(--shell-muted)] data-[state=active]:border-current data-[state=active]:text-[var(--theme-accent-text)]"
-                >
-                  <Cake className="size-4 text-destructive" />
-                  {data?.upcomingBirthdays.length ?? 0} Birthdays
-                </TabsTrigger>
-                <TabsTrigger
-                  value="anniversaries"
-                  className="dashboard-tab-trigger app-theme-accent flex items-center gap-2 border-b-2 border-transparent px-1 py-3 text-sm font-medium text-[var(--shell-muted)] data-[state=active]:border-current data-[state=active]:text-[var(--theme-accent-text)]"
-                >
-                  <PartyPopper className="size-4 text-primary" />
-                  0 Work Anniversaries
-                </TabsTrigger>
-                <TabsTrigger
-                  value="joiners"
-                  className="dashboard-tab-trigger app-theme-accent flex items-center gap-2 border-b-2 border-transparent px-1 py-3 text-sm font-medium text-[var(--shell-muted)] data-[state=active]:border-current data-[state=active]:text-[var(--theme-accent-text)]"
-                >
-                  <Users className="size-4 text-chart-4" />
-                  {data?.newJoiners.length ?? 0} New joinees
-                </TabsTrigger>
-              </TabsList>
-              <ChevronDown aria-hidden="true" className="dashboard-muted ml-2 size-4 shrink-0" />
-            </div>
-
-            <TabsContent value="birthdays" className="min-h-[300px] p-4 sm:p-5">
-              <h3 className="dashboard-heading text-sm font-medium">Upcoming Birthdays</h3>
-              {isLoading && <ListSkeleton label="Loading birthdays" rows={3} className="mt-3" />}
-              {isError && <p role="alert" className="mt-3 text-sm text-destructive">Could not load birthday data.</p>}
-              {data?.upcomingBirthdays.length === 0 && (
-                <p className="dashboard-muted mt-3 text-sm">No upcoming birthdays.</p>
-              )}
-              <div className="mt-4 grid grid-cols-3 gap-x-3 gap-y-5 sm:grid-cols-6">
-                {data?.upcomingBirthdays.map((birthday) => (
-                  <div key={birthday.id} className="min-w-0 text-center">
-                    <span className="app-theme-accent-surface app-theme-accent mx-auto grid size-12 place-items-center rounded-full text-sm font-semibold">
-                      {birthday.name.split(" ").map((part) => part[0]).slice(0, 2).join("")}
-                    </span>
-                    <p className="dashboard-primary-text mt-2 truncate text-xs font-medium">{birthday.name}</p>
-                    <p className="dashboard-muted mt-0.5 truncate text-xs">{MONTHS[birthday.month - 1]} {birthday.day}</p>
-                  </div>
-                ))}
-              </div>
-            </TabsContent>
-
-            <TabsContent value="anniversaries" className="min-h-[300px] p-4 sm:p-5">
-              <h3 className="dashboard-heading text-sm font-medium">Work Anniversaries</h3>
-              <p className="dashboard-muted mt-3 text-sm">No work anniversaries to show yet.</p>
-            </TabsContent>
-
-            <TabsContent value="joiners" className="min-h-[300px] p-4 sm:p-5">
-              <h3 className="dashboard-heading text-sm font-medium">New joinees</h3>
-              {isLoading && <ListSkeleton label="Loading new joiners" rows={3} className="mt-3" />}
-              {data?.newJoiners.length === 0 && (
-                <p className="dashboard-muted mt-3 text-sm">No new joiners in the last 30 days.</p>
-              )}
-              <div className="mt-2 divide-y app-theme-divider">
-                {data?.newJoiners.map((joiner) => (
-                  <Link
-                    key={joiner.id}
-                    href={`/employees/${joiner.id}`}
-                    className="dashboard-row group flex items-center gap-3 py-3 transition-colors"
-                  >
-                    <span className="app-theme-accent-surface app-theme-accent grid size-10 shrink-0 place-items-center rounded-full text-xs font-semibold">
-                      {joiner.name.split(" ").map((part) => part[0]).slice(0, 2).join("")}
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="dashboard-primary-text block truncate text-sm font-medium">{joiner.name}</span>
-                      <span className="dashboard-muted block truncate text-xs">{joiner.department} · {joiner.joinedAt}</span>
-                    </span>
-                    <ArrowUpRight className="dashboard-muted size-4 shrink-0 opacity-0 group-hover:opacity-100" />
-                  </Link>
-                ))}
-              </div>
-            </TabsContent>
-          </Tabs>
+          <EmployeeMilestones data={data} isLoading={isLoading} isError={isError} />
           <InfinitePostFeed />
         </div>
       </div>
