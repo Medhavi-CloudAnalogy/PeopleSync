@@ -233,6 +233,7 @@ export type DashboardStats = {
   onNoticeEmployees: Scalars['Int']['output'];
   pendingApprovals: Scalars['Int']['output'];
   presentToday: Scalars['Int']['output'];
+  today: Scalars['String']['output'];
   totalEmployees: Scalars['Int']['output'];
   upcomingAnniversaries: Array<Anniversary>;
   upcomingBirthdays: Array<Birthday>;
@@ -2673,6 +2674,7 @@ export type DashboardStatsResolvers<ContextType = GraphQLContext, ParentType ext
   onNoticeEmployees?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
   pendingApprovals?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
   presentToday?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+  today?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   totalEmployees?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
   upcomingAnniversaries?: Resolver<Array<ResolversTypes['Anniversary']>, ParentType, ContextType>;
   upcomingBirthdays?: Resolver<Array<ResolversTypes['Birthday']>, ParentType, ContextType>;

@@ -70,6 +70,12 @@ PeopleSync provides organizations with a centralized platform to manage their wo
 - User authentication context
 - Role-based authorization
 
+### Dashboard employee milestones
+
+- The dashboard groups birthdays and work anniversaries happening today separately from upcoming events using the company's calendar date, and shows today's and recent joiners.
+- Hovering an employee avatar shows their full name and milestone. The three-dot action opens a compact contact and work-details card; its profile button opens `/employees/[id]`.
+- Employee records currently have no profile-photo or secondary-job-title fields, so milestone avatars use initials and that title displays as unavailable. Phone numbers in the details card follow the existing employee-profile visibility rules.
+
 ### Projects and timesheets
 
 - **Projects** (`/projects`): list, create and edit projects, change status (Active, On hold, Closed), manage members and roles, and add, edit or deactivate tasks. Project codes are generated and saved by the backend using the client name; new codes follow `CA-[client code]-[client number]-PC[project number]` and increment within each client. Projects without a client use the internal code `CA-IN-0001-PCxx`. SUPER_ADMIN, ADMIN and HR manage every project; a project manager manages only their own members and tasks.

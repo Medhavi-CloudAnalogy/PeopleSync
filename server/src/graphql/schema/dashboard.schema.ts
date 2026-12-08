@@ -8,6 +8,7 @@ export const dashboardTypeDefs = `#graphql
   }
 
   type DashboardStats {
+    today: String!
     totalEmployees: Int!
     activeEmployees: Int!
     onNoticeEmployees: Int!

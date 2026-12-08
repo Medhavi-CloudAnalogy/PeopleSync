@@ -51,6 +51,10 @@ describe("dashboardStats access", () => {
 });
 
 describe("dashboardStats headcounts", () => {
+  it("returns the company's calendar date for milestone grouping", async () => {
+    expect(await stats()).toMatchObject({ today: "2026-10-28" });
+  });
+
   it("counts employees by status and excludes exited from the total", async () => {
     prisma.employee.count.mockImplementation(async ({ where }: any) => ({ ACTIVE: 10, ON_NOTICE: 2, EXITED: 5 })[where.status as string]);
     expect(await stats()).toMatchObject({

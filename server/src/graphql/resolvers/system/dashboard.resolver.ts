@@ -77,6 +77,7 @@ export const dashboardResolvers = {
         .map(({ next: _n, ...rest }) => rest);
 
       return {
+        today: today.toISOString().slice(0, 10),
         totalEmployees: activeCount + onNoticeCount,
         activeEmployees: activeCount,
         onNoticeEmployees: onNoticeCount,
