@@ -98,6 +98,26 @@ npx prisma migrate dev --name project_membership_notifications
 
 Commit and deploy the resulting migration through the normal deployment process before enabling the flag in other environments.
 
+### Organization module
+
+- **Structure management**: departments support parent/sub-department hierarchy and head assignment; designations support levels and grades; locations store office address details; teams support department placement and lead assignment. All reference entities support search, active-state filtering, sorting, pagination, and audited create/update/deactivate/reactivate operations.
+- **Organization mappings**: cost centres and business units have unique codes and employee assignment counts. Employee profiles and bulk workflows can assign department, designation, location, team, primary manager, dotted-line manager, cost centre, and business unit. Invalid, inactive, self-reporting, and circular primary-reporting assignments are rejected.
+- **Employee directory and chart**: authenticated users can use the advanced directory and lazy organization chart. HR roles can view former employees and perform management actions. Charts can be scoped by department, location, or team, searched, individually expanded, globally expanded, printed to PDF, or exported as SVG.
+- **Reporting and history**: the system exposes my manager, direct reports, reporting chains, manager reassignment, and dotted-line managers. Manager exits automatically reassign primary reports to the exited manager's manager and clear obsolete secondary relationships. Organizational assignment changes are append-only and retain effective date, reason, actor, old value, new value, and creation timestamp.
+- **Analytics and exports**: the organization overview includes active headcount and distributions by department, designation, location, team, employment type, status, cost centre, and business unit. HR users can export every matching directory row to CSV or Excel; sensitive phone visibility remains controlled by the directory API.
+
+The additive Prisma schema changes for this module have not been applied to a database automatically. Review the generated Prisma schema, then create and apply the migration through your normal database workflow:
+
+```powershell
+cd server
+npx prisma migrate dev --name complete_organization_module
+npx prisma generate
+cd ..\client
+npm run codegen
+```
+
+No existing organization records are deleted by the migration or by these code changes. Deploy the migration before enabling the new organization operations in an environment.
+
 ---
 
 ## 💻 Develop with live reload (recommended)

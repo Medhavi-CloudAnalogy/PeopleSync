@@ -13,6 +13,8 @@ import { useCreateTeam, useTeams, useUpdateTeam } from "@/hooks/organization/use
 import { useDepartments } from "@/hooks/organization/useDepartments";
 import { NativeSelect } from "@/components/ui/native-select";
 import { ListSkeleton } from "@/components/common/LoadingSkeleton";
+import { useEmployeeDirectory } from "@/hooks/directory/useDirectory";
+import OrganizationLifecycleButton from "@/components/organization/OrganizationLifecycleButton";
 
 // Keep team management consistent with the shared organization workspace layout.
 export default function TeamsPage() {
@@ -20,44 +22,52 @@ export default function TeamsPage() {
   const [pageSize, setPageSize] = useState(10);
   const [search, setSearch] = useState("");
   const [departmentFilter, setDepartmentFilter] = useState("");
+  const [active, setActive] = useState("active");
+  const [sort, setSort] = useState("name_asc");
+  const [departmentId, setDepartmentId] = useState("");
   const { data, isLoading, isError } = useTeams({
     page,
       pageSize,
     search: search || undefined,
     departmentId: departmentFilter || undefined,
+    isActive: active === "active",
+    sort,
   });
   const departments = useDepartments({ pageSize: 100 });
+  const people = useEmployeeDirectory({ pageSize: 100, status: "ACTIVE", departmentId: departmentId || undefined });
   const createMutation = useCreateTeam();
   const updateMutation = useUpdateTeam();
 
   const [open, setOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [name, setName] = useState("");
-  const [departmentId, setDepartmentId] = useState("");
+  const [leadId, setLeadId] = useState("");
   const create = editingId ? updateMutation : createMutation;
 
   function reset() {
     setName("");
     setDepartmentId("");
+    setLeadId("");
     setEditingId(null);
     createMutation.reset();
     updateMutation.reset();
   }
 
-  function openEdit(t: { id: string; name: string; department: { id: string } }) {
+  function openEdit(t: { id: string; name: string; leadId: string | null; department: { id: string } }) {
     reset();
     setEditingId(t.id);
     setName(t.name);
     setDepartmentId(t.department.id);
+    setLeadId(t.leadId ?? "");
     setOpen(true);
   }
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    const vars = { name: name.trim(), departmentId };
+    const vars = { name: name.trim(), departmentId, leadId: leadId || null };
     const onSuccess = () => { setOpen(false); reset(); };
     if (editingId) updateMutation.mutate({ id: editingId, ...vars }, { onSuccess });
-    else createMutation.mutate(vars, { onSuccess });
+    else createMutation.mutate({ ...vars, leadId: vars.leadId || undefined }, { onSuccess });
   }
 
   return (
@@ -74,6 +84,13 @@ export default function TeamsPage() {
             {departments.data?.items.map((d) => (
               <option key={d.id} value={d.id}>{d.name}</option>
             ))}
+          </NativeSelect>
+          <NativeSelect aria-label="Filter team status" value={active} onChange={(e) => { setActive(e.target.value); setPage(1); }}>
+            <option value="active">Active</option>
+            <option value="inactive">Inactive</option>
+          </NativeSelect>
+          <NativeSelect aria-label="Sort teams" value={sort} onChange={(event) => { setSort(event.target.value); setPage(1); }}>
+            <option value="name_asc">Name A–Z</option><option value="name_desc">Name Z–A</option><option value="created_desc">Newest</option>
           </NativeSelect>
           <Input
             placeholder="Search..."
@@ -95,6 +112,15 @@ export default function TeamsPage() {
                   <div className="space-y-2">
                     <Label htmlFor="team-name">Name</Label>
                     <Input id="team-name" required minLength={2} maxLength={100} value={name} onChange={(e) => setName(e.target.value)} />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="team-lead">Team lead</Label>
+                    <NativeSelect id="team-lead" value={leadId} onChange={(e) => setLeadId(e.target.value)} className="w-full">
+                      <option value="">Not assigned</option>
+                      {people.data?.items.map((employee) => (
+                        <option key={employee.id} value={employee.id}>{employee.fullName} · {employee.designation}</option>
+                      ))}
+                    </NativeSelect>
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="team-department">Department</Label>
@@ -131,6 +157,7 @@ export default function TeamsPage() {
               <TableRow>
                 <TableHead>Team</TableHead>
                 <TableHead>Department</TableHead>
+                <TableHead>Headcount</TableHead>
                 <RoleGate allow={["SUPER_ADMIN", "ADMIN", "HR"]}><TableHead className="w-24 text-right">Actions</TableHead></RoleGate>
               </TableRow>
             </TableHeader>
@@ -144,9 +171,11 @@ export default function TeamsPage() {
                 <TableRow key={t.id}>
                   <TableCell>{t.name}</TableCell>
                   <TableCell>{t.department.name}</TableCell>
+                  <TableCell>{t.employeeCount}</TableCell>
                   <RoleGate allow={["SUPER_ADMIN", "ADMIN", "HR"]}>
                     <TableCell className="text-right">
                       <Button variant="outline" size="sm" onClick={() => openEdit(t)}>Edit</Button>
+                      <OrganizationLifecycleButton entity="Team" id={t.id} isActive={t.isActive} />
                     </TableCell>
                   </RoleGate>
                 </TableRow>

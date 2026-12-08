@@ -19,6 +19,8 @@ const directoryArgs = pageInput.extend({
   locationId: idStr.nullish(),
   teamId: idStr.nullish(),
   managerId: idStr.nullish(),
+  businessUnitId: idStr.nullish(),
+  costCentreId: idStr.nullish(),
   status: z.enum(["ACTIVE", "ON_NOTICE", "EXITED"]).nullish(),
   employmentType: z.enum(["FULL_TIME", "PART_TIME", "CONTRACT", "INTERN"]).nullish(),
   sortBy: z.enum(["NAME", "CODE", "JOINED_AT"]).nullish(),
@@ -43,6 +45,8 @@ const directorySelect = {
   designation: { select: { title: true } },
   department: { select: { name: true } },
   team: { select: { name: true } },
+  businessUnit: { select: { name: true } },
+  costCentre: { select: { name: true } },
   location: { select: { name: true } },
   manager: {
     select: { id: true, employeeCode: true, firstName: true, lastName: true, designation: { select: { title: true } } },
@@ -50,7 +54,16 @@ const directorySelect = {
   secondaryManager: {
     select: { id: true, employeeCode: true, firstName: true, lastName: true, designation: { select: { title: true } } },
   },
-  _count: { select: { reports: { where: { status: { not: "EXITED" } } } } },
+  _count: {
+    select: {
+      reports: {
+        where: {
+          status: { not: "EXITED" },
+          user: { is: { role: { not: "SUPER_ADMIN" } } },
+        },
+      },
+    },
+  },
 } satisfies Prisma.EmployeeSelect;
 
 type DirRow = Prisma.EmployeeGetPayload<{ select: typeof directorySelect }>;
@@ -68,6 +81,8 @@ const toDirectoryEmployee = (e: DirRow, showPhone: boolean) => ({
   designation: e.designation.title,
   department: e.department.name,
   team: e.team?.name ?? null,
+  businessUnit: e.businessUnit?.name ?? null,
+  costCentre: e.costCentre?.name ?? null,
   location: e.location.name,
   employmentType: e.employmentType,
   status: e.status,
@@ -108,6 +123,9 @@ const searchWhere = (search: string): Prisma.EmployeeWhereInput => ({
         { user: { email: { contains: t, mode: "insensitive" as const } } },
         { designation: { title: { contains: t, mode: "insensitive" as const } } },
         { department: { name: { contains: t, mode: "insensitive" as const } } },
+        { team: { name: { contains: t, mode: "insensitive" as const } } },
+        { businessUnit: { name: { contains: t, mode: "insensitive" as const } } },
+        { costCentre: { name: { contains: t, mode: "insensitive" as const } } },
       ],
     })),
 });
@@ -166,11 +184,13 @@ export const directoryResolvers = {
           ...(f.locationId ? [{ locationId: f.locationId }] : []),
           ...(f.teamId ? [{ teamId: f.teamId }] : []),
           ...(f.managerId ? [{ managerId: f.managerId }] : []),
+          ...(f.businessUnitId ? [{ businessUnitId: f.businessUnitId }] : []),
+          ...(f.costCentreId ? [{ costCentreId: f.costCentreId }] : []),
           ...(f.employmentType ? [{ employmentType: f.employmentType }] : []),
           ...(f.search ? [searchWhere(f.search)] : []),
         ]
       };
-      return pagedPeople(ctx, where, orderByFor(f.sortBy, f.sortDir), f.page, f.pageSize, v.canSeePhone);
+      return pagedPeople(ctx, where, orderByFor(f.sortBy, f.sortDir), f.page, f.pageSize, () => true);
     },
     employeeCard: async (_: unknown, args: unknown, ctx: GraphQLContext) => {
       const user = requireAuth(ctx);
@@ -245,6 +265,7 @@ export const directoryResolvers = {
       const v = await viewerContext(ctx, user.role);
       const active: Prisma.EmployeeWhereInput = {
         status: { not: "EXITED" },
+        user: { is: { role: { not: "SUPER_ADMIN" } } },
         ...(departmentId && { departmentId }),
         ...(locationId && { locationId }),
         ...(teamId && { teamId }),

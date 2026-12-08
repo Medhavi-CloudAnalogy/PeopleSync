@@ -6,7 +6,9 @@ export type Designation =
         id: string;
         title: string;
         level: number | null;
-        isActive: boolean
+        grade: string | null;
+        isActive: boolean;
+        employeeCount: number
     };
 export type DesignationPage =
     {
@@ -15,7 +17,7 @@ export type DesignationPage =
         page: number;
         pageSize: number
     };
-type Params = { page?: number; pageSize?: number; search?: string };
+type Params = { page?: number; pageSize?: number; search?: string; isActive?: boolean; sort?: string };
 
 export function useDesignations(params: Params = {}) {
     return useQuery({
@@ -23,10 +25,10 @@ export function useDesignations(params: Params = {}) {
         placeholderData: keepPreviousData,
         queryFn: async () => {
             const data = await gqlRequest<{ designations: DesignationPage }>(
-                `query ($page: Int, $pageSize: Int, $search: String) {
-          designations(page: $page, pageSize: $pageSize, search: $search) {
+                `query ($page: Int, $pageSize: Int, $search: String, $isActive: Boolean, $sort: String) {
+          designations(page: $page, pageSize: $pageSize, search: $search, isActive: $isActive, sort: $sort) {
             total page pageSize
-            items { id title level isActive }
+            items { id title level grade isActive employeeCount }
           }
         }`,
                 params
@@ -39,10 +41,10 @@ export function useDesignations(params: Params = {}) {
 export function useCreateDesignation() {
     const qc = useQueryClient();
     return useMutation({
-        mutationFn: (vars: { title: string; level?: number }) =>
+        mutationFn: (vars: { title: string; level?: number; grade?: string }) =>
             gqlRequest<{ createDesignation: Designation }>(
-                `mutation ($title: String!, $level: Int) {
-          createDesignation(title: $title, level: $level) { id title level isActive }
+                `mutation ($title: String!, $level: Int, $grade: String) {
+          createDesignation(title: $title, level: $level, grade: $grade) { id title level grade isActive employeeCount }
         }`,
                 vars
             ),
@@ -53,10 +55,10 @@ export function useCreateDesignation() {
 export function useUpdateDesignation() {
     const qc = useQueryClient();
     return useMutation({
-        mutationFn: (vars: { id: string; title: string; level?: number }) =>
+        mutationFn: (vars: { id: string; title: string; level?: number; grade?: string }) =>
             gqlRequest<{ updateDesignation: Designation }>(
-                `mutation ($id: ID!, $title: String!, $level: Int) {
-          updateDesignation(id: $id, title: $title, level: $level) { id title level isActive }
+                `mutation ($id: ID!, $title: String!, $level: Int, $grade: String) {
+          updateDesignation(id: $id, title: $title, level: $level, grade: $grade) { id title level grade isActive employeeCount }
         }`,
                 vars
             ),

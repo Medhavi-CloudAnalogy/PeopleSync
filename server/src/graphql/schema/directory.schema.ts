@@ -22,6 +22,8 @@ export const directoryTypeDefs = `#graphql
     designation: String!
     department: String!
     team: String
+    businessUnit: String
+    costCentre: String
     location: String!
     employmentType: EmploymentType!
     status: EmploymentStatus!
@@ -38,6 +40,7 @@ export const directoryTypeDefs = `#graphql
     employeeDirectory(
       page: Int, pageSize: Int, search: String
       departmentId: ID, designationId: ID, locationId: ID, teamId: ID, managerId: ID
+      businessUnitId: ID, costCentreId: ID
       status: EmploymentStatus, employmentType: EmploymentType
       sortBy: DirectorySortField, sortDir: DirectorySortDirection
     ): DirectoryPage!

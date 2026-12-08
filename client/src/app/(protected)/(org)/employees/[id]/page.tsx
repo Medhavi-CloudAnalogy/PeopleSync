@@ -19,6 +19,7 @@ import { Eye, EyeOff } from "lucide-react";
 import { useSetBankAccount } from "@/hooks/employees/useBankAccount";
 import { NativeSelect } from "@/components/ui/native-select";
 import { ListSkeleton } from "@/components/common/LoadingSkeleton";
+import EmployeeOrganizationSection from "@/components/organization/EmployeeOrganizationSection";
 
 function BankDetailsSection({ employee }: { employee: Employee }) {
     const [open, setOpen] = useState(false);
@@ -313,6 +314,7 @@ export default function EmployeeDetailPage() {
                     <Field label="Probation ends" value={employee.probationEndsAt} />
                 </dl>
             </section>
+            <EmployeeOrganizationSection employee={employee} />
 
             <section className="space-y-5 border-t border-border/80 py-5">
                 <h2 className="flex items-center gap-3 text-base font-semibold"><span className="text-xs font-medium text-primary">02</span>Personal details</h2>

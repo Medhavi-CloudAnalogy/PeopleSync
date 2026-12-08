@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { graphql } from "@/gql";
 import type {
   DirectoryEmployeeFieldsFragment,
@@ -44,11 +44,14 @@ graphql(`
     designation
     department
     team
+    businessUnit
+    costCentre
     location
     employmentType
     status
     joinedAt
     reportsCount
+    secondaryManager { ...DirectoryPersonFields }
     manager { ...DirectoryPersonFields }
   }
 `);
@@ -63,6 +66,8 @@ const DIRECTORY_LIST = graphql(`
     $locationId: ID
     $teamId: ID
     $managerId: ID
+    $businessUnitId: ID
+    $costCentreId: ID
     $status: EmploymentStatus
     $employmentType: EmploymentType
     $sortBy: DirectorySortField
@@ -77,6 +82,8 @@ const DIRECTORY_LIST = graphql(`
       locationId: $locationId
       teamId: $teamId
       managerId: $managerId
+      businessUnitId: $businessUnitId
+      costCentreId: $costCentreId
       status: $status
       employmentType: $employmentType
       sortBy: $sortBy
@@ -120,8 +127,8 @@ const DIRECTORY_DIRECT_REPORTS = graphql(`
 `);
 
 const DIRECTORY_ORG_ROOTS = graphql(`
-  query DirectoryOrgRoots {
-    orgTree(depth: 1) {
+  query DirectoryOrgRoots($rootId: ID, $departmentId: ID, $locationId: ID, $teamId: ID) {
+    orgTree(depth: 1, rootId: $rootId, departmentId: $departmentId, locationId: $locationId, teamId: $teamId) {
       reportsCount
       employee { ...DirectoryEmployeeFields }
       children {
@@ -133,8 +140,8 @@ const DIRECTORY_ORG_ROOTS = graphql(`
 `);
 
 const DIRECTORY_ORG_CHILDREN = graphql(`
-  query DirectoryOrgChildren($rootId: ID) {
-    orgTree(rootId: $rootId, depth: 1) {
+  query DirectoryOrgChildren($rootId: ID, $departmentId: ID, $locationId: ID, $teamId: ID) {
+    orgTree(rootId: $rootId, depth: 1, departmentId: $departmentId, locationId: $locationId, teamId: $teamId) {
       children {
         reportsCount
         employee { ...DirectoryEmployeeFields }
@@ -149,6 +156,20 @@ export const useEmployeeDirectory = (filters: DirectoryFilters = {}) =>
     placeholderData: keepPreviousData,
     queryFn: () => gqlRequest(DIRECTORY_LIST, filters),
     select: (d) => d.employeeDirectory,
+  });
+
+export const useInfiniteEmployeeDirectory = (
+  filters: Omit<DirectoryFilters, "page"> = {},
+  pageSize = 24,
+) =>
+  useInfiniteQuery({
+    queryKey: ["directory", "infinite-list", filters, pageSize],
+    initialPageParam: 1,
+    queryFn: ({ pageParam }) => gqlRequest(DIRECTORY_LIST, { ...filters, page: pageParam, pageSize }),
+    getNextPageParam: (lastPage) => {
+      const { page, pageSize: size, total } = lastPage.employeeDirectory;
+      return page * size < total ? page + 1 : undefined;
+    },
   });
 
 export const useEmployeeCard = (employeeId?: string) =>
@@ -189,18 +210,22 @@ export const useDirectReports = (
   });
 
 // top of the organisation plus its first level
-export const useOrgRoots = () =>
+export const useOrgRoots = (filters: { rootId?: string; departmentId?: string; locationId?: string; teamId?: string } = {}) =>
   useQuery({
-    queryKey: ["directory", "tree", "roots"],
-    queryFn: () => gqlRequest(DIRECTORY_ORG_ROOTS),
+    queryKey: ["directory", "tree", "roots", filters],
+    queryFn: () => gqlRequest(DIRECTORY_ORG_ROOTS, filters),
     select: (d) => d.orgTree,
   });
 
 // children of one node, fetched when the user expands it
-export const useOrgChildren = (nodeId: string | undefined, enabled: boolean) =>
+export const useOrgChildren = (
+  nodeId: string | undefined,
+  enabled: boolean,
+  filters: { departmentId?: string; locationId?: string; teamId?: string } = {},
+) =>
   useQuery({
-    queryKey: ["directory", "tree", nodeId],
+    queryKey: ["directory", "tree", nodeId, filters],
     enabled: !!nodeId && enabled,
-    queryFn: () => gqlRequest(DIRECTORY_ORG_CHILDREN, { rootId: nodeId }),
+    queryFn: () => gqlRequest(DIRECTORY_ORG_CHILDREN, { rootId: nodeId, ...filters }),
     select: (d) => d.orgTree[0]?.children ?? [],
   });
