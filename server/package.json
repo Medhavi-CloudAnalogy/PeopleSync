@@ -20,6 +20,10 @@
     "notifications:cleanup": "tsx src/scripts/notifications-cleanup.ts",
     "seed:superadmin": "tsx scripts/seed-superadmin.ts",
     "seed:demo": "npx tsx scripts/seed-people-v2.ts && npx tsx scripts/seed-leave.ts && npx tsx scripts/seed-timesheets.ts && npx tsx scripts/seed-demo-activity.ts",
+    "seed:salary": "tsx scripts/seed-salary.ts",
+    "seed:identity": "tsx scripts/seed-identity.ts",
+    "seed:payslips": "tsx scripts/seed-payslips.ts",
+    "seed:finances": "tsx scripts/seed-identity.ts && tsx scripts/seed-salary.ts && tsx scripts/seed-payslips.ts",
     "postinstall": "prisma generate"
   },
   "keywords": [

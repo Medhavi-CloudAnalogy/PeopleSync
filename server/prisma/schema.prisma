@@ -211,6 +211,9 @@ model User {
   projectsUpdated     Project[]                     @relation("ProjectUpdater")
   projectTasksCreated ProjectTask[]                 @relation("ProjectTaskCreator")
   projectTasksUpdated ProjectTask[]                 @relation("ProjectTaskUpdater")
+  salaryRevisionsSet  SalaryRevision[]              @relation("SalaryRevisionCreator")
+  payslipsPublished   Payslip[]                     @relation("PayslipPublisher")
+  identityDocsChecked IdentityDocument[]            @relation("IdentityDocumentVerifier")
 }
 
 model AuditLog {
@@ -361,6 +364,10 @@ model Employee {
 
   emergencyContacts EmergencyContact[]
   bankAccount       BankAccount?
+  payrollProfile    PayrollProfile?
+  identityDocuments IdentityDocument[]
+  salaryRevisions   SalaryRevision[]
+  payslips          Payslip[]
 
   createdAt                DateTime                @default(now())
   updatedAt                DateTime                @updatedAt
@@ -666,31 +673,31 @@ model TimesheetEvent {
 }
 
 model PerformanceGoal {
-  id            String                @id @default(cuid())
-  employeeId    String?
-  scope         GoalScope             @default(INDIVIDUAL)
-  title         String
-  description   String?
-  target        String
-  priority      GoalPriority          @default(MEDIUM)
-  startsAt      DateTime              @db.Date
-  dueAt         DateTime              @db.Date
-  status        PerformanceGoalStatus @default(NOT_STARTED)
-  progress      Int                   @default(0)
-  employee      Employee?             @relation(fields: [employeeId], references: [id], onDelete: Cascade)
-  history       GoalHistory[]
+  id             String                @id @default(cuid())
+  employeeId     String?
+  scope          GoalScope             @default(INDIVIDUAL)
+  title          String
+  description    String?
+  target         String
+  priority       GoalPriority          @default(MEDIUM)
+  startsAt       DateTime              @db.Date
+  dueAt          DateTime              @db.Date
+  status         PerformanceGoalStatus @default(NOT_STARTED)
+  progress       Int                   @default(0)
+  employee       Employee?             @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  history        GoalHistory[]
   changeRequests GoalChangeRequest[]
-  successMetric SuccessMetric?
-  keyResults    GoalKeyResult[]
-  createdAt     DateTime              @default(now())
-  updatedAt     DateTime              @updatedAt
+  successMetric  SuccessMetric?
+  keyResults     GoalKeyResult[]
+  createdAt      DateTime              @default(now())
+  updatedAt      DateTime              @updatedAt
 
   @@index([employeeId, status])
   @@index([dueAt])
 }
 
 model GoalChangeRequest {
-  id            String          @id @default(cuid())
+  id            String           @id @default(cuid())
   goalId        String
   keyResultId   String?
   type          GoalChangeType
@@ -723,26 +730,26 @@ model SuccessMetric {
 }
 
 model GoalKeyResult {
-  id            String                @id @default(cuid())
-  goalId        String
-  name          String
-  description   String?
-  scope         GoalScope?
-  priority      GoalPriority?
-  startsAt      DateTime?             @db.Date
-  dueAt         DateTime?             @db.Date
-  progressType  GoalProgressType?
-  startValue    Float?
-  endValue      Float?
-  direction     GoalProgressDirection?
-  metricName    String?
-  autoUpdate    Boolean?
-  dataSource    GoalDataSource?
-  position      Int                   @default(0)
-  progress      Int                   @default(0)
-  completed     Boolean               @default(false)
-  goal          PerformanceGoal       @relation(fields: [goalId], references: [id], onDelete: Cascade)
-  createdAt     DateTime              @default(now())
+  id           String                 @id @default(cuid())
+  goalId       String
+  name         String
+  description  String?
+  scope        GoalScope?
+  priority     GoalPriority?
+  startsAt     DateTime?              @db.Date
+  dueAt        DateTime?              @db.Date
+  progressType GoalProgressType?
+  startValue   Float?
+  endValue     Float?
+  direction    GoalProgressDirection?
+  metricName   String?
+  autoUpdate   Boolean?
+  dataSource   GoalDataSource?
+  position     Int                    @default(0)
+  progress     Int                    @default(0)
+  completed    Boolean                @default(false)
+  goal         PerformanceGoal        @relation(fields: [goalId], references: [id], onDelete: Cascade)
+  createdAt    DateTime               @default(now())
 
   @@index([goalId, position])
 }
@@ -774,4 +781,157 @@ model PerformanceFeedback {
 
   @@index([recipientId, createdAt])
   @@index([senderId, createdAt])
+}
+
+// ---------- My Finances (payroll self-service) ----------
+
+enum PaymentMode {
+  BANK_TRANSFER
+  CHEQUE
+  CASH
+}
+
+enum PayCycle {
+  MONTHLY
+  BIWEEKLY
+  WEEKLY
+}
+
+enum TaxRegime {
+  NEW
+  OLD
+}
+
+enum IdentityDocumentType {
+  PAN
+  AADHAAR
+}
+
+// Where a document is used. PAN has its own slot; Aadhaar can serve as photo ID and address proof.
+enum IdentitySlot {
+  PAN
+  PHOTO_ID
+  ADDRESS_PROOF
+}
+
+enum PayslipLineKind {
+  EARNING
+  CONTRIBUTION
+}
+
+// One row per employee: how and where they are paid, plus statutory registrations.
+model PayrollProfile {
+  id         String   @id @default(cuid())
+  employeeId String   @unique
+  employee   Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  paymentMode PaymentMode @default(BANK_TRANSFER)
+  bankBranch  String?
+  payCycle    PayCycle    @default(MONTHLY)
+  taxRegime   TaxRegime   @default(NEW)
+
+  pfEnabled     Boolean   @default(false)
+  pfNumber      String?
+  uan           String?
+  pfJoinedAt    DateTime? @db.Date
+  pfAccountName String?
+  esiEligible   Boolean   @default(false)
+  esiNumber     String?
+  lwfEnabled    Boolean   @default(false)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model IdentityDocument {
+  id         String               @id @default(cuid())
+  employeeId String
+  employee   Employee             @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  slot       IdentitySlot
+  type       IdentityDocumentType
+
+  numberCipher     String // AES-GCM encrypted, same scheme as BankAccount
+  numberLast4      String // only part safe to show without the cipher
+  nameOnDocument   String
+  dateOfBirth      DateTime? @db.Date
+  parentName       String?
+  address          String?
+  gender           Gender?
+  enrollmentNumber String?
+  fileCount        Int       @default(0)
+
+  verified     Boolean   @default(false)
+  verifiedAt   DateTime?
+  verifiedById String?
+  verifiedBy   User?     @relation("IdentityDocumentVerifier", fields: [verifiedById], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([employeeId, slot])
+  @@index([verifiedById])
+}
+
+model SalaryRevision {
+  id            String   @id @default(cuid())
+  employeeId    String
+  employee      Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  effectiveFrom DateTime @db.Date
+  annualAmount  Decimal  @db.Decimal(14, 2) // total of the components, kept so lists need no sum
+  createdById   String
+  createdBy     User     @relation("SalaryRevisionCreator", fields: [createdById], references: [id])
+  createdAt     DateTime @default(now())
+
+  components SalaryRevisionComponent[]
+
+  @@unique([employeeId, effectiveFrom])
+  @@index([createdById])
+}
+
+model SalaryRevisionComponent {
+  id           String         @id @default(cuid())
+  revisionId   String
+  revision     SalaryRevision @relation(fields: [revisionId], references: [id], onDelete: Cascade)
+  name         String
+  annualAmount Decimal        @db.Decimal(14, 2)
+  sortOrder    Int            @default(0)
+
+  @@index([revisionId])
+}
+
+// A published payslip is a snapshot: later edits to the employee never change a past month.
+model Payslip {
+  id         String   @id @default(cuid())
+  employeeId String
+  employee   Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  year       Int
+  month      Int // 1-12
+
+  totalWorkingDays Decimal @db.Decimal(5, 1)
+  lossOfPayDays    Decimal @default(0) @db.Decimal(5, 1)
+  payableDays      Decimal @db.Decimal(5, 1)
+  // Header fields as they were when published (department, designation, masked bank/PAN, statutory numbers)
+  employeeDetails  Json
+
+  publishedById String
+  publishedBy   User     @relation("PayslipPublisher", fields: [publishedById], references: [id])
+  publishedAt   DateTime @default(now())
+
+  lines PayslipLine[]
+
+  @@unique([employeeId, year, month])
+  @@index([employeeId, year])
+  @@index([publishedById])
+}
+
+model PayslipLine {
+  id        String          @id @default(cuid())
+  payslipId String
+  payslip   Payslip         @relation(fields: [payslipId], references: [id], onDelete: Cascade)
+  kind      PayslipLineKind
+  name      String
+  amount    Decimal         @db.Decimal(12, 2)
+  sortOrder Int             @default(0)
+
+  @@index([payslipId])
 }

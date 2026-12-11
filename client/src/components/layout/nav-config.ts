@@ -88,7 +88,12 @@ export const MY_SPACE: NavItem[] = [
     hideForRoles: ["SUPER_ADMIN"],
   },
   soon("My Team", Users),
-  soon("My Finances", CircleDollarSign),
+  {
+    label: "My Finances",
+    href: "/my-finances",
+    icon: CircleDollarSign,
+    hideForRoles: ["SUPER_ADMIN"],
+  },
   orgMenu,
   soon("Helpdesk", Headset),
   soon("Performance", TrendingUp),

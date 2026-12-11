@@ -20,6 +20,7 @@ import { notificationResolvers } from "./system/notification.resolver";
 import { performanceGoalResolvers } from "./performance/goals.resolver";
 import { performanceFeedbackResolvers } from "./performance/feedback.resolver";
 import { organizationManagementResolvers } from "./org/organization-management.resolver";
+import { financeResolvers } from "./finance/finance.resolver";
 export const resolvers = {
   User: userResolvers.User,
   GoalHistory: performanceGoalResolvers.GoalHistory,
@@ -57,6 +58,7 @@ export const resolvers = {
     ...notificationResolvers.Query,
     ...performanceGoalResolvers.Query,
     ...performanceFeedbackResolvers.Query,
+    ...financeResolvers.Query,
     ...organizationManagementResolvers.Query,
   },
   Mutation: {
@@ -77,6 +79,7 @@ export const resolvers = {
     ...notificationResolvers.Mutation,
     ...performanceGoalResolvers.Mutation,
     ...performanceFeedbackResolvers.Mutation,
+    ...financeResolvers.Mutation,
     ...organizationManagementResolvers.Mutation,
   },
 };
