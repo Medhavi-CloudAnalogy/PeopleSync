@@ -103,6 +103,7 @@ npm run db:generate
 
 ### In-app notifications
 
+- Real-time notifications are delivered to authenticated clients over a Server-Sent Events (SSE) stream; this implementation does not use Socket.IO.
 - Leave and attendance regularization requests and cancellations notify the eligible reporting manager, or HR when there is no eligible manager. Regularization reviewers can use `/attendance/regularizations` to review pending requests and inspect cancellations.
 - Timesheet submissions notify the active direct manager and eligible active project managers for non-learning tasks. Reviewers open `/timesheets/queue`; indirect reporting visibility alone does not grant approval.
 - Rejections notify the employee, including the review note when supplied. Approvals do not create notifications; previously saved approval notifications remain in the inbox.

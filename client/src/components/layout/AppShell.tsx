@@ -1,10 +1,11 @@
 "use client";
 
 import { useLayoutEffect, useState, useSyncExternalStore } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import AppHeader, { type ThemeColor } from "@/components/layout/AppHeader";
 import AppSidebar from "@/components/layout/AppSidebar";
+import { modeForPath, type NavMode } from "@/components/layout/nav-config";
 import { useMe } from "@/hooks/auth/useMe";
 import { useNotificationEvents } from "@/hooks/useNotificationEvents";
 import { useAuth } from "@/providers/AuthProvider";
@@ -67,10 +68,12 @@ function storeDisplayMode(isDark: boolean) {
 
 export default function AppShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
+  const pathname = usePathname();
   const queryClient = useQueryClient();
   const { logout } = useAuth();
   const { data: me } = useMe();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [selectedWorkspace, setSelectedWorkspace] = useState<NavMode | null>(null);
   const themeColor = useSyncExternalStore(subscribeThemeColor, getThemeColorSnapshot, (): ThemeColor => "blue");
   const isDark = useSyncExternalStore(subscribeDisplayMode, getDisplayModeSnapshot, () => false);
   useNotificationEvents();
@@ -91,7 +94,13 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="app-shell flex min-h-dvh" data-theme-color={themeColor}>
-      <AppSidebar role={me?.role} open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
+      <AppSidebar
+        role={me?.role}
+        mode={selectedWorkspace ?? modeForPath(pathname, me?.role)}
+        open={sidebarOpen}
+        onClose={() => setSidebarOpen(false)}
+        onSelectMySpace={() => setSelectedWorkspace("my-space")}
+      />
       <div className="flex min-w-0 flex-1 flex-col">
         <AppHeader
           email={me?.email}
@@ -99,6 +108,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           isDark={isDark}
           themeColor={themeColor}
           onOpenSidebar={() => setSidebarOpen(true)}
+          onSelectWorkspace={setSelectedWorkspace}
           onChangeDisplayMode={storeDisplayMode}
           onChangeThemeColor={storeThemeColor}
           onLogout={() => void handleLogout()}
