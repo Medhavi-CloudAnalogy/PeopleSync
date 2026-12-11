@@ -1,4 +1,19 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+// The resolvers index transitively loads config/firebase, which exit the process
+// when env vars are missing (as in CI). Mock them so the test is env-independent.
+vi.mock("../../../../src/config", () => ({
+  default: {
+    bankEncryptionKey: Buffer.alloc(32).toString("base64"),
+    projectMembershipNotifications: false,
+  },
+}));
+vi.mock("../../../../src/utils/firebase-users", () => ({
+  ensureFirebaseUser: vi.fn(),
+  deleteFirebaseUser: vi.fn(),
+  setFirebaseUserDisabled: vi.fn(),
+}));
+
 import { resolvers } from "../../../../src/graphql/resolvers";
 import { performanceGoalResolvers } from "../../../../src/graphql/resolvers/performance/goals.resolver";
 import { performanceFeedbackResolvers } from "../../../../src/graphql/resolvers/performance/feedback.resolver";

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Archive, Bell, Inbox } from "lucide-react";
 import { NotificationList } from "@/components/notifications/NotificationList";
@@ -56,9 +56,14 @@ export default function InboxPage() {
   const EmptyIcon = activeTabConfig.icon;
   const emptyState = emptyStates[activeTab];
 
-  useEffect(() => {
-    if (searchParams.get("tab") === "action") setActiveTab("action");
-  }, [searchParams]);
+  // Sync the tab when the ?tab= param changes, by adjusting state during render
+  // (avoids setState inside an effect).
+  const tabParam = searchParams.get("tab");
+  const [prevTabParam, setPrevTabParam] = useState(tabParam);
+  if (tabParam !== prevTabParam) {
+    setPrevTabParam(tabParam);
+    if (tabParam === "action") setActiveTab("action");
+  }
 
   function openNotification(notification: AppNotification) {
     if (
