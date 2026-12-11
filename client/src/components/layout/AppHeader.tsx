@@ -3,10 +3,11 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ADMIN_ROLES } from "@/lib/roles";
-import { Check, ChevronRight, LogOut, Menu, Moon, Palette, Search, Settings, ShieldCheck, Sun, UserRound } from "lucide-react";
+import { BriefcaseBusiness, Check, ChevronRight, LogOut, Menu, Moon, Palette, Search, Settings, ShieldCheck, Sun, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { NotificationBell } from "@/components/notifications/NotificationBell";
 import type { Role } from "@/hooks/auth/useMe";
+import type { NavMode } from "@/components/layout/nav-config";
 
 export type ThemeColor = "purple" | "blue" | "pink" | "green" | "orange";
 
@@ -24,6 +25,7 @@ export default function AppHeader({
   isDark,
   themeColor,
   onOpenSidebar,
+  onSelectWorkspace,
   onChangeDisplayMode,
   onChangeThemeColor,
   onLogout,
@@ -33,6 +35,7 @@ export default function AppHeader({
   isDark: boolean;
   themeColor: ThemeColor;
   onOpenSidebar: () => void;
+  onSelectWorkspace: (mode: Extract<NavMode, "role" | "admin">) => void;
   onChangeDisplayMode: (isDark: boolean) => void;
   onChangeThemeColor: (color: ThemeColor) => void;
   onLogout: () => void;
@@ -140,11 +143,28 @@ export default function AppHeader({
                 <p className="truncate text-sm font-medium">{email ?? "PeopleSync account"}</p>
                 <p className="mt-0.5 text-xs capitalize">{role?.toLowerCase() ?? "Workspace"}</p>
               </div>
+              {(role === "HR" || role === "MANAGER") && (
+                <Link
+                  href="/timesheets/team"
+                  role="menuitem"
+                  onClick={() => {
+                    onSelectWorkspace("role");
+                    setProfileMenuOpen(false);
+                  }}
+                  className="app-profile-item flex w-full items-center gap-3 rounded px-3 py-2.5 text-left text-sm"
+                >
+                  <BriefcaseBusiness className="size-5" />
+                  <span className="flex-1">{role === "HR" ? "HR" : "Manager"}</span>
+                </Link>
+              )}
               {role && ADMIN_ROLES.includes(role) && (
                 <Link
                   href="/admin"
                   role="menuitem"
-                  onClick={() => setProfileMenuOpen(false)}
+                  onClick={() => {
+                    onSelectWorkspace("admin");
+                    setProfileMenuOpen(false);
+                  }}
                   className="app-profile-item flex w-full items-center gap-3 rounded px-3 py-2.5 text-left text-sm"
                 >
                   <ShieldCheck className="size-5" />

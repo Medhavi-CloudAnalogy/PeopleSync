@@ -34,7 +34,7 @@ export type NavItem = {
   badge?: number;
 };
 export type NavSection = { section: string; items: NavItem[] };
-export type NavMode = "my-space" | "admin";
+export type NavMode = "my-space" | "role" | "admin";
 
 // Placeholder items are static "coming soon" entries; they are hidden for SUPER_ADMIN.
 const soon = (label: string, icon: LucideIcon, badge?: number): NavItem => ({
@@ -87,6 +87,19 @@ export const MY_SPACE: NavItem[] = [
     icon: Inbox,
     hideForRoles: ["SUPER_ADMIN"],
   },
+  soon("My Team", Users),
+  {
+    label: "My Finances",
+    href: "/my-finances",
+    icon: CircleDollarSign,
+    hideForRoles: ["SUPER_ADMIN"],
+  },
+  orgMenu,
+  soon("Helpdesk", Headset),
+  soon("Performance", TrendingUp),
+];
+
+export const ROLE_NAV: NavItem[] = [
   {
     label: "Team Timesheets",
     href: "/timesheets/team",
@@ -111,11 +124,6 @@ export const MY_SPACE: NavItem[] = [
     icon: FolderKanban,
     roles: ["SUPER_ADMIN", "ADMIN", "HR", "MANAGER"],
   },
-  soon("My Team", Users),
-  soon("My Finances", CircleDollarSign),
-  orgMenu,
-  soon("Helpdesk", Headset),
-  soon("Performance", TrendingUp),
 ];
 
 export const ADMIN: NavSection[] = [
@@ -149,12 +157,7 @@ export const ADMIN: NavSection[] = [
   },
   {
     section: "Time and Leave",
-    items: [
-      { label: "Team Timesheets", href: "/timesheets/team", icon: ClipboardCheck, roles: ["SUPER_ADMIN", "ADMIN", "HR", "MANAGER"] },
-      { label: "Review Queue", href: "/timesheets/queue", icon: ListChecks, roles: ["SUPER_ADMIN", "ADMIN", "HR", "MANAGER"] },
-      { label: "Attendance Reviews", href: "/attendance/regularizations", icon: ClipboardCheck, roles: REVIEWER_ROLES },
-      { label: "Projects", href: "/projects", icon: FolderKanban, roles: ["SUPER_ADMIN", "ADMIN", "HR", "MANAGER"] },
-    ],
+    items: ROLE_NAV,
   },
   {
     section: "System",
@@ -188,7 +191,7 @@ export const ME_TABS = [
 
 export const ME_PERFORMANCE_TAB = {
   label: "Performance",
-  href: "/me/performance/objectives",
+  href: "/me/performance",
   match: "/me/performance",
 } as const;
 
@@ -215,12 +218,15 @@ export const HOME: NavItem = {
   icon: LayoutDashboard,
 };
 
-// Mode comes from the URL: any admin page puts the user in Admin mode, so refresh and bookmarks work.
-export function modeForPath(pathname: string): NavMode {
-  return isActivePath(pathname, "/admin") ||
-    ADMIN.some((s) => s.items.some((i) => isActivePath(pathname, i.href)))
-    ? "admin"
-    : "my-space";
+// Workspace mode comes from the URL so refreshes and bookmarks keep the matching navigation.
+export function modeForPath(pathname: string, role?: Role): NavMode {
+  const isAdminPath = isActivePath(pathname, "/admin") ||
+    ADMIN.some((s) => s.items.some((i) => isActivePath(pathname, i.href)));
+  if (role && ADMIN_ROLES.includes(role) && isAdminPath) return "admin";
+  if (role && ROLE_NAV.some((item) => isVisible(item, role) && isActivePath(pathname, item.href))) {
+    return "role";
+  }
+  return "my-space";
 }
 
 export const ADMIN_HOME = "/employees";

@@ -190,7 +190,7 @@ export const directoryResolvers = {
           ...(f.search ? [searchWhere(f.search)] : []),
         ]
       };
-      return pagedPeople(ctx, where, orderByFor(f.sortBy, f.sortDir), f.page, f.pageSize, () => true);
+      return pagedPeople(ctx, where, orderByFor(f.sortBy, f.sortDir), f.page, f.pageSize, v.canSeePhone);
     },
     employeeCard: async (_: unknown, args: unknown, ctx: GraphQLContext) => {
       const user = requireAuth(ctx);

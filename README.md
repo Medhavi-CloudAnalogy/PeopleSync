@@ -70,6 +70,12 @@ PeopleSync provides organizations with a centralized platform to manage their wo
 - User authentication context
 - Role-based authorization
 
+### Dashboard employee milestones
+
+- The dashboard groups birthdays and work anniversaries happening today separately from upcoming events using the company's calendar date, and shows today's and recent joiners.
+- Hovering an employee avatar shows their full name and milestone. The three-dot action opens a compact contact and work-details card; its profile button opens `/employees/[id]`.
+- Employee records currently have no profile-photo or secondary-job-title fields, so milestone avatars use initials and that title displays as unavailable. Phone numbers in the details card follow the existing employee-profile visibility rules.
+
 ### Projects and timesheets
 
 - **Projects** (`/projects`): list, create and edit projects, change status (Active, On hold, Closed), manage members and roles, and add, edit or deactivate tasks. Project codes are generated and saved by the backend using the client name; new codes follow `CA-[client code]-[client number]-PC[project number]` and increment within each client. Projects without a client use the internal code `CA-IN-0001-PCxx`. SUPER_ADMIN, ADMIN and HR manage every project; a project manager manages only their own members and tasks.
@@ -77,8 +83,27 @@ PeopleSync provides organizations with a centralized platform to manage their wo
 - **Review Queue** (`/timesheets/queue`): every submitted task-week waiting for your approval, oldest week first, with a link to the employee's week.
 - **Audit fields**: projects and tasks record who created and last updated them (shown on the project page); every change is also written to the audit log.
 
+### Performance objectives
+
+- Employee-created individual objectives remain pending until an eligible manager approves them. Managers review objectives and pending changes in **Inbox → Take Action**; HR and admin roles can also review them.
+- Managers can approve or reject an objective or change request and add an optional rejection note. Rejected objectives can be edited and resubmitted. Employees cannot request deletion while an objective's initial approval is pending or rejected. After approval, deletion remains a manager-reviewed request; rejected deletion requests leave the objective unchanged.
+- Managers can assign objectives directly to their direct reports at `/performance/objectives/assign`. Assignments are active immediately and do not require the manager to approve their own assignment.
+- Adding a task or sub-objective opens a dedicated parent-aware form for its owner, description, timeframe, and success metric. Items added to an approved employee objective are created after manager approval.
+- Employees can add sub-objectives while an objective awaits its initial approval, but cannot remove them until approval. Sub-objective progress is independently editable from 0% to 100%, including after reaching 100%, using a check-in dialog that shows the current and target values, derives status from progress, and accepts an optional note recorded in objective history. The parent progress is the average of its sub-objectives and updates after approval when their progress changes or sub-objectives are added, edited, or removed. Progress entered before approval is retained but does not affect the parent until approval.
+- Editing a sub-objective opens the full objective editor so its description, type, priority, timeframe, and success metric can be maintained independently; its owner follows the parent objective.
+- Objectives without sub-objectives retain the existing manual progress update flow. Existing objectives without a pending approval history remain available as before.
+- Objective review notifications link to **Inbox → Take Action** and refresh the performance review queue through the live notification stream.
+
+This feature adds the `GoalChangeRequest` model and notification enum values. After updating the server schema, create/apply the migration and regenerate Prisma Client from `server`:
+
+```powershell
+npm run db:migrate -- --name objective_change_requests
+npm run db:generate
+```
+
 ### In-app notifications
 
+- Real-time notifications are delivered to authenticated clients over a Server-Sent Events (SSE) stream; this implementation does not use Socket.IO.
 - Leave and attendance regularization requests and cancellations notify the eligible reporting manager, or HR when there is no eligible manager. Regularization reviewers can use `/attendance/regularizations` to review pending requests and inspect cancellations.
 - Timesheet submissions notify the active direct manager and eligible active project managers for non-learning tasks. Reviewers open `/timesheets/queue`; indirect reporting visibility alone does not grant approval.
 - Rejections notify the employee, including the review note when supplied. Approvals do not create notifications; previously saved approval notifications remain in the inbox.

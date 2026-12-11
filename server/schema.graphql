@@ -201,6 +201,7 @@ type DashboardStats {
   onNoticeEmployees: Int!
   pendingApprovals: Int!
   presentToday: Int!
+  today: String!
   totalEmployees: Int!
   upcomingAnniversaries: [Anniversary!]!
   upcomingBirthdays: [Birthday!]!
@@ -331,11 +332,25 @@ type Employee {
   team: Team
 }
 
+type EmployeeFinance {
+  identityDocuments: [IdentityDocument!]!
+  payrollProfile: PayrollProfile
+  payslips: [Payslip!]!
+  revisions: [SalaryRevision!]!
+}
+
 type EmployeePage {
   items: [Employee!]!
   page: Int!
   pageSize: Int!
   total: Int!
+}
+
+type EmployeeProfile {
+  firstName: String!
+  fullName: String!
+  id: ID!
+  lastName: String!
 }
 
 type EmployeeRef {
@@ -365,6 +380,11 @@ enum EntryStatus {
   SUBMITTED
 }
 
+type EsiInfo {
+  eligible: Boolean!
+  number: String
+}
+
 enum FeedbackCategory {
   COLLABORATION
   IMPROVEMENT
@@ -377,10 +397,52 @@ enum FeedbackVisibility {
   SHARED
 }
 
+type FinanceSummary {
+  identityDocuments: [IdentityDocument!]!
+  lastPayrollCycle: PayrollCycleSummary
+  payment: PaymentInfo!
+  statutory: StatutoryInfo!
+}
+
 enum Gender {
   FEMALE
   MALE
   OTHER
+}
+
+enum GoalApprovalDecision {
+  APPROVE
+  REJECT
+}
+
+enum GoalApprovalStatus {
+  APPROVED
+  NOT_REQUIRED
+  PENDING
+  REJECTED
+}
+
+enum GoalChangeDecision {
+  APPROVE
+  REJECT
+}
+
+type GoalChangeRequest {
+  createdAt: String!
+  goal: PerformanceGoal!
+  id: ID!
+  keyResultId: ID
+  keyResultName: String
+  requestedChanges: String
+  requester: PerformanceEmployee
+  type: GoalChangeType!
+}
+
+enum GoalChangeType {
+  DELETE_GOAL
+  DELETE_KEY_RESULT
+  EDIT_GOAL
+  EDIT_KEY_RESULT
 }
 
 enum GoalDataSource {
@@ -399,9 +461,46 @@ type GoalHistory {
 }
 
 type GoalKeyResult {
+  completed: Boolean!
+  details: GoalKeyResultDetails!
   id: ID!
   name: String!
   position: Int!
+}
+
+input GoalKeyResultCreateInput {
+  description: String
+  dueAt: String!
+  name: String!
+  priority: GoalPriority!
+  scope: GoalScope!
+  startsAt: String!
+  successMetric: SuccessMetricInput!
+}
+
+type GoalKeyResultDetails {
+  deletionRequested: Boolean!
+  description: String
+  dueAt: String!
+  employee: PerformanceEmployee
+  priority: GoalPriority!
+  progress: Int!
+  scope: GoalScope!
+  startsAt: String!
+  successMetric: SuccessMetric
+}
+
+input GoalKeyResultUpdateInput {
+  comment: String
+  completed: Boolean
+  description: String
+  dueAt: String
+  name: String
+  priority: GoalPriority
+  progress: Int
+  scope: GoalScope
+  startsAt: String
+  successMetric: SuccessMetricInput
 }
 
 enum GoalPriority {
@@ -430,6 +529,48 @@ enum GoalScope {
 enum HalfDayPart {
   FIRST_HALF
   SECOND_HALF
+}
+
+type IdentityDocument {
+  address: String
+  dateOfBirth: String
+  enrollmentNumber: String
+  fileCount: Int!
+  fullNumber: String
+  gender: Gender
+  id: ID!
+  maskedNumber: String!
+  nameOnDocument: String!
+  parentName: String
+  slot: IdentitySlot!
+  type: IdentityDocumentType!
+  verified: Boolean!
+  verifiedAt: String
+}
+
+input IdentityDocumentInput {
+  address: String
+  dateOfBirth: String
+  enrollmentNumber: String
+  fileCount: Int
+  gender: Gender
+  nameOnDocument: String!
+  number: String!
+  parentName: String
+  slot: IdentitySlot!
+  type: IdentityDocumentType!
+  verified: Boolean
+}
+
+enum IdentityDocumentType {
+  AADHAAR
+  PAN
+}
+
+enum IdentitySlot {
+  ADDRESS_PROOF
+  PAN
+  PHOTO_ID
 }
 
 enum LeaveAccrual {
@@ -591,8 +732,14 @@ type LogLeave {
   leaveType: String!
 }
 
+type LwfInfo {
+  enabled: Boolean!
+}
+
 type Mutation {
   addEmergencyContact(employeeId: ID!, input: EmergencyContactInput!): EmergencyContact!
+  addGoalKeyResult(goalId: ID!, input: GoalKeyResultCreateInput!): Boolean!
+  addSalaryRevision(employeeId: ID!, input: SalaryRevisionInput!): SalaryRevision!
   adjustLeaveBalance(input: AdjustLeaveBalanceInput!): LeaveBalance!
   allocateLeaveBalances(year: Int!): Int!
   applyLeave(input: ApplyLeaveInput!): LeaveRequest!
@@ -618,21 +765,29 @@ type Mutation {
   createShift(input: ShiftInput!): Shift!
   createTeam(departmentId: ID!, leadId: ID, name: String!): Team!
   deleteGoal(id: ID!): Boolean!
+  deleteGoalKeyResult(goalId: ID!, keyResultId: ID!): Boolean!
+  deletePayslip(id: ID!): Boolean!
   exitEmployee(exitedAt: String!, id: ID!): Employee!
   markAllNotificationsRead: Int!
   markNotificationRead(id: ID!): Notification!
+  publishPayslip(employeeId: ID!, input: PublishPayslipInput!): Payslip!
   reassignManager(effectiveAt: String, employeeId: ID!, managerId: ID, reason: String, secondaryManagerId: ID): Employee!
   removeEmergencyContact(id: ID!): Boolean!
   removeProjectMember(employeeId: ID!, projectId: ID!): Project!
+  removeSalaryRevision(id: ID!): Boolean!
   requestRegularization(input: RegularizationInput!): RegularizationRequest!
+  reviewGoal(decision: GoalApprovalDecision!, id: ID!, note: String): PerformanceGoal!
+  reviewGoalChangeRequest(decision: GoalChangeDecision!, id: ID!, note: String): Boolean!
   reviewLeave(approve: Boolean, decision: LeaveDecision, id: ID!, note: String): LeaveRequest!
   reviewRegularization(approve: Boolean!, id: ID!, note: String): RegularizationRequest!
   reviewTimesheet(approve: Boolean!, employeeId: ID!, note: String, taskId: ID!, weekStart: String!): Int!
   saveTimesheetEntries(entries: [TimesheetEntryInput!]!, weekStart: String!): Timesheet!
   setBankAccount(employeeId: ID!, input: BankAccountInput!): BankAccount!
   setDefaultShift(id: ID!): Shift!
+  setIdentityDocument(employeeId: ID!, input: IdentityDocumentInput!): IdentityDocument!
   setLeaveTypeActive(id: ID!, isActive: Boolean!): LeaveType!
   setOrganizationUnitActive(entity: String!, id: ID!, isActive: Boolean!): Boolean!
+  setPayrollProfile(employeeId: ID!, input: PayrollProfileInput!): PayrollProfile!
   setProjectMember(employeeId: ID!, projectId: ID!, role: ProjectRole): Project!
   setProjectStatus(id: ID!, status: ProjectStatus!): Project!
   setProjectTaskActive(id: ID!, isActive: Boolean!): Project!
@@ -645,6 +800,7 @@ type Mutation {
   updateDesignation(grade: String, id: ID!, level: Int, title: String!): Designation!
   updateEmployee(id: ID!, input: UpdateEmployeeInput!): Employee!
   updateGoal(id: ID!, input: PerformanceGoalUpdateInput!): PerformanceGoal!
+  updateGoalKeyResult(goalId: ID!, input: GoalKeyResultUpdateInput!, keyResultId: ID!): GoalKeyResult!
   updateGoalProgress(comment: String, id: ID!, progress: Int!): PerformanceGoal!
   updateLeaveType(id: ID!, input: LeaveTypeUpdateInput!): LeaveType!
   updateLocation(address: String, city: String, country: String, id: ID!, name: String!): Location!
@@ -652,6 +808,13 @@ type Mutation {
   updateProjectTask(id: ID!, input: ProjectTaskInput!): Project!
   updateShift(id: ID!, input: ShiftInput!): Shift!
   updateTeam(departmentId: ID!, id: ID!, leadId: ID, name: String!): Team!
+}
+
+type MySalary {
+  currentAnnualCompensation: Float
+  payCycle: PayCycle!
+  revisions: [SalaryRevision!]!
+  taxRegime: TaxRegime!
 }
 
 type NewJoiner {
@@ -686,6 +849,10 @@ enum NotificationType {
   LEAVE_CANCELLED
   LEAVE_REJECTED
   LEAVE_REQUESTED
+  OBJECTIVE_APPROVAL_REQUESTED
+  OBJECTIVE_ASSIGNED
+  OBJECTIVE_CHANGE_REQUESTED
+  OBJECTIVE_REVIEWED
   PROJECT_ASSIGNED
   PROJECT_REMOVED
   PROJECT_ROLE_CHANGED
@@ -768,6 +935,113 @@ type PastDueWeek {
   weekStart: String!
 }
 
+enum PayCycle {
+  BIWEEKLY
+  MONTHLY
+  WEEKLY
+}
+
+type PaymentInfo {
+  accountHolder: String
+  accountNumber: String
+  bankName: String
+  branch: String
+  ifsc: String
+  mode: PaymentMode!
+}
+
+enum PaymentMode {
+  BANK_TRANSFER
+  CASH
+  CHEQUE
+}
+
+type PayrollCycleSummary {
+  lossOfPayDays: Float!
+  month: Int!
+  periodEnd: String!
+  periodStart: String!
+  workingDays: Float!
+  year: Int!
+}
+
+type PayrollProfile {
+  bankBranch: String
+  employeeId: ID!
+  esiEligible: Boolean!
+  esiNumber: String
+  id: ID!
+  lwfEnabled: Boolean!
+  payCycle: PayCycle!
+  paymentMode: PaymentMode!
+  pfAccountName: String
+  pfEnabled: Boolean!
+  pfJoinedAt: String
+  pfNumber: String
+  taxRegime: TaxRegime!
+  uan: String
+}
+
+input PayrollProfileInput {
+  bankBranch: String
+  esiEligible: Boolean
+  esiNumber: String
+  lwfEnabled: Boolean
+  payCycle: PayCycle
+  paymentMode: PaymentMode
+  pfAccountName: String
+  pfEnabled: Boolean
+  pfJoinedAt: String
+  pfNumber: String
+  taxRegime: TaxRegime
+  uan: String
+}
+
+type Payslip {
+  contributions: [PayslipLine!]!
+  details: PayslipEmployeeDetails!
+  earnings: [PayslipLine!]!
+  id: ID!
+  lossOfPayDays: Float!
+  month: Int!
+  netPay: Float!
+  payableDays: Float!
+  periodEnd: String!
+  periodStart: String!
+  publishedAt: String!
+  totalContributions: Float!
+  totalEarnings: Float!
+  totalWorkingDays: Float!
+  year: Int!
+}
+
+type PayslipEmployeeDetails {
+  bankAccountMasked: String
+  bankName: String
+  companyName: String
+  dateJoined: String
+  department: String
+  designation: String
+  employeeCode: String
+  employeeName: String
+  esiNumber: String
+  ifsc: String
+  panMasked: String
+  paymentMode: PaymentMode
+  pfNumber: String
+  uan: String
+}
+
+type PayslipLine {
+  amount: Float!
+  name: String!
+}
+
+input PayslipLineInput {
+  amount: Float!
+  name: String!
+}
+
 type PerformanceEmployee {
   departmentId: ID!
   employeeCode: String!
@@ -795,7 +1069,10 @@ input PerformanceFeedbackInput {
 }
 
 type PerformanceGoal {
+  approvalStatus: GoalApprovalStatus!
+  changeRequestPending: Boolean!
   createdAt: String!
+  deletionRequested: Boolean!
   description: String
   dueAt: String!
   employee: PerformanceEmployee
@@ -843,6 +1120,14 @@ input PerformanceGoalUpdateInput {
   successMetric: SuccessMetricInput
   target: String
   title: String
+}
+
+type PfInfo {
+  accountName: String
+  enabled: Boolean!
+  joinedAt: String
+  number: String
+  uan: String
 }
 
 type Project {
@@ -937,6 +1222,15 @@ type ProjectTimesheets {
   weeks: [ProjectTimesheetWeek!]!
 }
 
+input PublishPayslipInput {
+  contributions: [PayslipLineInput!]
+  earnings: [PayslipLineInput!]!
+  lossOfPayDays: Float
+  month: Int!
+  totalWorkingDays: Float!
+  year: Int!
+}
+
 type Query {
   attendance(employeeId: ID, from: String, page: Int, pageSize: Int, status: AttendanceStatus, to: String): AttendancePage!
   attendanceStats(from: String, period: StatsPeriod!, to: String): AttendanceStats!
@@ -951,6 +1245,7 @@ type Query {
   employee(id: ID!): Employee
   employeeCard(employeeId: ID!): DirectoryEmployee
   employeeDirectory(businessUnitId: ID, costCentreId: ID, departmentId: ID, designationId: ID, employmentType: EmploymentType, locationId: ID, managerId: ID, page: Int, pageSize: Int, search: String, sortBy: DirectorySortField, sortDir: DirectorySortDirection, status: EmploymentStatus, teamId: ID): DirectoryPage!
+  employeeFinance(employeeId: ID!): EmployeeFinance!
   employeeLeaveBalances(employeeId: ID!, year: Int): [LeaveBalance!]!
   employeeOrganizationHistory(employeeId: ID!): [OrganizationHistoryEntry!]!
   employeeTimesheet(employeeId: ID!, weekStart: String!): Timesheet!
@@ -968,17 +1263,21 @@ type Query {
   myAllocatedProjects(search: String): [AllocatedProject!]!
   myAttendanceLog(from: String!, to: String!): [AttendanceLogDay!]!
   myAttendanceToday: Attendance
+  myFinanceSummary: FinanceSummary!
   myGoals: [PerformanceGoal!]!
   myLeaveBalances(year: Int): [LeaveBalance!]!
   myLeaveGender: Gender
   myLeaveRequests(page: Int, pageSize: Int, search: String, status: LeaveStatus, year: Int): LeaveRequestList!
   myManager: DirectoryEmployee
   myPastDueTimesheets: [PastDueWeek!]!
+  myPayslipYears: [Int!]!
+  myPayslips(year: Int): [Payslip!]!
   myProjectTime(from: String!, to: String!): [ProjectTime!]!
   myProjectTimesheets(from: String!, projectId: ID!, to: String!): ProjectTimesheets!
   myRegularizationBalance: RegularizationBalance!
   myRegularizations(page: Int, pageSize: Int, status: RegularizationStatus): RegularizationPage!
   myRejectedTimesheets(page: Int, pageSize: Int): RejectedTimesheetPage!
+  mySalary: MySalary!
   myTimeSummary(from: String!, to: String!): TimeSummary!
   myTimesheet(weekStart: String!): Timesheet!
   myTimesheetActivity(weekStart: String!): [TimesheetActivityItem!]!
@@ -987,6 +1286,8 @@ type Query {
   orgTree(departmentId: ID, depth: Int, locationId: ID, rootId: ID, teamId: ID): [OrgNode!]!
   organizationStats: OrganizationStats!
   pendingApprovalsCount: Int!
+  pendingGoalApprovals: [PerformanceGoal!]!
+  pendingGoalChangeRequests: [GoalChangeRequest!]!
   pendingLeaveApprovals(page: Int, pageSize: Int, search: String): LeaveRequestList!
   project(id: ID!): Project
   projects(page: Int, pageSize: Int, search: String, status: ProjectStatus): ProjectPage!
@@ -1073,6 +1374,29 @@ enum Role {
   SUPER_ADMIN
 }
 
+type SalaryComponent {
+  annualAmount: Float!
+  name: String!
+}
+
+input SalaryComponentInput {
+  annualAmount: Float!
+  name: String!
+}
+
+type SalaryRevision {
+  annualAmount: Float!
+  components: [SalaryComponent!]!
+  effectiveFrom: String!
+  id: ID!
+  isCurrent: Boolean!
+}
+
+input SalaryRevisionInput {
+  components: [SalaryComponentInput!]!
+  effectiveFrom: String!
+}
+
 enum SessionSource {
   MANUAL
   REGULARIZATION
@@ -1109,6 +1433,12 @@ enum StatsPeriod {
   LAST_MONTH
   LAST_WEEK
   THIS_MONTH
+}
+
+type StatutoryInfo {
+  esi: EsiInfo!
+  lwf: LwfInfo!
+  pf: PfInfo!
 }
 
 type SuccessMetric {
@@ -1148,6 +1478,11 @@ type TaskRef {
 type TaskTime {
   minutes: Int!
   task: TaskRef!
+}
+
+enum TaxRegime {
+  NEW
+  OLD
 }
 
 type Team {
@@ -1305,6 +1640,7 @@ input UpdateEmployeeInput {
 
 type User {
   email: String!
+  employee: EmployeeProfile
   id: ID!
   role: Role!
 }

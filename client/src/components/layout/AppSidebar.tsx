@@ -13,10 +13,11 @@ import {
   ME_PERFORMANCE_TAB,
   ME_TABS,
   MY_SPACE,
+  ROLE_NAV,
   isActivePath,
   isVisible,
-  modeForPath,
   visibleAdminSections,
+  type NavMode,
   type NavItem,
 } from "@/components/layout/nav-config";
 
@@ -270,19 +271,28 @@ function OrgItem({ item, pathname, onClose }: { item: NavItem; pathname: string;
 
 export default function AppSidebar({
   role,
+  mode,
   open,
   onClose,
+  onSelectMySpace,
 }: {
   role?: Role;
+  mode: NavMode;
   open: boolean;
   onClose: () => void;
+  onSelectMySpace: () => void;
 }) {
   const pathname = usePathname();
   const isAdmin = !!role && ADMIN_ROLES.includes(role);
-  const adminMode = isAdmin && modeForPath(pathname) === "admin";
-  const items = adminMode
+  const items = isAdmin && mode === "admin"
     ? [HOME, ...visibleAdminSections(role).flatMap((s) => s.items)]
-    : MY_SPACE.filter((item) => isVisible(item, role));
+    : mode === "role"
+      ? [
+          ...MY_SPACE.slice(0, 3).filter((item) => isVisible(item, role)),
+          ...ROLE_NAV.filter((item) => isVisible(item, role)),
+          ...MY_SPACE.slice(3).filter((item) => isVisible(item, role)),
+        ]
+      : MY_SPACE.filter((item) => isVisible(item, role));
 
   return (
     <>
@@ -302,7 +312,10 @@ export default function AppSidebar({
       >
         <Link
           href="/dashboard"
-          onClick={onClose}
+          onClick={() => {
+            onSelectMySpace();
+            onClose();
+          }}
           className="app-theme-header-deep flex h-[60px] shrink-0 items-center justify-center gap-2 px-3 text-white md:flex-col md:gap-0"
         >
           <Image src="/logo-icon.png" alt="" width={30} height={30} className="size-[30px] object-contain" />
@@ -316,6 +329,16 @@ export default function AppSidebar({
               <MeItem key={item.href} item={item} pathname={pathname} onClose={onClose} />
             ) : item.label === "Org" ? (
               <OrgItem key={item.href} item={item} pathname={pathname} onClose={onClose} />
+            ) : item.label === "Home" ? (
+              <NavLink
+                key={item.href}
+                item={item}
+                pathname={pathname}
+                onClose={() => {
+                  onSelectMySpace();
+                  onClose();
+                }}
+              />
             ) : (
               <NavLink key={item.href} item={item} pathname={pathname} onClose={onClose} />
             )

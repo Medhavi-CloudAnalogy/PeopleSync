@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -287,6 +288,7 @@ export default function EmployeeDetailPage() {
                     {employee.status !== "EXITED" && (
                         <RoleGate allow={HR_ROLES}>
                             <Button variant="outline" size="sm" onClick={() => setEditing(true)}>Edit</Button>
+                            <Button asChild variant="outline" size="sm"><Link href={`/employees/${employee.id}/payroll`}>Payroll</Link></Button>
                             <ExitEmployeeDialog id={employee.id} />
                         </RoleGate>
                     )}

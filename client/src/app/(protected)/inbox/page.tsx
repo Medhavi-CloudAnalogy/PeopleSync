@@ -1,10 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Archive, Bell, Inbox } from "lucide-react";
 import { NotificationList } from "@/components/notifications/NotificationList";
 import { LeaveNotificationReviewDialog } from "@/components/notifications/LeaveNotificationReviewDialog";
+import { ObjectiveApprovalQueue } from "@/components/performance/ObjectiveApprovalQueue";
 import { HR_ROLES } from "@/lib/roles";
 import { notificationDestination } from "@/lib/notification-destination";
 import { useMe } from "@/hooks/auth/useMe";
@@ -43,15 +44,26 @@ export default function InboxPage() {
   const [page, setPage] = useState(1);
   const [selectedLeaveNotification, setSelectedLeaveNotification] = useState<AppNotification | null>(null);
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { data: me } = useMe();
   const pageSize = 20;
   const notificationCount = useUnreadNotificationCount();
   const notifications = useNotifications({ page, pageSize }, activeTab === "notifications");
   const markAllRead = useMarkAllNotificationsRead();
   const canReviewLeave = Boolean(me && (HR_ROLES.includes(me.role) || me.role === "MANAGER"));
+  const canReviewObjectives = Boolean(me && (HR_ROLES.includes(me.role) || me.role === "MANAGER"));
   const activeTabConfig = inboxTabs.find((tab) => tab.id === activeTab)!;
   const EmptyIcon = activeTabConfig.icon;
   const emptyState = emptyStates[activeTab];
+
+  // Sync the tab when the ?tab= param changes, by adjusting state during render
+  // (avoids setState inside an effect).
+  const tabParam = searchParams.get("tab");
+  const [prevTabParam, setPrevTabParam] = useState(tabParam);
+  if (tabParam !== prevTabParam) {
+    setPrevTabParam(tabParam);
+    if (tabParam === "action") setActiveTab("action");
+  }
 
   function openNotification(notification: AppNotification) {
     if (
@@ -115,6 +127,8 @@ export default function InboxPage() {
         className={`mx-auto w-full px-4 py-8 sm:px-6 lg:px-8 ${
           activeTab === "notifications"
             ? "max-w-4xl"
+            : activeTab === "action" && canReviewObjectives
+              ? "max-w-7xl items-start"
             : "flex min-h-[min(60vh,520px)] max-w-7xl items-center justify-center py-12"
         }`}
       >
@@ -137,6 +151,8 @@ export default function InboxPage() {
               onOpenNotification={openNotification}
             />
           </div>
+        ) : activeTab === "action" && canReviewObjectives ? (
+          <ObjectiveApprovalQueue enabled={canReviewObjectives} />
         ) : (
           <div className="flex max-w-md flex-col items-center text-center">
             <div className="mb-5 flex size-16 items-center justify-center rounded-full bg-primary/10 text-primary">

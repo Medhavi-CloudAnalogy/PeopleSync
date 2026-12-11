@@ -16,7 +16,11 @@ export type NotificationType =
   | "PROJECT_ASSIGNED"
   | "PROJECT_ROLE_CHANGED"
   | "PROJECT_REMOVED"
-  | "TICKET_RAISED";
+  | "TICKET_RAISED"
+  | "OBJECTIVE_APPROVAL_REQUESTED"
+  | "OBJECTIVE_CHANGE_REQUESTED"
+  | "OBJECTIVE_ASSIGNED"
+  | "OBJECTIVE_REVIEWED";
 
 export type AppNotification = {
   id: string;

@@ -80,6 +80,7 @@ export function useNotificationEvents() {
     const refreshNotificationQueries = () => {
       void queryClient.invalidateQueries({ queryKey: COUNT_KEY });
       void queryClient.invalidateQueries({ queryKey: LIST_KEY });
+      void queryClient.invalidateQueries({ queryKey: ["performance"] });
       for (const queryKey of LEAVE_QUERY_KEYS) {
         void queryClient.invalidateQueries({ queryKey });
       }
