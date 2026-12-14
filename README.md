@@ -143,6 +143,14 @@ npm run codegen
 
 No existing organization records are deleted by the migration or by these code changes. Deploy the migration before enabling the new organization operations in an environment.
 
+### Employee identity and payroll profiles
+
+Employees can read their own identity and payroll profile; HR, ADMIN, and SUPER_ADMIN can manage identity documents, verify them, and edit payroll details. Managers cannot access these records. Identity numbers and payroll identifiers are encrypted with `BANK_ENCRYPTION_KEY`; employees see only masked payroll identifiers.
+
+Identity-document uploads require a private S3 bucket. Set `IDENTITY_DOCUMENT_S3_BUCKET` and `IDENTITY_DOCUMENT_S3_REGION` in `server\.env`, and configure the server's AWS credential provider with access limited to the identity-document object prefix (`PutObject`, `HeadObject`, `GetObject`, and `DeleteObject`). Keep S3 Block Public Access enabled and configure bucket CORS to allow the client origin to `PUT` with `Content-Type` and `x-amz-server-side-encryption` headers. The server signs short-lived upload and download URLs and requires AES256 server-side encryption for uploads.
+
+The identity-file and encrypted-payroll schema migration is not applied automatically. Prisma migrations use `DATABASE_DIRECT_URL` when configured; set it to the current non-pooled Prisma Postgres connection string because the pooled URL may not support migration advisory locks. After reviewing the migration and taking the required database backup, deploy it, generate Prisma Client, then run `npm run payroll:encrypt-legacy` from `server` to encrypt and clear any existing plaintext PF, UAN, and ESI numbers. Do not start the one-time backfill before the migration is applied. Salary revisions and payslip publishing are separate workflows and are not exposed in the current profile UI/API.
+
 ---
 
 ## 💻 Develop with live reload (recommended)

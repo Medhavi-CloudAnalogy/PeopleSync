@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { GraphQLError } from "graphql";
 import type { GraphQLContext } from "../../context";
-import { HR_ROLES, requireAuth } from "../../../utils/guards";
+import { HR_ROLES, requireRole } from "../../../utils/guards";
 import { parseInput } from "../../../utils/validation";
 import { writeAudit } from "../../../utils/audit";
 import { decrypt, encrypt, last4 } from "../../../utils/crypto";
@@ -55,14 +55,11 @@ export const bankAccountResolvers = {
       args: { employeeId: string; input?: unknown },
       ctx: GraphQLContext
     ) => {
-      requireAuth(ctx);
+      const actor = requireRole(ctx, ...HR_ROLES);
       const input = parseInput(bankAccountInput, args.input);
 
       const employee = await ctx.prisma.employee.findUnique({ where: { id: args.employeeId } });
       if (!employee) throw badInput("Employee not found");
-      if (!(await canManageBank(ctx, employee.userId))) {
-        throw new GraphQLError("Forbidden", { extensions: { code: "FORBIDDEN", http: { status: 403 } } });
-      }
 
       const data = {
         accountHolder: input.accountHolder,
@@ -80,7 +77,7 @@ export const bankAccountResolvers = {
         });
 
         // Only the last 4 and bank name, never the encrypted value or IFSC
-        await writeAudit(tx, ctx.user!.id, {
+        await writeAudit(tx, actor.id, {
           action: "employee.bank_account.set",
           entity: "Employee",
           entityId: args.employeeId,

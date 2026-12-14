@@ -105,13 +105,20 @@ describe("setBankAccount", () => {
     expect(err.message).toMatch(/employee not found/i);
   });
 
-  it.each(["EMPLOYEE", "MANAGER"])("forbids a %s from setting someone else's bank account", async (role) => {
-    expect(await codeOf(set({ employeeId: "e2", input: validInput() }, role, { userId: "other" }))).toBe("FORBIDDEN");
+  it.each(["EMPLOYEE", "MANAGER"])("forbids a %s from changing their own bank account", async (role) => {
+    expect(await codeOf(set({ employeeId: "e2", input: validInput() }, role, { userId: "u2" }))).toBe("FORBIDDEN");
+    expect(prisma.employee.findUnique).not.toHaveBeenCalled();
     expect(prisma.bankAccount.upsert).not.toHaveBeenCalled();
   });
 
-  it("lets an employee set their own bank account", async () => {
-    await set({ employeeId: "e2", input: validInput() }, "EMPLOYEE", { userId: "u2" });
+  it.each(["EMPLOYEE", "MANAGER"])("forbids a %s from changing another employee's bank account", async (role) => {
+    expect(await codeOf(set({ employeeId: "e2", input: validInput() }, role, { userId: "other" }))).toBe("FORBIDDEN");
+    expect(prisma.employee.findUnique).not.toHaveBeenCalled();
+    expect(prisma.bankAccount.upsert).not.toHaveBeenCalled();
+  });
+
+  it.each(["HR", "ADMIN", "SUPER_ADMIN"])("allows %s to change a bank account", async (role) => {
+    await set({ employeeId: "e2", input: validInput() }, role);
     expect(prisma.bankAccount.upsert).toHaveBeenCalledTimes(1);
   });
 

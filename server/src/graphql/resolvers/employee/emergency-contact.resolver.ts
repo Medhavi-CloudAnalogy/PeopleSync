@@ -70,6 +70,42 @@ export const emergencyContactResolvers = {
       });
     },
 
+    updateEmergencyContact: async (
+      _: unknown,
+      args: { id: string; input?: unknown },
+      ctx: GraphQLContext
+    ) => {
+      requireAuth(ctx);
+      const input = parseInput(contactInput, args.input);
+      const contact = await ctx.prisma.emergencyContact.findUnique({
+        where: { id: args.id },
+        include: { employee: { select: { userId: true } } },
+      });
+      if (!contact) throw badInput("Contact not found");
+      if (!(await canManageContacts(ctx, contact.employee.userId))) {
+        throw new GraphQLError("Forbidden", { extensions: { code: "FORBIDDEN", http: { status: 403 } } });
+      }
+
+      return ctx.prisma.$transaction(async (tx) => {
+        if (input.isPrimary) {
+          await tx.emergencyContact.updateMany({
+            where: { employeeId: contact.employeeId, id: { not: args.id } },
+            data: { isPrimary: false },
+          });
+        }
+        const updated = await tx.emergencyContact.update({
+          where: { id: args.id },
+          data: input,
+        });
+        await writeAudit(tx, ctx.user!.id, {
+          action: "employee.emergency_contact.update",
+          entity: "Employee",
+          entityId: contact.employeeId,
+        });
+        return updated;
+      });
+    },
+
     removeEmergencyContact: async (
       _: unknown,
       args: { id: string },

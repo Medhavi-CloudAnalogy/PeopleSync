@@ -358,17 +358,76 @@ export type Employee = {
   firstName: Scalars['String']['output'];
   gender?: Maybe<Gender>;
   id: Scalars['ID']['output'];
+  identityDocuments: Array<IdentityDocument>;
   joinedAt?: Maybe<Scalars['String']['output']>;
   lastName: Scalars['String']['output'];
   location: Location;
   manager?: Maybe<EmployeeRef>;
+  payrollProfile?: Maybe<PayrollProfile>;
   personalEmail?: Maybe<Scalars['String']['output']>;
   phone?: Maybe<Scalars['String']['output']>;
   probationEndsAt?: Maybe<Scalars['String']['output']>;
+  profileDetails: EmployeeProfileDetails;
   role: Role;
+  secondLevelManager?: Maybe<EmployeeRef>;
   secondaryManager?: Maybe<EmployeeRef>;
   status: EmploymentStatus;
   team?: Maybe<Team>;
+};
+
+export type EmployeeEducation = {
+  __typename?: 'EmployeeEducation';
+  branch?: Maybe<Scalars['String']['output']>;
+  completedAt?: Maybe<Scalars['String']['output']>;
+  degree?: Maybe<Scalars['String']['output']>;
+  grade?: Maybe<Scalars['String']['output']>;
+  institution?: Maybe<Scalars['String']['output']>;
+  location?: Maybe<Scalars['String']['output']>;
+  qualification: Scalars['String']['output'];
+  startedAt?: Maybe<Scalars['String']['output']>;
+};
+
+export type EmployeeEducationInput = {
+  branch?: InputMaybe<Scalars['String']['input']>;
+  completedAt?: InputMaybe<Scalars['String']['input']>;
+  degree?: InputMaybe<Scalars['String']['input']>;
+  grade?: InputMaybe<Scalars['String']['input']>;
+  institution?: InputMaybe<Scalars['String']['input']>;
+  location?: InputMaybe<Scalars['String']['input']>;
+  qualification: Scalars['String']['input'];
+  startedAt?: InputMaybe<Scalars['String']['input']>;
+};
+
+export type EmployeeExperience = {
+  __typename?: 'EmployeeExperience';
+  companyName: Scalars['String']['output'];
+  endDate?: Maybe<Scalars['String']['output']>;
+  jobTitle?: Maybe<Scalars['String']['output']>;
+  startDate?: Maybe<Scalars['String']['output']>;
+  totalTenure?: Maybe<Scalars['String']['output']>;
+};
+
+export type EmployeeExperienceInput = {
+  companyName: Scalars['String']['input'];
+  endDate?: InputMaybe<Scalars['String']['input']>;
+  jobTitle?: InputMaybe<Scalars['String']['input']>;
+  startDate?: InputMaybe<Scalars['String']['input']>;
+  totalTenure?: InputMaybe<Scalars['String']['input']>;
+};
+
+export type EmployeeFamilyMember = {
+  __typename?: 'EmployeeFamilyMember';
+  contactNumber?: Maybe<Scalars['String']['output']>;
+  dateOfBirth?: Maybe<Scalars['String']['output']>;
+  name: Scalars['String']['output'];
+  relation: Scalars['String']['output'];
+};
+
+export type EmployeeFamilyMemberInput = {
+  contactNumber?: InputMaybe<Scalars['String']['input']>;
+  dateOfBirth?: InputMaybe<Scalars['String']['input']>;
+  name: Scalars['String']['input'];
+  relation: Scalars['String']['input'];
 };
 
 export type EmployeeFinance = {
@@ -377,6 +436,65 @@ export type EmployeeFinance = {
   payrollProfile?: Maybe<PayrollProfile>;
   payslips: Array<Payslip>;
   revisions: Array<SalaryRevision>;
+};
+
+export type EmployeeJobProfileDetails = {
+  __typename?: 'EmployeeJobProfileDetails';
+  airTicketPolicy?: Maybe<Scalars['String']['output']>;
+  attendanceNumber?: Maybe<Scalars['String']['output']>;
+  attendancePenalizationPolicy?: Maybe<Scalars['String']['output']>;
+  attendanceTimeTrackingPolicy?: Maybe<Scalars['String']['output']>;
+  band?: Maybe<Scalars['String']['output']>;
+  contractStatus?: Maybe<Scalars['String']['output']>;
+  expensePolicy?: Maybe<Scalars['String']['output']>;
+  grade?: Maybe<Scalars['String']['output']>;
+  hiringType?: Maybe<Scalars['String']['output']>;
+  holidayCalendar?: Maybe<Scalars['String']['output']>;
+  joiningEntity?: Maybe<Scalars['String']['output']>;
+  leavePlan?: Maybe<Scalars['String']['output']>;
+  loanPolicy?: Maybe<Scalars['String']['output']>;
+  noticePeriod?: Maybe<Scalars['String']['output']>;
+  overtime?: Maybe<Scalars['String']['output']>;
+  payBand?: Maybe<Scalars['String']['output']>;
+  payGrade?: Maybe<Scalars['String']['output']>;
+  payrollTimeSource?: Maybe<Scalars['String']['output']>;
+  secondaryJobTitle?: Maybe<Scalars['String']['output']>;
+  shift?: Maybe<Scalars['String']['output']>;
+  shiftAllowancePolicy?: Maybe<Scalars['String']['output']>;
+  shiftWeeklyOffRule?: Maybe<Scalars['String']['output']>;
+  timeType?: Maybe<Scalars['String']['output']>;
+  timesheetPolicy?: Maybe<Scalars['String']['output']>;
+  weeklyOffPolicy?: Maybe<Scalars['String']['output']>;
+  workerType?: Maybe<Scalars['String']['output']>;
+};
+
+export type EmployeeJobProfileDetailsInput = {
+  airTicketPolicy?: InputMaybe<Scalars['String']['input']>;
+  attendanceNumber?: InputMaybe<Scalars['String']['input']>;
+  attendancePenalizationPolicy?: InputMaybe<Scalars['String']['input']>;
+  attendanceTimeTrackingPolicy?: InputMaybe<Scalars['String']['input']>;
+  band?: InputMaybe<Scalars['String']['input']>;
+  contractStatus?: InputMaybe<Scalars['String']['input']>;
+  expensePolicy?: InputMaybe<Scalars['String']['input']>;
+  grade?: InputMaybe<Scalars['String']['input']>;
+  hiringType?: InputMaybe<Scalars['String']['input']>;
+  holidayCalendar?: InputMaybe<Scalars['String']['input']>;
+  joiningEntity?: InputMaybe<Scalars['String']['input']>;
+  leavePlan?: InputMaybe<Scalars['String']['input']>;
+  loanPolicy?: InputMaybe<Scalars['String']['input']>;
+  noticePeriod?: InputMaybe<Scalars['String']['input']>;
+  overtime?: InputMaybe<Scalars['String']['input']>;
+  payBand?: InputMaybe<Scalars['String']['input']>;
+  payGrade?: InputMaybe<Scalars['String']['input']>;
+  payrollTimeSource?: InputMaybe<Scalars['String']['input']>;
+  secondaryJobTitle?: InputMaybe<Scalars['String']['input']>;
+  shift?: InputMaybe<Scalars['String']['input']>;
+  shiftAllowancePolicy?: InputMaybe<Scalars['String']['input']>;
+  shiftWeeklyOffRule?: InputMaybe<Scalars['String']['input']>;
+  timeType?: InputMaybe<Scalars['String']['input']>;
+  timesheetPolicy?: InputMaybe<Scalars['String']['input']>;
+  weeklyOffPolicy?: InputMaybe<Scalars['String']['input']>;
+  workerType?: InputMaybe<Scalars['String']['input']>;
 };
 
 export type EmployeePage = {
@@ -393,6 +511,29 @@ export type EmployeeProfile = {
   fullName: Scalars['String']['output'];
   id: Scalars['ID']['output'];
   lastName: Scalars['String']['output'];
+};
+
+export type EmployeeProfileDetails = {
+  __typename?: 'EmployeeProfileDetails';
+  bloodGroup?: Maybe<Scalars['String']['output']>;
+  currentAddress?: Maybe<Scalars['String']['output']>;
+  displayName?: Maybe<Scalars['String']['output']>;
+  education: Array<EmployeeEducation>;
+  familyMembers: Array<EmployeeFamilyMember>;
+  interestsAndHobbies?: Maybe<Scalars['String']['output']>;
+  jobDetails: EmployeeJobProfileDetails;
+  maritalStatus?: Maybe<Scalars['String']['output']>;
+  middleName?: Maybe<Scalars['String']['output']>;
+  nationality?: Maybe<Scalars['String']['output']>;
+  permanentAddress?: Maybe<Scalars['String']['output']>;
+  physicallyHandicapped?: Maybe<Scalars['Boolean']['output']>;
+  previousExperience: Array<EmployeeExperience>;
+  professionalSummary?: Maybe<Scalars['String']['output']>;
+  residenceNumber?: Maybe<Scalars['String']['output']>;
+  skills: Array<Scalars['String']['output']>;
+  totalWorkExperienceBeforeJoining?: Maybe<Scalars['String']['output']>;
+  whatILoveAboutJob?: Maybe<Scalars['String']['output']>;
+  workNumber?: Maybe<Scalars['String']['output']>;
 };
 
 export type EmployeeRef = {
@@ -570,16 +711,33 @@ export type IdentityDocument = {
   dateOfBirth?: Maybe<Scalars['String']['output']>;
   enrollmentNumber?: Maybe<Scalars['String']['output']>;
   fileCount: Scalars['Int']['output'];
+  files: Array<IdentityDocumentFile>;
   fullNumber?: Maybe<Scalars['String']['output']>;
   gender?: Maybe<Gender>;
   id: Scalars['ID']['output'];
   maskedNumber: Scalars['String']['output'];
   nameOnDocument: Scalars['String']['output'];
+  number?: Maybe<Scalars['String']['output']>;
+  numberLast4: Scalars['String']['output'];
   parentName?: Maybe<Scalars['String']['output']>;
   slot: IdentitySlot;
   type: IdentityDocumentType;
   verified: Scalars['Boolean']['output'];
   verifiedAt?: Maybe<Scalars['String']['output']>;
+};
+
+export type IdentityDocumentDownload = {
+  __typename?: 'IdentityDocumentDownload';
+  downloadUrl: Scalars['String']['output'];
+};
+
+export type IdentityDocumentFile = {
+  __typename?: 'IdentityDocumentFile';
+  contentType: Scalars['String']['output'];
+  createdAt: Scalars['String']['output'];
+  fileName: Scalars['String']['output'];
+  fileSize: Scalars['Int']['output'];
+  id: Scalars['ID']['output'];
 };
 
 export type IdentityDocumentInput = {
@@ -599,6 +757,12 @@ export type IdentityDocumentInput = {
 export type IdentityDocumentType =
   | 'AADHAAR'
   | 'PAN';
+
+export type IdentityDocumentUpload = {
+  __typename?: 'IdentityDocumentUpload';
+  objectKey: Scalars['String']['output'];
+  uploadUrl: Scalars['String']['output'];
+};
 
 export type IdentitySlot =
   | 'ADDRESS_PROOF'
@@ -796,6 +960,7 @@ export type Mutation = {
   createEmployee: Employee;
   createFeedback: PerformanceFeedback;
   createGoal: PerformanceGoal;
+  createIdentityDocumentUploadUrl: IdentityDocumentUpload;
   createLeaveType: LeaveType;
   createLocation: Location;
   createProject: Project;
@@ -806,11 +971,14 @@ export type Mutation = {
   deleteGoalKeyResult: Scalars['Boolean']['output'];
   deletePayslip: Scalars['Boolean']['output'];
   exitEmployee: Employee;
+  getIdentityDocumentDownloadUrl: IdentityDocumentDownload;
   markAllNotificationsRead: Scalars['Int']['output'];
   markNotificationRead: Notification;
   publishPayslip: Payslip;
   reassignManager: Employee;
+  registerIdentityDocumentFile: IdentityDocumentFile;
   removeEmergencyContact: Scalars['Boolean']['output'];
+  removeIdentityDocumentFile: Scalars['Boolean']['output'];
   removeProjectMember: Project;
   removeSalaryRevision: Scalars['Boolean']['output'];
   requestRegularization: RegularizationRequest;
@@ -819,6 +987,7 @@ export type Mutation = {
   reviewLeave: LeaveRequest;
   reviewRegularization: RegularizationRequest;
   reviewTimesheet: Scalars['Int']['output'];
+  saveIdentityDocument: IdentityDocument;
   saveTimesheetEntries: Timesheet;
   setBankAccount: BankAccount;
   setDefaultShift: Shift;
@@ -836,16 +1005,21 @@ export type Mutation = {
   updateCostCentre: CostCentre;
   updateDepartment: Department;
   updateDesignation: Designation;
+  updateEmergencyContact: EmergencyContact;
   updateEmployee: Employee;
+  updateEmployeeProfile: Employee;
   updateGoal: PerformanceGoal;
   updateGoalKeyResult: GoalKeyResult;
   updateGoalProgress: PerformanceGoal;
   updateLeaveType: LeaveType;
   updateLocation: Location;
+  updateMyProfile: Employee;
   updateProject: Project;
   updateProjectTask: Project;
   updateShift: Shift;
   updateTeam: Team;
+  upsertPayrollProfile: PayrollProfile;
+  verifyIdentityDocument: IdentityDocument;
 };
 
 
@@ -961,6 +1135,14 @@ export type MutationCreateGoalArgs = {
 };
 
 
+export type MutationCreateIdentityDocumentUploadUrlArgs = {
+  contentType: Scalars['String']['input'];
+  documentId: Scalars['ID']['input'];
+  fileName: Scalars['String']['input'];
+  fileSize: Scalars['Int']['input'];
+};
+
+
 export type MutationCreateLeaveTypeArgs = {
   input: LeaveTypeInput;
 };
@@ -1019,6 +1201,11 @@ export type MutationExitEmployeeArgs = {
 };
 
 
+export type MutationGetIdentityDocumentDownloadUrlArgs = {
+  fileId: Scalars['ID']['input'];
+};
+
+
 export type MutationMarkNotificationReadArgs = {
   id: Scalars['ID']['input'];
 };
@@ -1039,8 +1226,22 @@ export type MutationReassignManagerArgs = {
 };
 
 
+export type MutationRegisterIdentityDocumentFileArgs = {
+  contentType: Scalars['String']['input'];
+  documentId: Scalars['ID']['input'];
+  fileName: Scalars['String']['input'];
+  fileSize: Scalars['Int']['input'];
+  objectKey: Scalars['String']['input'];
+};
+
+
 export type MutationRemoveEmergencyContactArgs = {
   id: Scalars['ID']['input'];
+};
+
+
+export type MutationRemoveIdentityDocumentFileArgs = {
+  fileId: Scalars['ID']['input'];
 };
 
 
@@ -1095,6 +1296,12 @@ export type MutationReviewTimesheetArgs = {
   note?: InputMaybe<Scalars['String']['input']>;
   taskId: Scalars['ID']['input'];
   weekStart: Scalars['String']['input'];
+};
+
+
+export type MutationSaveIdentityDocumentArgs = {
+  employeeId: Scalars['ID']['input'];
+  input: IdentityDocumentInput;
 };
 
 
@@ -1207,9 +1414,21 @@ export type MutationUpdateDesignationArgs = {
 };
 
 
+export type MutationUpdateEmergencyContactArgs = {
+  id: Scalars['ID']['input'];
+  input: EmergencyContactInput;
+};
+
+
 export type MutationUpdateEmployeeArgs = {
   id: Scalars['ID']['input'];
   input: UpdateEmployeeInput;
+};
+
+
+export type MutationUpdateEmployeeProfileArgs = {
+  employeeId: Scalars['ID']['input'];
+  input: MyProfileUpdateInput;
 };
 
 
@@ -1248,6 +1467,11 @@ export type MutationUpdateLocationArgs = {
 };
 
 
+export type MutationUpdateMyProfileArgs = {
+  input: MyProfileUpdateInput;
+};
+
+
 export type MutationUpdateProjectArgs = {
   id: Scalars['ID']['input'];
   input: ProjectInput;
@@ -1271,6 +1495,44 @@ export type MutationUpdateTeamArgs = {
   id: Scalars['ID']['input'];
   leadId?: InputMaybe<Scalars['ID']['input']>;
   name: Scalars['String']['input'];
+};
+
+
+export type MutationUpsertPayrollProfileArgs = {
+  employeeId: Scalars['ID']['input'];
+  input: PayrollProfileInput;
+};
+
+
+export type MutationVerifyIdentityDocumentArgs = {
+  id: Scalars['ID']['input'];
+  verified: Scalars['Boolean']['input'];
+};
+
+export type MyProfileUpdateInput = {
+  bloodGroup?: InputMaybe<Scalars['String']['input']>;
+  currentAddress?: InputMaybe<Scalars['String']['input']>;
+  dateOfBirth?: InputMaybe<Scalars['String']['input']>;
+  displayName?: InputMaybe<Scalars['String']['input']>;
+  education?: InputMaybe<Array<EmployeeEducationInput>>;
+  familyMembers?: InputMaybe<Array<EmployeeFamilyMemberInput>>;
+  gender?: InputMaybe<Gender>;
+  interestsAndHobbies?: InputMaybe<Scalars['String']['input']>;
+  jobDetails?: InputMaybe<EmployeeJobProfileDetailsInput>;
+  maritalStatus?: InputMaybe<Scalars['String']['input']>;
+  middleName?: InputMaybe<Scalars['String']['input']>;
+  nationality?: InputMaybe<Scalars['String']['input']>;
+  permanentAddress?: InputMaybe<Scalars['String']['input']>;
+  personalEmail?: InputMaybe<Scalars['String']['input']>;
+  phone?: InputMaybe<Scalars['String']['input']>;
+  physicallyHandicapped?: InputMaybe<Scalars['Boolean']['input']>;
+  previousExperience?: InputMaybe<Array<EmployeeExperienceInput>>;
+  professionalSummary?: InputMaybe<Scalars['String']['input']>;
+  residenceNumber?: InputMaybe<Scalars['String']['input']>;
+  skills?: InputMaybe<Array<Scalars['String']['input']>>;
+  totalWorkExperienceBeforeJoining?: InputMaybe<Scalars['String']['input']>;
+  whatILoveAboutJob?: InputMaybe<Scalars['String']['input']>;
+  workNumber?: InputMaybe<Scalars['String']['input']>;
 };
 
 export type MySalary = {
@@ -1757,6 +2019,7 @@ export type Query = {
   myPastDueTimesheets: Array<PastDueWeek>;
   myPayslipYears: Array<Scalars['Int']['output']>;
   myPayslips: Array<Payslip>;
+  myProfile?: Maybe<Employee>;
   myProjectTime: Array<ProjectTime>;
   myProjectTimesheets: ProjectTimesheets;
   myRegularizationBalance: RegularizationBalance;
@@ -2452,13 +2715,16 @@ export type UpdateEmployeeInput = {
   dateOfBirth?: InputMaybe<Scalars['String']['input']>;
   departmentId?: InputMaybe<Scalars['ID']['input']>;
   designationId?: InputMaybe<Scalars['ID']['input']>;
+  displayName?: InputMaybe<Scalars['String']['input']>;
   effectiveAt?: InputMaybe<Scalars['String']['input']>;
   employmentType?: InputMaybe<EmploymentType>;
   firstName?: InputMaybe<Scalars['String']['input']>;
   gender?: InputMaybe<Gender>;
+  jobDetails?: InputMaybe<EmployeeJobProfileDetailsInput>;
   lastName?: InputMaybe<Scalars['String']['input']>;
   locationId?: InputMaybe<Scalars['ID']['input']>;
   managerId?: InputMaybe<Scalars['ID']['input']>;
+  middleName?: InputMaybe<Scalars['String']['input']>;
   personalEmail?: InputMaybe<Scalars['String']['input']>;
   phone?: InputMaybe<Scalars['String']['input']>;
   probationEndsAt?: InputMaybe<Scalars['String']['input']>;
@@ -2585,9 +2851,18 @@ export type ResolversTypes = {
   EmergencyContact: ResolverTypeWrapper<EmergencyContact>;
   EmergencyContactInput: EmergencyContactInput;
   Employee: ResolverTypeWrapper<Employee>;
+  EmployeeEducation: ResolverTypeWrapper<EmployeeEducation>;
+  EmployeeEducationInput: EmployeeEducationInput;
+  EmployeeExperience: ResolverTypeWrapper<EmployeeExperience>;
+  EmployeeExperienceInput: EmployeeExperienceInput;
+  EmployeeFamilyMember: ResolverTypeWrapper<EmployeeFamilyMember>;
+  EmployeeFamilyMemberInput: EmployeeFamilyMemberInput;
   EmployeeFinance: ResolverTypeWrapper<EmployeeFinance>;
+  EmployeeJobProfileDetails: ResolverTypeWrapper<EmployeeJobProfileDetails>;
+  EmployeeJobProfileDetailsInput: EmployeeJobProfileDetailsInput;
   EmployeePage: ResolverTypeWrapper<EmployeePage>;
   EmployeeProfile: ResolverTypeWrapper<EmployeeProfile>;
+  EmployeeProfileDetails: ResolverTypeWrapper<EmployeeProfileDetails>;
   EmployeeRef: ResolverTypeWrapper<EmployeeRef>;
   EmploymentStatus: EmploymentStatus;
   EmploymentType: EmploymentType;
@@ -2616,8 +2891,11 @@ export type ResolversTypes = {
   HalfDayPart: HalfDayPart;
   ID: ResolverTypeWrapper<Scalars['ID']['output']>;
   IdentityDocument: ResolverTypeWrapper<IdentityDocument>;
+  IdentityDocumentDownload: ResolverTypeWrapper<IdentityDocumentDownload>;
+  IdentityDocumentFile: ResolverTypeWrapper<IdentityDocumentFile>;
   IdentityDocumentInput: IdentityDocumentInput;
   IdentityDocumentType: IdentityDocumentType;
+  IdentityDocumentUpload: ResolverTypeWrapper<IdentityDocumentUpload>;
   IdentitySlot: IdentitySlot;
   Int: ResolverTypeWrapper<Scalars['Int']['output']>;
   LeaveAccrual: LeaveAccrual;
@@ -2638,6 +2916,7 @@ export type ResolversTypes = {
   LogLeave: ResolverTypeWrapper<LogLeave>;
   LwfInfo: ResolverTypeWrapper<LwfInfo>;
   Mutation: ResolverTypeWrapper<Record<PropertyKey, never>>;
+  MyProfileUpdateInput: MyProfileUpdateInput;
   MySalary: ResolverTypeWrapper<MySalary>;
   NewJoiner: ResolverTypeWrapper<NewJoiner>;
   Notification: ResolverTypeWrapper<Notification>;
@@ -2766,9 +3045,18 @@ export type ResolversParentTypes = {
   EmergencyContact: EmergencyContact;
   EmergencyContactInput: EmergencyContactInput;
   Employee: Employee;
+  EmployeeEducation: EmployeeEducation;
+  EmployeeEducationInput: EmployeeEducationInput;
+  EmployeeExperience: EmployeeExperience;
+  EmployeeExperienceInput: EmployeeExperienceInput;
+  EmployeeFamilyMember: EmployeeFamilyMember;
+  EmployeeFamilyMemberInput: EmployeeFamilyMemberInput;
   EmployeeFinance: EmployeeFinance;
+  EmployeeJobProfileDetails: EmployeeJobProfileDetails;
+  EmployeeJobProfileDetailsInput: EmployeeJobProfileDetailsInput;
   EmployeePage: EmployeePage;
   EmployeeProfile: EmployeeProfile;
+  EmployeeProfileDetails: EmployeeProfileDetails;
   EmployeeRef: EmployeeRef;
   EsiInfo: EsiInfo;
   FinanceSummary: FinanceSummary;
@@ -2781,7 +3069,10 @@ export type ResolversParentTypes = {
   GoalKeyResultUpdateInput: GoalKeyResultUpdateInput;
   ID: Scalars['ID']['output'];
   IdentityDocument: IdentityDocument;
+  IdentityDocumentDownload: IdentityDocumentDownload;
+  IdentityDocumentFile: IdentityDocumentFile;
   IdentityDocumentInput: IdentityDocumentInput;
+  IdentityDocumentUpload: IdentityDocumentUpload;
   Int: Scalars['Int']['output'];
   LeaveBalance: LeaveBalance;
   LeaveEmployee: LeaveEmployee;
@@ -2796,6 +3087,7 @@ export type ResolversParentTypes = {
   LogLeave: LogLeave;
   LwfInfo: LwfInfo;
   Mutation: Record<PropertyKey, never>;
+  MyProfileUpdateInput: MyProfileUpdateInput;
   MySalary: MySalary;
   NewJoiner: NewJoiner;
   Notification: Notification;
@@ -3123,17 +3415,47 @@ export type EmployeeResolvers<ContextType = GraphQLContext, ParentType extends R
   firstName?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   gender?: Resolver<Maybe<ResolversTypes['Gender']>, ParentType, ContextType>;
   id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  identityDocuments?: Resolver<Array<ResolversTypes['IdentityDocument']>, ParentType, ContextType>;
   joinedAt?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
   lastName?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   location?: Resolver<ResolversTypes['Location'], ParentType, ContextType>;
   manager?: Resolver<Maybe<ResolversTypes['EmployeeRef']>, ParentType, ContextType>;
+  payrollProfile?: Resolver<Maybe<ResolversTypes['PayrollProfile']>, ParentType, ContextType>;
   personalEmail?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
   phone?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
   probationEndsAt?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  profileDetails?: Resolver<ResolversTypes['EmployeeProfileDetails'], ParentType, ContextType>;
   role?: Resolver<ResolversTypes['Role'], ParentType, ContextType>;
+  secondLevelManager?: Resolver<Maybe<ResolversTypes['EmployeeRef']>, ParentType, ContextType>;
   secondaryManager?: Resolver<Maybe<ResolversTypes['EmployeeRef']>, ParentType, ContextType>;
   status?: Resolver<ResolversTypes['EmploymentStatus'], ParentType, ContextType>;
   team?: Resolver<Maybe<ResolversTypes['Team']>, ParentType, ContextType>;
+};
+
+export type EmployeeEducationResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['EmployeeEducation'] = ResolversParentTypes['EmployeeEducation']> = {
+  branch?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  completedAt?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  degree?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  grade?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  institution?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  location?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  qualification?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  startedAt?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+};
+
+export type EmployeeExperienceResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['EmployeeExperience'] = ResolversParentTypes['EmployeeExperience']> = {
+  companyName?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  endDate?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  jobTitle?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  startDate?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  totalTenure?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+};
+
+export type EmployeeFamilyMemberResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['EmployeeFamilyMember'] = ResolversParentTypes['EmployeeFamilyMember']> = {
+  contactNumber?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  dateOfBirth?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  name?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  relation?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
 };
 
 export type EmployeeFinanceResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['EmployeeFinance'] = ResolversParentTypes['EmployeeFinance']> = {
@@ -3141,6 +3463,35 @@ export type EmployeeFinanceResolvers<ContextType = GraphQLContext, ParentType ex
   payrollProfile?: Resolver<Maybe<ResolversTypes['PayrollProfile']>, ParentType, ContextType>;
   payslips?: Resolver<Array<ResolversTypes['Payslip']>, ParentType, ContextType>;
   revisions?: Resolver<Array<ResolversTypes['SalaryRevision']>, ParentType, ContextType>;
+};
+
+export type EmployeeJobProfileDetailsResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['EmployeeJobProfileDetails'] = ResolversParentTypes['EmployeeJobProfileDetails']> = {
+  airTicketPolicy?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  attendanceNumber?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  attendancePenalizationPolicy?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  attendanceTimeTrackingPolicy?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  band?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  contractStatus?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  expensePolicy?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  grade?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  hiringType?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  holidayCalendar?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  joiningEntity?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  leavePlan?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  loanPolicy?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  noticePeriod?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  overtime?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  payBand?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  payGrade?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  payrollTimeSource?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  secondaryJobTitle?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  shift?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  shiftAllowancePolicy?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  shiftWeeklyOffRule?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  timeType?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  timesheetPolicy?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  weeklyOffPolicy?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  workerType?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
 };
 
 export type EmployeePageResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['EmployeePage'] = ResolversParentTypes['EmployeePage']> = {
@@ -3155,6 +3506,28 @@ export type EmployeeProfileResolvers<ContextType = GraphQLContext, ParentType ex
   fullName?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
   lastName?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+};
+
+export type EmployeeProfileDetailsResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['EmployeeProfileDetails'] = ResolversParentTypes['EmployeeProfileDetails']> = {
+  bloodGroup?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  currentAddress?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  displayName?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  education?: Resolver<Array<ResolversTypes['EmployeeEducation']>, ParentType, ContextType>;
+  familyMembers?: Resolver<Array<ResolversTypes['EmployeeFamilyMember']>, ParentType, ContextType>;
+  interestsAndHobbies?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  jobDetails?: Resolver<ResolversTypes['EmployeeJobProfileDetails'], ParentType, ContextType>;
+  maritalStatus?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  middleName?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  nationality?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  permanentAddress?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  physicallyHandicapped?: Resolver<Maybe<ResolversTypes['Boolean']>, ParentType, ContextType>;
+  previousExperience?: Resolver<Array<ResolversTypes['EmployeeExperience']>, ParentType, ContextType>;
+  professionalSummary?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  residenceNumber?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  skills?: Resolver<Array<ResolversTypes['String']>, ParentType, ContextType>;
+  totalWorkExperienceBeforeJoining?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  whatILoveAboutJob?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  workNumber?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
 };
 
 export type EmployeeRefResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['EmployeeRef'] = ResolversParentTypes['EmployeeRef']> = {
@@ -3221,16 +3594,36 @@ export type IdentityDocumentResolvers<ContextType = GraphQLContext, ParentType e
   dateOfBirth?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
   enrollmentNumber?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
   fileCount?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+  files?: Resolver<Array<ResolversTypes['IdentityDocumentFile']>, ParentType, ContextType>;
   fullNumber?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
   gender?: Resolver<Maybe<ResolversTypes['Gender']>, ParentType, ContextType>;
   id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
   maskedNumber?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   nameOnDocument?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  number?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  numberLast4?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   parentName?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
   slot?: Resolver<ResolversTypes['IdentitySlot'], ParentType, ContextType>;
   type?: Resolver<ResolversTypes['IdentityDocumentType'], ParentType, ContextType>;
   verified?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType>;
   verifiedAt?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+};
+
+export type IdentityDocumentDownloadResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['IdentityDocumentDownload'] = ResolversParentTypes['IdentityDocumentDownload']> = {
+  downloadUrl?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+};
+
+export type IdentityDocumentFileResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['IdentityDocumentFile'] = ResolversParentTypes['IdentityDocumentFile']> = {
+  contentType?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  createdAt?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  fileName?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  fileSize?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+  id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+};
+
+export type IdentityDocumentUploadResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['IdentityDocumentUpload'] = ResolversParentTypes['IdentityDocumentUpload']> = {
+  objectKey?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  uploadUrl?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
 };
 
 export type LeaveBalanceResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['LeaveBalance'] = ResolversParentTypes['LeaveBalance']> = {
@@ -3352,6 +3745,7 @@ export type MutationResolvers<ContextType = GraphQLContext, ParentType extends R
   createEmployee?: Resolver<ResolversTypes['Employee'], ParentType, ContextType, RequireFields<MutationCreateEmployeeArgs, 'input'>>;
   createFeedback?: Resolver<ResolversTypes['PerformanceFeedback'], ParentType, ContextType, RequireFields<MutationCreateFeedbackArgs, 'input'>>;
   createGoal?: Resolver<ResolversTypes['PerformanceGoal'], ParentType, ContextType, RequireFields<MutationCreateGoalArgs, 'input'>>;
+  createIdentityDocumentUploadUrl?: Resolver<ResolversTypes['IdentityDocumentUpload'], ParentType, ContextType, RequireFields<MutationCreateIdentityDocumentUploadUrlArgs, 'contentType' | 'documentId' | 'fileName' | 'fileSize'>>;
   createLeaveType?: Resolver<ResolversTypes['LeaveType'], ParentType, ContextType, RequireFields<MutationCreateLeaveTypeArgs, 'input'>>;
   createLocation?: Resolver<ResolversTypes['Location'], ParentType, ContextType, RequireFields<MutationCreateLocationArgs, 'name'>>;
   createProject?: Resolver<ResolversTypes['Project'], ParentType, ContextType, RequireFields<MutationCreateProjectArgs, 'input'>>;
@@ -3362,11 +3756,14 @@ export type MutationResolvers<ContextType = GraphQLContext, ParentType extends R
   deleteGoalKeyResult?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationDeleteGoalKeyResultArgs, 'goalId' | 'keyResultId'>>;
   deletePayslip?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationDeletePayslipArgs, 'id'>>;
   exitEmployee?: Resolver<ResolversTypes['Employee'], ParentType, ContextType, RequireFields<MutationExitEmployeeArgs, 'exitedAt' | 'id'>>;
+  getIdentityDocumentDownloadUrl?: Resolver<ResolversTypes['IdentityDocumentDownload'], ParentType, ContextType, RequireFields<MutationGetIdentityDocumentDownloadUrlArgs, 'fileId'>>;
   markAllNotificationsRead?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
   markNotificationRead?: Resolver<ResolversTypes['Notification'], ParentType, ContextType, RequireFields<MutationMarkNotificationReadArgs, 'id'>>;
   publishPayslip?: Resolver<ResolversTypes['Payslip'], ParentType, ContextType, RequireFields<MutationPublishPayslipArgs, 'employeeId' | 'input'>>;
   reassignManager?: Resolver<ResolversTypes['Employee'], ParentType, ContextType, RequireFields<MutationReassignManagerArgs, 'employeeId'>>;
+  registerIdentityDocumentFile?: Resolver<ResolversTypes['IdentityDocumentFile'], ParentType, ContextType, RequireFields<MutationRegisterIdentityDocumentFileArgs, 'contentType' | 'documentId' | 'fileName' | 'fileSize' | 'objectKey'>>;
   removeEmergencyContact?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationRemoveEmergencyContactArgs, 'id'>>;
+  removeIdentityDocumentFile?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationRemoveIdentityDocumentFileArgs, 'fileId'>>;
   removeProjectMember?: Resolver<ResolversTypes['Project'], ParentType, ContextType, RequireFields<MutationRemoveProjectMemberArgs, 'employeeId' | 'projectId'>>;
   removeSalaryRevision?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationRemoveSalaryRevisionArgs, 'id'>>;
   requestRegularization?: Resolver<ResolversTypes['RegularizationRequest'], ParentType, ContextType, RequireFields<MutationRequestRegularizationArgs, 'input'>>;
@@ -3375,6 +3772,7 @@ export type MutationResolvers<ContextType = GraphQLContext, ParentType extends R
   reviewLeave?: Resolver<ResolversTypes['LeaveRequest'], ParentType, ContextType, RequireFields<MutationReviewLeaveArgs, 'id'>>;
   reviewRegularization?: Resolver<ResolversTypes['RegularizationRequest'], ParentType, ContextType, RequireFields<MutationReviewRegularizationArgs, 'approve' | 'id'>>;
   reviewTimesheet?: Resolver<ResolversTypes['Int'], ParentType, ContextType, RequireFields<MutationReviewTimesheetArgs, 'approve' | 'employeeId' | 'taskId' | 'weekStart'>>;
+  saveIdentityDocument?: Resolver<ResolversTypes['IdentityDocument'], ParentType, ContextType, RequireFields<MutationSaveIdentityDocumentArgs, 'employeeId' | 'input'>>;
   saveTimesheetEntries?: Resolver<ResolversTypes['Timesheet'], ParentType, ContextType, RequireFields<MutationSaveTimesheetEntriesArgs, 'entries' | 'weekStart'>>;
   setBankAccount?: Resolver<ResolversTypes['BankAccount'], ParentType, ContextType, RequireFields<MutationSetBankAccountArgs, 'employeeId' | 'input'>>;
   setDefaultShift?: Resolver<ResolversTypes['Shift'], ParentType, ContextType, RequireFields<MutationSetDefaultShiftArgs, 'id'>>;
@@ -3392,16 +3790,21 @@ export type MutationResolvers<ContextType = GraphQLContext, ParentType extends R
   updateCostCentre?: Resolver<ResolversTypes['CostCentre'], ParentType, ContextType, RequireFields<MutationUpdateCostCentreArgs, 'code' | 'id' | 'name'>>;
   updateDepartment?: Resolver<ResolversTypes['Department'], ParentType, ContextType, RequireFields<MutationUpdateDepartmentArgs, 'id' | 'name'>>;
   updateDesignation?: Resolver<ResolversTypes['Designation'], ParentType, ContextType, RequireFields<MutationUpdateDesignationArgs, 'id' | 'title'>>;
+  updateEmergencyContact?: Resolver<ResolversTypes['EmergencyContact'], ParentType, ContextType, RequireFields<MutationUpdateEmergencyContactArgs, 'id' | 'input'>>;
   updateEmployee?: Resolver<ResolversTypes['Employee'], ParentType, ContextType, RequireFields<MutationUpdateEmployeeArgs, 'id' | 'input'>>;
+  updateEmployeeProfile?: Resolver<ResolversTypes['Employee'], ParentType, ContextType, RequireFields<MutationUpdateEmployeeProfileArgs, 'employeeId' | 'input'>>;
   updateGoal?: Resolver<ResolversTypes['PerformanceGoal'], ParentType, ContextType, RequireFields<MutationUpdateGoalArgs, 'id' | 'input'>>;
   updateGoalKeyResult?: Resolver<ResolversTypes['GoalKeyResult'], ParentType, ContextType, RequireFields<MutationUpdateGoalKeyResultArgs, 'goalId' | 'input' | 'keyResultId'>>;
   updateGoalProgress?: Resolver<ResolversTypes['PerformanceGoal'], ParentType, ContextType, RequireFields<MutationUpdateGoalProgressArgs, 'id' | 'progress'>>;
   updateLeaveType?: Resolver<ResolversTypes['LeaveType'], ParentType, ContextType, RequireFields<MutationUpdateLeaveTypeArgs, 'id' | 'input'>>;
   updateLocation?: Resolver<ResolversTypes['Location'], ParentType, ContextType, RequireFields<MutationUpdateLocationArgs, 'id' | 'name'>>;
+  updateMyProfile?: Resolver<ResolversTypes['Employee'], ParentType, ContextType, RequireFields<MutationUpdateMyProfileArgs, 'input'>>;
   updateProject?: Resolver<ResolversTypes['Project'], ParentType, ContextType, RequireFields<MutationUpdateProjectArgs, 'id' | 'input'>>;
   updateProjectTask?: Resolver<ResolversTypes['Project'], ParentType, ContextType, RequireFields<MutationUpdateProjectTaskArgs, 'id' | 'input'>>;
   updateShift?: Resolver<ResolversTypes['Shift'], ParentType, ContextType, RequireFields<MutationUpdateShiftArgs, 'id' | 'input'>>;
   updateTeam?: Resolver<ResolversTypes['Team'], ParentType, ContextType, RequireFields<MutationUpdateTeamArgs, 'departmentId' | 'id' | 'name'>>;
+  upsertPayrollProfile?: Resolver<ResolversTypes['PayrollProfile'], ParentType, ContextType, RequireFields<MutationUpsertPayrollProfileArgs, 'employeeId' | 'input'>>;
+  verifyIdentityDocument?: Resolver<ResolversTypes['IdentityDocument'], ParentType, ContextType, RequireFields<MutationVerifyIdentityDocumentArgs, 'id' | 'verified'>>;
 };
 
 export type MySalaryResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['MySalary'] = ResolversParentTypes['MySalary']> = {
@@ -3722,6 +4125,7 @@ export type QueryResolvers<ContextType = GraphQLContext, ParentType extends Reso
   myPastDueTimesheets?: Resolver<Array<ResolversTypes['PastDueWeek']>, ParentType, ContextType>;
   myPayslipYears?: Resolver<Array<ResolversTypes['Int']>, ParentType, ContextType>;
   myPayslips?: Resolver<Array<ResolversTypes['Payslip']>, ParentType, ContextType, Partial<QueryMyPayslipsArgs>>;
+  myProfile?: Resolver<Maybe<ResolversTypes['Employee']>, ParentType, ContextType>;
   myProjectTime?: Resolver<Array<ResolversTypes['ProjectTime']>, ParentType, ContextType, RequireFields<QueryMyProjectTimeArgs, 'from' | 'to'>>;
   myProjectTimesheets?: Resolver<ResolversTypes['ProjectTimesheets'], ParentType, ContextType, RequireFields<QueryMyProjectTimesheetsArgs, 'from' | 'projectId' | 'to'>>;
   myRegularizationBalance?: Resolver<ResolversTypes['RegularizationBalance'], ParentType, ContextType>;
@@ -3999,9 +4403,14 @@ export type Resolvers<ContextType = GraphQLContext> = {
   DirectoryPerson?: DirectoryPersonResolvers<ContextType>;
   EmergencyContact?: EmergencyContactResolvers<ContextType>;
   Employee?: EmployeeResolvers<ContextType>;
+  EmployeeEducation?: EmployeeEducationResolvers<ContextType>;
+  EmployeeExperience?: EmployeeExperienceResolvers<ContextType>;
+  EmployeeFamilyMember?: EmployeeFamilyMemberResolvers<ContextType>;
   EmployeeFinance?: EmployeeFinanceResolvers<ContextType>;
+  EmployeeJobProfileDetails?: EmployeeJobProfileDetailsResolvers<ContextType>;
   EmployeePage?: EmployeePageResolvers<ContextType>;
   EmployeeProfile?: EmployeeProfileResolvers<ContextType>;
+  EmployeeProfileDetails?: EmployeeProfileDetailsResolvers<ContextType>;
   EmployeeRef?: EmployeeRefResolvers<ContextType>;
   EsiInfo?: EsiInfoResolvers<ContextType>;
   FinanceSummary?: FinanceSummaryResolvers<ContextType>;
@@ -4010,6 +4419,9 @@ export type Resolvers<ContextType = GraphQLContext> = {
   GoalKeyResult?: GoalKeyResultResolvers<ContextType>;
   GoalKeyResultDetails?: GoalKeyResultDetailsResolvers<ContextType>;
   IdentityDocument?: IdentityDocumentResolvers<ContextType>;
+  IdentityDocumentDownload?: IdentityDocumentDownloadResolvers<ContextType>;
+  IdentityDocumentFile?: IdentityDocumentFileResolvers<ContextType>;
+  IdentityDocumentUpload?: IdentityDocumentUploadResolvers<ContextType>;
   LeaveBalance?: LeaveBalanceResolvers<ContextType>;
   LeaveEmployee?: LeaveEmployeeResolvers<ContextType>;
   LeaveRequest?: LeaveRequestResolvers<ContextType>;

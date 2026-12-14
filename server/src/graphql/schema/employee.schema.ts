@@ -20,8 +20,10 @@ export const employeeTypeDefs = `#graphql
     team: Team
     manager: EmployeeRef
     secondaryManager: EmployeeRef
+    secondLevelManager: EmployeeRef
     costCentre: CostCentre
     businessUnit: BusinessUnit
+    profileDetails: EmployeeProfileDetails!
     emergencyContacts: [EmergencyContact!]!
     bankAccount: BankAccount
     phone: String
@@ -82,6 +84,8 @@ export const employeeTypeDefs = `#graphql
   input UpdateEmployeeInput {
     firstName: String
     lastName: String
+    middleName: String
+    displayName: String
     phone: String
     personalEmail: String
     dateOfBirth: String
@@ -98,6 +102,7 @@ export const employeeTypeDefs = `#graphql
     probationEndsAt: String
     effectiveAt: String
     reason: String
+    jobDetails: EmployeeJobProfileDetailsInput
   }
 
   input EmergencyContactInput {
@@ -125,6 +130,7 @@ export const employeeTypeDefs = `#graphql
     changeEmployeeRole(id: ID!, role: Role!): Employee!
     exitEmployee(id: ID!, exitedAt: String!): Employee!
     addEmergencyContact(employeeId: ID!, input: EmergencyContactInput!): EmergencyContact!
+    updateEmergencyContact(id: ID!, input: EmergencyContactInput!): EmergencyContact!
     removeEmergencyContact(id: ID!): Boolean!
     setBankAccount(employeeId: ID!, input: BankAccountInput!): BankAccount!
   }

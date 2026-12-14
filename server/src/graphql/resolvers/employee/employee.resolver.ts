@@ -7,19 +7,9 @@ import { parseInput, pageInput } from "../../../utils/validation";
 import { writeAudit } from "../../../utils/audit";
 import { deleteFirebaseUser, ensureFirebaseUser, setFirebaseUserDisabled } from "../../../utils/firebase-users";
 import { assertNoManagerCycle } from "../../../utils/cycles";
-
-
-const employeeInclude = {
-  user: { select: { email: true, role: true } },
-  department: true,
-  designation: true,
-  location: true,
-  team: true,
-  costCentre: true,
-  businessUnit: true,
-  manager: { select: { id: true, employeeCode: true, firstName: true, lastName: true } },
-  secondaryManager: { select: { id: true, employeeCode: true, firstName: true, lastName: true } },
-} satisfies Prisma.EmployeeInclude;
+import { employeeInclude, employeeProfileInclude } from "./employee.select";
+import { canViewPersonal } from "./employee.access";
+import { jobDetailsSchema } from "../profile/profile.validation";
 
 type EmployeeRow = Prisma.EmployeeGetPayload<{ include: typeof employeeInclude }>;
 
@@ -60,6 +50,8 @@ const createEmployeeSchema = z.object({
 const updateEmployeeSchema = z.object({
   firstName: z.string().trim().min(1).max(100).optional(),
   lastName: z.string().trim().min(1).max(100).optional(),
+  middleName: optionalText(100).optional(),
+  displayName: optionalText(150).optional(),
   // omitted keeps the stored phone; null or blank clears it
   phone: z.string().trim().max(30).nullable().transform((v) => v || null).optional(),
   personalEmail: emailField.nullish(),
@@ -77,6 +69,7 @@ const updateEmployeeSchema = z.object({
   probationEndsAt: dateField.nullish(),
   effectiveAt: dateField.nullish(),
   reason: z.string().trim().max(500).nullish(),
+  jobDetails: jobDetailsSchema.nullable().optional(),
 });
 
 const exitEmployeeSchema = z.object({ exitedAt: dateField });
@@ -94,15 +87,6 @@ const badInput = (message: string) =>
 const toDate = (v?: string | null) => (v ? new Date(`${v}T00:00:00.000Z`) : null);
 const isoDate = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : null);
 
-async function canViewPersonal(ctx: GraphQLContext, employee: EmployeeRow) {
-  const user = ctx.user;
-  if (!user) return false;
-  if (HR_ROLES.includes(user.role)) return true;
-  if (employee.userId === user.id) return true;
-  const viewerId = await ctx.getViewerEmployeeId();
-  return !!viewerId && employee.managerId === viewerId; // direct reports only
-}
-
 const guarded =
   <T>(read: (e: EmployeeRow) => T) =>
     async (e: EmployeeRow, _args: unknown, ctx: GraphQLContext) =>
@@ -114,6 +98,18 @@ export const employeeResolvers = {
     email: (e: EmployeeRow) => e.user.email,
     // Resolve the employee role through its linked user account.
     role: (e: EmployeeRow) => e.user.role,
+    secondLevelManager: async (e: EmployeeRow, _args: unknown, ctx: GraphQLContext) => {
+      if (!e.managerId) return null;
+      const manager = await ctx.prisma.employee.findUnique({
+        where: { id: e.managerId },
+        select: {
+          manager: {
+            select: { id: true, employeeCode: true, firstName: true, lastName: true },
+          },
+        },
+      });
+      return manager?.manager ?? null;
+    },
     phone: guarded((e) => e.phone),
     personalEmail: guarded((e) => e.personalEmail),
     gender: guarded((e) => e.gender),
@@ -160,7 +156,7 @@ export const employeeResolvers = {
       requireAuth(ctx);
       return ctx.prisma.employee.findUnique({
         where: { id: args.id },
-        include: employeeInclude,
+        include: employeeProfileInclude,
       });
     },
   },
@@ -401,6 +397,30 @@ export const employeeResolvers = {
           data,
           include: employeeInclude,
         });
+        if (
+          input.middleName !== undefined ||
+          input.displayName !== undefined ||
+          input.jobDetails !== undefined
+        ) {
+          await tx.employeeProfileDetails.upsert({
+            where: { employeeId: employee.id },
+            create: {
+              employeeId: employee.id,
+              middleName: input.middleName ?? null,
+              displayName: input.displayName ?? null,
+              ...(input.jobDetails !== undefined && {
+                jobDetails: JSON.parse(JSON.stringify(input.jobDetails ?? {})) as Prisma.InputJsonValue,
+              }),
+            },
+            update: {
+              ...(input.middleName !== undefined && { middleName: input.middleName }),
+              ...(input.displayName !== undefined && { displayName: input.displayName }),
+              ...(input.jobDetails !== undefined && {
+                jobDetails: JSON.parse(JSON.stringify(input.jobDetails ?? {})) as Prisma.InputJsonValue,
+              }),
+            },
+          });
+        }
         const tracked = ["departmentId", "designationId", "locationId", "teamId", "managerId", "secondaryManagerId", "costCentreId", "businessUnitId"] as const;
         const history = tracked
           .filter((field) => field in raw && existing[field] !== employee[field])

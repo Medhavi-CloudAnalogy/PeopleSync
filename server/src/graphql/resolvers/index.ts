@@ -21,6 +21,8 @@ import { performanceGoalResolvers } from "./performance/goals.resolver";
 import { performanceFeedbackResolvers } from "./performance/feedback.resolver";
 import { organizationManagementResolvers } from "./org/organization-management.resolver";
 import { financeResolvers } from "./finance/finance.resolver";
+import { profileResolvers } from "./profile/profile.resolver";
+import { identityPayrollResolvers } from "./profile/identity-payroll.resolver";
 export const resolvers = {
   User: userResolvers.User,
   GoalHistory: performanceGoalResolvers.GoalHistory,
@@ -30,6 +32,8 @@ export const resolvers = {
     ...employeeResolvers.Employee,
     ...emergencyContactResolvers.Employee,
     ...bankAccountResolvers.Employee,
+    ...profileResolvers.Employee,
+    ...identityPayrollResolvers.Employee,
   },
   BankAccount: bankAccountResolvers.BankAccount,
   Department: organizationManagementResolvers.Department!,
@@ -60,6 +64,7 @@ export const resolvers = {
     ...performanceFeedbackResolvers.Query,
     ...financeResolvers.Query,
     ...organizationManagementResolvers.Query,
+    ...profileResolvers.Query,
   },
   Mutation: {
     ...companyResolvers.Mutation,
@@ -81,5 +86,7 @@ export const resolvers = {
     ...performanceFeedbackResolvers.Mutation,
     ...financeResolvers.Mutation,
     ...organizationManagementResolvers.Mutation,
+    ...profileResolvers.Mutation,
+    ...identityPayrollResolvers.Mutation,
   },
 };
