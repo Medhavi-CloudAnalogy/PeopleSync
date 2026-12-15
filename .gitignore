@@ -8,3 +8,6 @@ copilot-instructions.md
 
 # Local test suites (kept on disk, excluded from Git)
 server/tests/
+server/vitest.config.mts
+client/vitest.config.mts
+client/vitest.setup.ts
