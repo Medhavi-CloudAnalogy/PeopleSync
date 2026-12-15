@@ -23,7 +23,7 @@ import {
 
 function NavLink({ item, pathname, onClose }: { item: NavItem; pathname: string; onClose: () => void }) {
   const { href, label, icon: Icon, placeholder, badge } = item;
-  const active = !placeholder && (label === "Me" ? pathname.startsWith("/me") : isActivePath(pathname, href));
+  const active = !placeholder && (label === "Me" ? pathname.startsWith("/me") || pathname.startsWith("/myprofile") : isActivePath(pathname, href));
   const className = cn(
     "group app-sidebar-link relative flex min-h-0 flex-1 items-center gap-3 px-5 text-sm transition-colors md:max-h-24 md:flex-col md:justify-center md:gap-1 md:px-1 md:text-[10px]",
     active ? "app-theme-active text-white" : "app-theme-hover"
@@ -316,7 +316,7 @@ export default function AppSidebar({
             onSelectMySpace();
             onClose();
           }}
-          className="app-theme-header-deep flex h-[60px] shrink-0 items-center justify-center gap-2 px-3 text-white md:flex-col md:gap-0"
+          className="app-theme-header-deep flex h-[60px] min-h-[60px] shrink-0 items-center justify-center gap-2 px-3 text-white md:flex-col md:gap-0"
         >
           <Image src="/logo-icon.png" alt="" width={30} height={30} className="size-[30px] object-contain" />
           <span className="font-semibold tracking-tight md:hidden">PeopleSync</span>

@@ -4,10 +4,11 @@ import { useState } from "react";
 import { Area, AreaChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { useMyTimeSummary } from "@/hooks/timesheets/useTimesheet";
 import { addDays, formatMinutes, mondayOf } from "@/lib/timesheet";
+import { formatUserDate } from "@/lib/user-preferences";
 import { ListSkeleton } from "@/components/common/LoadingSkeleton";
 
 const fmtDay = (value: string) =>
-  new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "short", timeZone: "UTC" }).format(new Date(`${value}T00:00:00.000Z`));
+  formatUserDate(value, { timeZone: "UTC" });
 const toHours = (minutes: number) => Math.round((minutes / 60) * 100) / 100;
 
 export function TimeSummaryTab() {

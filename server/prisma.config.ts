@@ -1,5 +1,7 @@
 import 'dotenv/config';
-import { defineConfig, env } from 'prisma/config';
+import { defineConfig } from 'prisma/config';
+
+declare const process: { env: Record<string, string | undefined> };
 
 export default defineConfig({
   schema: 'prisma/schema.prisma',
@@ -8,6 +10,6 @@ export default defineConfig({
     seed: 'node prisma/seed.js',
   },
   datasource: {
-    url: env('DATABASE_DIRECT_URL') || env('DATABASE_URL')
+    url: process.env.DATABASE_DIRECT_URL || process.env.DATABASE_URL
   }
 });

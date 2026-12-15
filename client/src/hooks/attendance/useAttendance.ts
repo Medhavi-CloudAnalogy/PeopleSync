@@ -5,6 +5,7 @@ import { formatHMS } from "@/lib/attendance";
 
 export type AttendanceStatus = "PRESENT" | "HALF_DAY" | "ABSENT" | "ON_LEAVE" | "HOLIDAY" | "WEEKEND";
 export type SessionSource = "WEB" | "REMOTE_LOGIN" | "MANUAL" | "REGULARIZATION";
+export type EmployeeClockStatus = "CLOCKED_IN" | "REMOTE_CLOCKED_IN" | "CLOCKED_OUT" | "NOT_IN_YET";
 
 export type EmployeeRef = { id: string; employeeCode: string; firstName: string; lastName: string };
 
@@ -62,6 +63,23 @@ export function useMyAttendanceToday() {
         `query { myAttendanceToday { ${FIELDS} } }`
       );
       return data.myAttendanceToday;
+    },
+  });
+}
+
+export function useEmployeeClockStatus(employeeId: string) {
+  return useQuery({
+    queryKey: ["attendance", "employeeClockStatus", employeeId],
+    enabled: !!employeeId,
+    refetchInterval: 60_000,
+    queryFn: async () => {
+      const data = await gqlRequest<{ employeeClockStatus: EmployeeClockStatus }>(
+        `query EmployeeClockStatus($employeeId: ID!) {
+          employeeClockStatus(employeeId: $employeeId)
+        }`,
+        { employeeId }
+      );
+      return data.employeeClockStatus;
     },
   });
 }

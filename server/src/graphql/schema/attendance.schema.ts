@@ -10,6 +10,13 @@ export const attendanceTypeDefs = `#graphql
     source: SessionSource!
   }
 
+  enum EmployeeClockStatus {
+    CLOCKED_IN
+    REMOTE_CLOCKED_IN
+    CLOCKED_OUT
+    NOT_IN_YET
+  }
+
   type Attendance {
     id: ID!
     date: String!
@@ -132,6 +139,7 @@ export const attendanceTypeDefs = `#graphql
 
   extend type Query {
     myAttendanceToday: Attendance
+    employeeClockStatus(employeeId: ID!): EmployeeClockStatus!
     attendance(page: Int, pageSize: Int, from: String, to: String, employeeId: ID, status: AttendanceStatus): AttendancePage!
     myAttendanceLog(from: String!, to: String!): [AttendanceLogDay!]!
     attendanceStats(period: StatsPeriod!, from: String, to: String): AttendanceStats!

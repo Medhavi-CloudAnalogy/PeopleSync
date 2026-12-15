@@ -6,12 +6,13 @@ import { useAllocatedProjects } from "@/hooks/projects/useProjects";
 import { useMyProjectTimesheets } from "@/hooks/timesheets/useTimesheet";
 import type { ProjectTimesheetWeek } from "@/hooks/timesheets/useTimesheet";
 import { addDays, formatMinutes, mondayOf } from "@/lib/timesheet";
+import { formatUserDate } from "@/lib/user-preferences";
 import { ListSkeleton } from "@/components/common/LoadingSkeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 const PAGE_SIZE = 10;
 const fmt = (value: string, opts: Intl.DateTimeFormatOptions = { day: "2-digit", month: "short", year: "numeric" }) =>
-  new Intl.DateTimeFormat("en-GB", { ...opts, timeZone: "UTC" }).format(new Date(`${value.slice(0, 10)}T00:00:00.000Z`));
+  formatUserDate(value.slice(0, 10), { timeZone: "UTC", weekday: opts.weekday });
 const hours = (minutes: number) => `${formatMinutes(minutes)} Hrs`;
 const statusLabel = (s: ProjectTimesheetWeek["status"]) =>
   s.charAt(0) + s.slice(1).toLowerCase().replace("_", " ");

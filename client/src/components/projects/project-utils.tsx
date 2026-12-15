@@ -1,5 +1,6 @@
 import { Badge } from "@/components/ui/badge";
 import type { Project } from "@/hooks/projects/useProjects";
+import { formatUserDate } from "@/lib/user-preferences";
 
 export const PROJECT_MANAGE_ROLES = ["SUPER_ADMIN", "ADMIN", "HR"] as const;
 
@@ -23,4 +24,4 @@ export function ProjectStatusBadge({ status }: { status: Project["status"] }) {
 export const personName = (p: { firstName: string; lastName: string }) => `${p.firstName} ${p.lastName}`;
 
 export const formatDate = (d: string | null) =>
-  d ? new Date(d.length > 10 ? d : `${d}T00:00:00Z`).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" }) : "-";
+  d ? formatUserDate(d.slice(0, 10), { timeZone: "UTC" }) : "-";

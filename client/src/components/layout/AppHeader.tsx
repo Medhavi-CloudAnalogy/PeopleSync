@@ -7,17 +7,10 @@ import { BriefcaseBusiness, Check, ChevronRight, LogOut, Menu, Moon, Palette, Se
 import { Button } from "@/components/ui/button";
 import { NotificationBell } from "@/components/notifications/NotificationBell";
 import type { Role } from "@/hooks/auth/useMe";
-import type { NavMode } from "@/components/layout/nav-config";
+import { MY_PROFILE_TAB, type NavMode } from "@/components/layout/nav-config";
+import { THEME_COLORS, type ThemeColor } from "@/lib/user-preferences";
 
-export type ThemeColor = "purple" | "blue" | "pink" | "green" | "orange";
-
-const THEME_COLORS: { id: ThemeColor; label: string; swatch: string }[] = [
-  { id: "purple", label: "Purple", swatch: "#6844b5" },
-  { id: "blue", label: "Blue", swatch: "#0968bd" },
-  { id: "pink", label: "Pink", swatch: "#c04f83" },
-  { id: "green", label: "Green", swatch: "#4b9a70" },
-  { id: "orange", label: "Orange", swatch: "#e39332" },
-];
+export type { ThemeColor } from "@/lib/user-preferences";
 
 export default function AppHeader({
   email,
@@ -82,7 +75,7 @@ export default function AppHeader({
   }, [profileMenuOpen]);
 
   return (
-    <header className="app-theme-header app-header sticky top-0 z-20 flex h-[60px] items-center gap-3 px-3 text-white sm:px-6">
+    <header className="app-theme-header app-header sticky top-0 z-20 flex h-[60px] min-h-[60px] shrink-0 items-center gap-3 px-3 text-white sm:px-6">
       <Button
         variant="ghost"
         size="icon"
@@ -171,10 +164,18 @@ export default function AppHeader({
                   <span className="flex-1">Admin</span>
                 </Link>
               )}
-              <button type="button" role="menuitem" disabled className="app-profile-item flex w-full items-center gap-3 rounded px-3 py-2.5 text-left text-sm opacity-60">
+              <Link
+                href={MY_PROFILE_TAB.href}
+                role="menuitem"
+                onClick={() => {
+                  setProfileMenuOpen(false);
+                  setProfileSubmenu(null);
+                }}
+                className="app-profile-item flex w-full items-center gap-3 rounded px-3 py-2.5 text-left text-sm"
+              >
                 <UserRound className="size-5" />
                 <span className="flex-1">My profile</span>
-              </button>
+              </Link>
               <button
                 type="button"
                 role="menuitem"
@@ -233,10 +234,15 @@ export default function AppHeader({
                   ))}
                 </div>
               )}
-              <button type="button" role="menuitem" disabled className="app-profile-item flex w-full items-center gap-3 rounded px-3 py-2.5 text-left text-sm opacity-60">
+              <Link
+                href="/user-preferences"
+                role="menuitem"
+                onClick={() => setProfileMenuOpen(false)}
+                className="app-profile-item flex w-full items-center gap-3 rounded px-3 py-2.5 text-left text-sm"
+              >
                 <Settings className="size-5" />
                 <span className="flex-1">User preferences</span>
-              </button>
+              </Link>
               <button
                 type="button"
                 role="menuitem"

@@ -16,6 +16,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { useTeamTimesheets } from "@/hooks/timesheets/useTimesheet";
 import type { TeamTimesheetRow } from "@/lib/timesheet";
 import { formatMinutes, mondayOf } from "@/lib/timesheet";
+import { formatUserDate } from "@/lib/user-preferences";
 import { TimesheetStatusBadge, ReviewWeekNavigator } from "./ReviewTimesheetComponents";
 
 function normalizedWeek(value?: string) {
@@ -132,7 +133,7 @@ export default function TeamTimesheetsClient({
           />
         </div>
         <p className="text-sm text-muted-foreground">
-          Week of {new Intl.DateTimeFormat("en", { day: "2-digit", month: "short", year: "numeric" }).format(new Date(`${weekStart}T00:00:00.000Z`))}
+          Week of {formatUserDate(weekStart, { timeZone: "UTC" })}
         </p>
       </div>
 

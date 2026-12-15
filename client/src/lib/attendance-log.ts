@@ -1,3 +1,5 @@
+import { formatUserDate } from "@/lib/user-preferences";
+
 export type Period = "LAST_WEEK" | "LAST_MONTH" | "LAST_30_DAYS" | "THIS_MONTH" | "CUSTOM_RANGE";
 
 export function clockLabel(hhmm: string) {
@@ -29,12 +31,7 @@ export function periodRange(period: Period, today: string) {
 }
 
 export function dateLabel(value: string, options: Intl.DateTimeFormatOptions = {}) {
-  return new Intl.DateTimeFormat(undefined, {
-    weekday: "short",
-    day: "2-digit",
-    month: "short",
-    ...options,
-  }).format(new Date(`${value}T12:00:00`));
+  return formatUserDate(value, { weekday: options.weekday ?? "short" });
 }
 
 export function lateLabel(seconds: number) {

@@ -3,15 +3,22 @@
 import { useLayoutEffect, useState, useSyncExternalStore } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
-import AppHeader, { type ThemeColor } from "@/components/layout/AppHeader";
+import AppHeader from "@/components/layout/AppHeader";
 import AppSidebar from "@/components/layout/AppSidebar";
 import { modeForPath, type NavMode } from "@/components/layout/nav-config";
 import { useMe } from "@/hooks/auth/useMe";
 import { useNotificationEvents } from "@/hooks/useNotificationEvents";
 import { useAuth } from "@/providers/AuthProvider";
+import {
+  DEFAULT_DATE_FORMAT,
+  DISPLAY_MODE_EVENT,
+  THEME_COLOR_EVENT,
+  THEME_COLOR_KEY,
+  getDateFormat,
+  subscribeDateFormat,
+  type ThemeColor,
+} from "@/lib/user-preferences";
 
-const THEME_COLOR_EVENT = "peoplesync-theme-color";
-const DISPLAY_MODE_EVENT = "peoplesync-display-mode";
 const THEME_COLORS: ThemeColor[] = ["purple", "blue", "pink", "green", "orange"];
 let currentThemeColor: ThemeColor = "blue";
 
@@ -26,7 +33,7 @@ function subscribeThemeColor(onChange: () => void) {
 
 function getThemeColorSnapshot(): ThemeColor {
   try {
-    const savedColor = window.localStorage.getItem("peoplesync-accent-color");
+    const savedColor = window.localStorage.getItem(THEME_COLOR_KEY);
     return THEME_COLORS.find((color) => color === savedColor) ?? "blue";
   } catch {
     return currentThemeColor;
@@ -76,6 +83,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const [selectedWorkspace, setSelectedWorkspace] = useState<NavMode | null>(null);
   const themeColor = useSyncExternalStore(subscribeThemeColor, getThemeColorSnapshot, (): ThemeColor => "blue");
   const isDark = useSyncExternalStore(subscribeDisplayMode, getDisplayModeSnapshot, () => false);
+  const dateFormat = useSyncExternalStore(subscribeDateFormat, getDateFormat, () => DEFAULT_DATE_FORMAT);
   useNotificationEvents();
 
   // Portaled UI (dialogs, selects, popovers) renders outside .app-shell, so the accent lives on <html>.
@@ -93,7 +101,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="app-shell flex min-h-dvh" data-theme-color={themeColor}>
+    <div className="app-shell flex min-h-dvh" data-theme-color={themeColor} data-date-format={dateFormat}>
       <AppSidebar
         role={me?.role}
         mode={selectedWorkspace ?? modeForPath(pathname, me?.role)}

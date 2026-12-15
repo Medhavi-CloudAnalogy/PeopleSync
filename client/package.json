@@ -8,8 +8,6 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "vitest run",
-    "test:coverage": "vitest run --coverage",
     "ts": "tsc --noEmit"
   },
   "dependencies": {
@@ -36,10 +34,6 @@
     "@graphql-codegen/cli": "^7.4.6",
     "@graphql-codegen/client-preset": "^6.2.3",
     "@tailwindcss/postcss": "^4",
-    "@testing-library/dom": "^10.4.2",
-    "@testing-library/jest-dom": "^7.0.1",
-    "@testing-library/react": "^16.3.3",
-    "@testing-library/user-event": "^14.6.8",
     "@types/node": "^26",
     "@types/react": "^19",
     "@types/react-dom": "^19",

@@ -123,6 +123,32 @@ export const attendanceResolvers = {
       return row ? toDTO(row, timeZone) : null;
     },
 
+    employeeClockStatus: async (_: unknown, args: { employeeId: string }, ctx: GraphQLContext) => {
+      requireAuth(ctx);
+      const timeZone = await companyTimezone(ctx);
+      const date = companyDate(new Date(), timeZone);
+      const openSession = await ctx.prisma.attendanceSession.findFirst({
+        where: { employeeId: args.employeeId, clockOut: null },
+        select: { attendanceId: true },
+      });
+      const row = openSession
+        ? await ctx.prisma.attendance.findUnique({
+            where: { id: openSession.attendanceId },
+            select: { sessions: { select: { clockOut: true, source: true } } },
+          })
+        : await ctx.prisma.attendance.findUnique({
+            where: { employeeId_date: { employeeId: args.employeeId, date } },
+            select: { sessions: { select: { clockOut: true, source: true } } },
+          });
+      if (!row?.sessions.length) return "NOT_IN_YET" as const;
+
+      const activeSession = row.sessions.find((session) => session.clockOut === null);
+      if (activeSession) {
+        return activeSession.source === "REMOTE_LOGIN" ? "REMOTE_CLOCKED_IN" as const : "CLOCKED_IN" as const;
+      }
+      return "CLOCKED_OUT" as const;
+    },
+
     remoteToday: async (_: unknown, __: unknown, ctx: GraphQLContext) => {
       requireAuth(ctx);
       const date = companyDate(new Date(), await companyTimezone(ctx));

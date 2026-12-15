@@ -10,6 +10,7 @@ import RoleRoute from "@/components/auth/RoleRoute";
 import { ADMIN_ROLES } from "@/lib/roles";
 import { NativeSelect } from "@/components/ui/native-select";
 import { ListSkeleton } from "@/components/common/LoadingSkeleton";
+import { formatUserDate } from "@/lib/user-preferences";
 
 // Add an entry here whenever a new module starts writing audit rows.
 const ENTITIES = ["Department", "Designation", "Location", "Team",];
@@ -79,8 +80,7 @@ function formatChangeValue(field: string, value: unknown) {
     if (field === "accountLast4") return `•••• ${value}`;
 
     if (/(At|Date)$/.test(field)) {
-        const date = new Date(value);
-        if (!Number.isNaN(date.getTime())) return date.toLocaleDateString();
+        return formatUserDate(value);
     }
 
     if (/^[A-Z][A-Z0-9_]*$/.test(value)) {
@@ -199,7 +199,7 @@ function AuditLogTable() {
                             {data.items.map((log) => (
                                 <TableRow key={log.id}>
                                     <TableCell className="whitespace-nowrap align-top">
-                                        <span className="block text-sm font-medium">{new Date(log.createdAt).toLocaleDateString()}</span>
+                                        <span className="block text-sm font-medium">{formatUserDate(log.createdAt)}</span>
                                         <span className="mt-0.5 block text-xs text-muted-foreground">{new Date(log.createdAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</span>
                                     </TableCell>
                                     <TableCell className="align-top text-sm">{log.actorEmail ?? "System"}</TableCell>

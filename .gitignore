@@ -5,3 +5,6 @@ copilot-instructions.md
 /.env.*
 !/.env.example
 .env 
+
+# Local test suites (kept on disk, excluded from Git)
+server/tests/

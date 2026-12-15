@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { formatUserDate } from "@/lib/user-preferences";
 import { ArrowLeft, Check, LoaderCircle, X } from "lucide-react";
 import PageHeader from "@/components/common/PageHeader";
 import { Button } from "@/components/ui/button";
@@ -60,9 +61,7 @@ function submittedMinutes(row: Row) {
 }
 
 function displayDate(value: string) {
-  return new Intl.DateTimeFormat("en", { day: "2-digit", month: "short", year: "numeric" }).format(
-    new Date(value),
-  );
+  return formatUserDate(value);
 }
 
 function StatusText({ row }: { row: Row }) {

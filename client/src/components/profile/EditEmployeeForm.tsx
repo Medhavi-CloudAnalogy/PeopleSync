@@ -16,6 +16,8 @@ function fromEmployee(e: Employee) {
   return {
     firstName: e.firstName,
     lastName: e.lastName,
+    middleName: e.profileDetails.middleName ?? "",
+    displayName: e.profileDetails.displayName ?? "",
     phone: e.phone ?? "",
     personalEmail: e.personalEmail ?? "",
     dateOfBirth: e.dateOfBirth ?? "",
@@ -40,7 +42,7 @@ function diff(original: ReturnType<typeof fromEmployee>, form: ReturnType<typeof
   const out: UpdateEmployeeInput = {};
   for (const key of Object.keys(form) as (keyof typeof form)[]) {
     if (form[key] === original[key]) continue;
-    if (key === "teamId" || key === "managerId" || key === "secondaryManagerId" || key === "costCentreId" || key === "businessUnitId") {
+    if (key === "teamId" || key === "managerId" || key === "secondaryManagerId" || key === "costCentreId" || key === "businessUnitId" || key === "middleName" || key === "displayName") {
       out[key] = form[key]; // "" is sent as-is so the backend can clear the relation
     } else {
       out[key as keyof UpdateEmployeeInput] = (form[key] || undefined) as never;
@@ -126,6 +128,14 @@ export default function EditEmployeeForm({
         <div className="space-y-2">
           <Label htmlFor="edit-lastName">Last name</Label>
           <Input id="edit-lastName" required value={form.lastName} onChange={set("lastName")} />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="edit-middleName">Middle name</Label>
+          <Input id="edit-middleName" value={form.middleName} onChange={set("middleName")} />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="edit-displayName">Display name</Label>
+          <Input id="edit-displayName" value={form.displayName} onChange={set("displayName")} />
         </div>
       </div>
 

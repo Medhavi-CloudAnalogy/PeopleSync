@@ -189,6 +189,12 @@ export const ME_TABS = [
   { key: "leave", label: "Leave", href: "/me/leave", match: "/me/leave" },
 ] as const;
 
+export const MY_PROFILE_TAB = {
+  label: "My Profile",
+  href: "/myprofile/about/summary",
+  match: "/myprofile",
+} as const;
+
 export const ME_PERFORMANCE_TAB = {
   label: "Performance",
   href: "/me/performance",

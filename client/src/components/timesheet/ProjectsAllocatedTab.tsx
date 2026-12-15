@@ -5,14 +5,13 @@ import { CalendarDays, ChevronDown, ChevronRight, Download, Search } from "lucid
 import { useAllocatedProjects } from "@/hooks/projects/useProjects";
 import { ListSkeleton } from "@/components/common/LoadingSkeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { formatUserDate } from "@/lib/user-preferences";
 
 const PAGE_SIZE = 10;
 const STATUS_LABEL = { ACTIVE: "In Progress", ON_HOLD: "On Hold", CLOSED: "Closed" } as const;
 const fmt = (value: string | null) =>
   value
-    ? new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" }).format(
-        new Date(`${value.slice(0, 10)}T00:00:00.000Z`),
-      )
+    ? formatUserDate(value.slice(0, 10), { timeZone: "UTC" })
     : "NA";
 
 const filterCell = "flex items-center justify-between gap-3 border-r border-border px-4 py-3 text-sm text-muted-foreground";
