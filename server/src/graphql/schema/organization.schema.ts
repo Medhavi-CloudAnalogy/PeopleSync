@@ -112,6 +112,9 @@ export const organizationTypeDefs = `#graphql
     reason: String
     changedBy: String!
     createdAt: String!
+    eventType: String!
+    title: String!
+    description: String!
   }
 
   type OrganizationStat {

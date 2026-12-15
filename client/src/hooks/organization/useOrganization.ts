@@ -28,6 +28,20 @@ export type OrganizationHistoryEntry = {
   reason: string | null;
   changedBy: string;
   createdAt: string;
+  eventType:
+    | "JOINED"
+    | "WORK_ANNIVERSARY"
+    | "DEPARTMENT_CHANGED"
+    | "JOB_TITLE_CHANGED"
+    | "LOCATION_CHANGED"
+    | "TEAM_CHANGED"
+    | "REPORTING_MANAGER_CHANGED"
+    | "SECONDARY_MANAGER_CHANGED"
+    | "COST_CENTRE_CHANGED"
+    | "BUSINESS_UNIT_CHANGED"
+    | "EMPLOYMENT_ENDED";
+  title: string;
+  description: string;
 };
 
 export type OrganizationStats = {
@@ -90,6 +104,7 @@ export function useEmployeeOrganizationHistory(employeeId: string) {
         `query ($employeeId: ID!) {
           employeeOrganizationHistory(employeeId: $employeeId) {
             id employeeId field oldValue newValue effectiveAt reason changedBy createdAt
+            eventType title description
           }
         }`,
         { employeeId },

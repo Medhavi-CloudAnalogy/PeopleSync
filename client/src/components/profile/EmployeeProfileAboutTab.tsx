@@ -1,12 +1,21 @@
 "use client";
 
-import { UserRound } from "lucide-react";
+import {
+    BriefcaseBusiness,
+    Building2,
+    CakeSlice,
+    LogOut,
+    MapPin,
+    UserRound,
+    Users,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Employee } from "@/hooks/employees/useEmployees";
 import { useEmployeeOrganizationHistory } from "@/hooks/organization/useOrganization";
 import { ListSkeleton } from "@/components/common/LoadingSkeleton";
+import type { OrganizationHistoryEntry } from "@/hooks/organization/useOrganization";
 import { EditableAboutSections } from "./EditableAboutSections";
 import {
     EducationRecords,
@@ -135,7 +144,47 @@ function AboutSummary({
     );
 }
 
-function EmployeeTimeline({ employeeId }: { employeeId: string }) {
+const timelineIcons = {
+    JOINED: BriefcaseBusiness,
+    WORK_ANNIVERSARY: CakeSlice,
+    DEPARTMENT_CHANGED: Building2,
+    JOB_TITLE_CHANGED: BriefcaseBusiness,
+    LOCATION_CHANGED: MapPin,
+    TEAM_CHANGED: Users,
+    REPORTING_MANAGER_CHANGED: Users,
+    SECONDARY_MANAGER_CHANGED: Users,
+    COST_CENTRE_CHANGED: Building2,
+    BUSINESS_UNIT_CHANGED: Building2,
+    EMPLOYMENT_ENDED: LogOut,
+};
+
+function TimelineEvent({ entry }: { entry: OrganizationHistoryEntry }) {
+    const Icon = timelineIcons[entry.eventType];
+    return (
+        <li className="relative pb-7 pl-12 last:pb-0">
+            <span className="absolute left-[1.15rem] top-0 h-full w-px bg-border last:hidden" aria-hidden="true" />
+            <span className="absolute left-0 top-0 flex size-9 items-center justify-center rounded-full border border-primary/20 bg-primary/10 text-primary">
+                <Icon className="size-4" aria-hidden="true" />
+            </span>
+            <div className="rounded-lg border border-border bg-muted/20 px-4 py-3">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                    <h3 className="text-sm font-semibold">{entry.title}</h3>
+                    <span className="rounded bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
+                        {entry.effectiveAt.slice(0, 4)}
+                    </span>
+                </div>
+                <p className="mt-1 text-xs text-muted-foreground">{formatDate(entry.effectiveAt)}</p>
+                <p className="mt-2 text-sm">{entry.description}</p>
+                {entry.reason && <p className="mt-2 text-xs text-muted-foreground">{entry.reason}</p>}
+                {entry.changedBy !== "PeopleSync" && (
+                    <p className="mt-2 text-xs text-muted-foreground">Updated by {entry.changedBy}</p>
+                )}
+            </div>
+        </li>
+    );
+}
+
+export function EmployeeTimeline({ employeeId }: { employeeId: string }) {
     const history = useEmployeeOrganizationHistory(employeeId);
 
     if (history.isLoading) return <ListSkeleton label="Loading employee timeline" rows={4} />;
@@ -147,19 +196,11 @@ function EmployeeTimeline({ employeeId }: { employeeId: string }) {
             </div>
         );
     }
-    if (!history.data?.length) return <EmptyProfileState>No organization changes have been recorded for this employee.</EmptyProfileState>;
+    if (!history.data?.length) return <EmptyProfileState>No timeline events have been recorded for this employee.</EmptyProfileState>;
 
     return (
-        <ol className="space-y-4">
-            {history.data.map((entry) => (
-                <li key={entry.id} className="relative border-l border-border pb-4 pl-5 last:pb-0">
-                    <span className="absolute -left-1.25 top-1 size-2.5 rounded-full bg-primary ring-4 ring-background" />
-                    <p className="text-sm font-semibold">{entry.reason || entry.field.replace(/([a-z])([A-Z])/g, "$1 $2")}</p>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                        {formatDate(entry.effectiveAt) ?? entry.effectiveAt} · Updated by {entry.changedBy}
-                    </p>
-                </li>
-            ))}
+        <ol>
+            {history.data.map((entry) => <TimelineEvent key={entry.id} entry={entry} />)}
         </ol>
     );
 }

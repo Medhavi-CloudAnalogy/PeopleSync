@@ -375,6 +375,12 @@ export type Employee = {
   team?: Maybe<Team>;
 };
 
+export type EmployeeClockStatus =
+  | 'CLOCKED_IN'
+  | 'CLOCKED_OUT'
+  | 'NOT_IN_YET'
+  | 'REMOTE_CLOCKED_IN';
+
 export type EmployeeEducation = {
   __typename?: 'EmployeeEducation';
   branch?: Maybe<Scalars['String']['output']>;
@@ -1626,13 +1632,16 @@ export type OrganizationHistoryEntry = {
   __typename?: 'OrganizationHistoryEntry';
   changedBy: Scalars['String']['output'];
   createdAt: Scalars['String']['output'];
+  description: Scalars['String']['output'];
   effectiveAt: Scalars['String']['output'];
   employeeId: Scalars['ID']['output'];
+  eventType: Scalars['String']['output'];
   field: Scalars['String']['output'];
   id: Scalars['ID']['output'];
   newValue?: Maybe<Scalars['String']['output']>;
   oldValue?: Maybe<Scalars['String']['output']>;
   reason?: Maybe<Scalars['String']['output']>;
+  title: Scalars['String']['output'];
 };
 
 export type OrganizationStat = {
@@ -1991,6 +2000,7 @@ export type Query = {
   directReports: DirectoryPage;
   employee?: Maybe<Employee>;
   employeeCard?: Maybe<DirectoryEmployee>;
+  employeeClockStatus: EmployeeClockStatus;
   employeeDirectory: DirectoryPage;
   employeeFinance: EmployeeFinance;
   employeeLeaveBalances: Array<LeaveBalance>;
@@ -2125,6 +2135,11 @@ export type QueryEmployeeArgs = {
 
 
 export type QueryEmployeeCardArgs = {
+  employeeId: Scalars['ID']['input'];
+};
+
+
+export type QueryEmployeeClockStatusArgs = {
   employeeId: Scalars['ID']['input'];
 };
 
@@ -2851,6 +2866,7 @@ export type ResolversTypes = {
   EmergencyContact: ResolverTypeWrapper<EmergencyContact>;
   EmergencyContactInput: EmergencyContactInput;
   Employee: ResolverTypeWrapper<Employee>;
+  EmployeeClockStatus: EmployeeClockStatus;
   EmployeeEducation: ResolverTypeWrapper<EmployeeEducation>;
   EmployeeEducationInput: EmployeeEducationInput;
   EmployeeExperience: ResolverTypeWrapper<EmployeeExperience>;
@@ -3856,13 +3872,16 @@ export type OrgNodeResolvers<ContextType = GraphQLContext, ParentType extends Re
 export type OrganizationHistoryEntryResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['OrganizationHistoryEntry'] = ResolversParentTypes['OrganizationHistoryEntry']> = {
   changedBy?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   createdAt?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  description?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   effectiveAt?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   employeeId?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  eventType?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   field?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
   newValue?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
   oldValue?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
   reason?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  title?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
 };
 
 export type OrganizationStatResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['OrganizationStat'] = ResolversParentTypes['OrganizationStat']> = {
@@ -4097,6 +4116,7 @@ export type QueryResolvers<ContextType = GraphQLContext, ParentType extends Reso
   directReports?: Resolver<ResolversTypes['DirectoryPage'], ParentType, ContextType, Partial<QueryDirectReportsArgs>>;
   employee?: Resolver<Maybe<ResolversTypes['Employee']>, ParentType, ContextType, RequireFields<QueryEmployeeArgs, 'id'>>;
   employeeCard?: Resolver<Maybe<ResolversTypes['DirectoryEmployee']>, ParentType, ContextType, RequireFields<QueryEmployeeCardArgs, 'employeeId'>>;
+  employeeClockStatus?: Resolver<ResolversTypes['EmployeeClockStatus'], ParentType, ContextType, RequireFields<QueryEmployeeClockStatusArgs, 'employeeId'>>;
   employeeDirectory?: Resolver<ResolversTypes['DirectoryPage'], ParentType, ContextType, Partial<QueryEmployeeDirectoryArgs>>;
   employeeFinance?: Resolver<ResolversTypes['EmployeeFinance'], ParentType, ContextType, RequireFields<QueryEmployeeFinanceArgs, 'employeeId'>>;
   employeeLeaveBalances?: Resolver<Array<ResolversTypes['LeaveBalance']>, ParentType, ContextType, RequireFields<QueryEmployeeLeaveBalancesArgs, 'employeeId'>>;

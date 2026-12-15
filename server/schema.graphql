@@ -336,6 +336,13 @@ type Employee {
   team: Team
 }
 
+enum EmployeeClockStatus {
+  CLOCKED_IN
+  CLOCKED_OUT
+  NOT_IN_YET
+  REMOTE_CLOCKED_IN
+}
+
 type EmployeeEducation {
   branch: String
   completedAt: String
@@ -1087,13 +1094,16 @@ input OrganizationAssignmentInput {
 type OrganizationHistoryEntry {
   changedBy: String!
   createdAt: String!
+  description: String!
   effectiveAt: String!
   employeeId: ID!
+  eventType: String!
   field: String!
   id: ID!
   newValue: String
   oldValue: String
   reason: String
+  title: String!
 }
 
 type OrganizationStat {
@@ -1436,6 +1446,7 @@ type Query {
   directReports(employeeId: ID, page: Int, pageSize: Int, search: String): DirectoryPage!
   employee(id: ID!): Employee
   employeeCard(employeeId: ID!): DirectoryEmployee
+  employeeClockStatus(employeeId: ID!): EmployeeClockStatus!
   employeeDirectory(businessUnitId: ID, costCentreId: ID, departmentId: ID, designationId: ID, employmentType: EmploymentType, locationId: ID, managerId: ID, page: Int, pageSize: Int, search: String, sortBy: DirectorySortField, sortDir: DirectorySortDirection, status: EmploymentStatus, teamId: ID): DirectoryPage!
   employeeFinance(employeeId: ID!): EmployeeFinance!
   employeeLeaveBalances(employeeId: ID!, year: Int): [LeaveBalance!]!

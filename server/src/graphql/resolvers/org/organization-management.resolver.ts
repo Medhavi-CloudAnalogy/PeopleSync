@@ -48,6 +48,47 @@ const asDate = (value?: string | null) => value ? new Date(`${value}T00:00:00.00
 const order = (sort?: "name_asc" | "name_desc" | "created_desc" | null) =>
   sort === "created_desc" ? [{ createdAt: "desc" as const }] : [{ name: sort === "name_desc" ? "desc" as const : "asc" as const }];
 
+const historyFieldMeta = {
+  departmentId: { eventType: "DEPARTMENT_CHANGED", title: "Department changed", label: "department" },
+  designationId: { eventType: "JOB_TITLE_CHANGED", title: "Job title changed", label: "job title" },
+  locationId: { eventType: "LOCATION_CHANGED", title: "Location changed", label: "location" },
+  teamId: { eventType: "TEAM_CHANGED", title: "Team changed", label: "team" },
+  managerId: { eventType: "REPORTING_MANAGER_CHANGED", title: "Reporting manager changed", label: "reporting manager" },
+  secondaryManagerId: { eventType: "SECONDARY_MANAGER_CHANGED", title: "Secondary manager changed", label: "secondary manager" },
+  costCentreId: { eventType: "COST_CENTRE_CHANGED", title: "Cost centre changed", label: "cost centre" },
+  businessUnitId: { eventType: "BUSINESS_UNIT_CHANGED", title: "Business unit changed", label: "business unit" },
+} as const;
+
+type HistoryField = keyof typeof historyFieldMeta;
+
+type TimelineEntry = {
+  id: string;
+  employeeId: string;
+  field: string;
+  oldValue: string | null;
+  newValue: string | null;
+  effectiveAt: string;
+  reason: string | null;
+  changedBy: string;
+  createdAt: string;
+  eventType: string;
+  title: string;
+  description: string;
+};
+
+const ordinal = (value: number) => {
+  const mod100 = value % 100;
+  if (mod100 >= 11 && mod100 <= 13) return `${value}th`;
+  return `${value}${value % 10 === 1 ? "st" : value % 10 === 2 ? "nd" : value % 10 === 3 ? "rd" : "th"}`;
+};
+
+const historyDescription = (label: string, oldValue: string | null, newValue: string | null) => {
+  if (oldValue && newValue) return `${oldValue} → ${newValue}`;
+  if (newValue) return `Assigned to ${newValue}`;
+  if (oldValue) return `Removed from ${oldValue}`;
+  return `${label} updated`;
+};
+
 async function applyAssignments(
   tx: Prisma.TransactionClient,
   actorId: string,
@@ -266,17 +307,137 @@ export const organizationManagementResolvers = {
         const target = await ctx.prisma.employee.findUnique({ where: { id: employeeId }, select: { managerId: true } });
         if (viewerId !== employeeId && target?.managerId !== viewerId) throw forbidden();
       }
-      const rows = await ctx.prisma.employeeOrganizationHistory.findMany({
-        where: { employeeId },
-        include: { changedBy: { select: { email: true } } },
-        orderBy: [{ effectiveAt: "desc" }, { createdAt: "desc" }],
+      const [employee, rows] = await Promise.all([
+        ctx.prisma.employee.findUnique({
+          where: { id: employeeId },
+          select: {
+            joinedAt: true,
+            exitedAt: true,
+            designation: { select: { title: true } },
+          },
+        }),
+        ctx.prisma.employeeOrganizationHistory.findMany({
+          where: { employeeId },
+          include: { changedBy: { select: { email: true } } },
+          orderBy: [{ effectiveAt: "desc" }, { createdAt: "desc" }],
+        }),
+      ]);
+      if (!employee) throw badInput("Employee not found");
+
+      const idsByField = new Map<HistoryField, Set<string>>();
+      for (const row of rows) {
+        if (!(row.field in historyFieldMeta)) continue;
+        const field = row.field as HistoryField;
+        const ids = idsByField.get(field) ?? new Set<string>();
+        if (row.oldValue) ids.add(row.oldValue);
+        if (row.newValue) ids.add(row.newValue);
+        idsByField.set(field, ids);
+      }
+      const [departments, designations, locations, teams, costCentres, businessUnits, employees] = await Promise.all([
+        ctx.prisma.department.findMany({ where: { id: { in: [...(idsByField.get("departmentId") ?? [])] } }, select: { id: true, name: true } }),
+        ctx.prisma.designation.findMany({ where: { id: { in: [...(idsByField.get("designationId") ?? [])] } }, select: { id: true, title: true } }),
+        ctx.prisma.location.findMany({ where: { id: { in: [...(idsByField.get("locationId") ?? [])] } }, select: { id: true, name: true } }),
+        ctx.prisma.team.findMany({ where: { id: { in: [...(idsByField.get("teamId") ?? [])] } }, select: { id: true, name: true } }),
+        ctx.prisma.costCentre.findMany({ where: { id: { in: [...(idsByField.get("costCentreId") ?? [])] } }, select: { id: true, name: true } }),
+        ctx.prisma.businessUnit.findMany({ where: { id: { in: [...(idsByField.get("businessUnitId") ?? [])] } }, select: { id: true, name: true } }),
+        ctx.prisma.employee.findMany({
+          where: {
+            id: {
+              in: [
+                ...(idsByField.get("managerId") ?? []),
+                ...(idsByField.get("secondaryManagerId") ?? []),
+              ],
+            },
+          },
+          select: { id: true, firstName: true, lastName: true },
+        }),
+      ]);
+      const names = new Map<string, string>([
+        ...departments.map((item) => [item.id, item.name] as const),
+        ...designations.map((item) => [item.id, item.title] as const),
+        ...locations.map((item) => [item.id, item.name] as const),
+        ...teams.map((item) => [item.id, item.name] as const),
+        ...costCentres.map((item) => [item.id, item.name] as const),
+        ...businessUnits.map((item) => [item.id, item.name] as const),
+        ...employees.map((item) => [item.id, `${item.firstName} ${item.lastName}`.trim()] as const),
+      ]);
+
+      const timeline: TimelineEntry[] = rows
+        .filter((row) => row.field in historyFieldMeta && row.reason !== "Employee created")
+        .map((row) => {
+          const meta = historyFieldMeta[row.field as HistoryField];
+          const oldValue = row.oldValue ? names.get(row.oldValue) ?? "Unknown" : null;
+          const newValue = row.newValue ? names.get(row.newValue) ?? "Unknown" : null;
+          return {
+            ...row,
+            effectiveAt: row.effectiveAt.toISOString().slice(0, 10),
+            createdAt: row.createdAt.toISOString(),
+            changedBy: row.changedBy.email,
+            eventType: meta.eventType,
+            title: meta.title,
+            description: historyDescription(meta.label, oldValue, newValue),
+          };
+        });
+
+      const joinedAt = employee.joinedAt.toISOString().slice(0, 10);
+      timeline.push({
+        id: `joined-${employeeId}`,
+        employeeId,
+        field: "joinedAt",
+        oldValue: null,
+        newValue: employee.designation.title,
+        effectiveAt: joinedAt,
+        reason: null,
+        changedBy: "PeopleSync",
+        createdAt: employee.joinedAt.toISOString(),
+        eventType: "JOINED",
+        title: "Joined Cloud Analogy",
+        description: `Joined as ${employee.designation.title}`,
       });
-      return rows.map((row) => ({
-        ...row,
-        effectiveAt: row.effectiveAt.toISOString().slice(0, 10),
-        createdAt: row.createdAt.toISOString(),
-        changedBy: row.changedBy.email,
-      }));
+
+      const timelineEnd = employee.exitedAt ?? new Date();
+      const endYear = timelineEnd.getUTCFullYear();
+      const joinedYear = employee.joinedAt.getUTCFullYear();
+      for (let year = joinedYear + 1; year <= endYear; year += 1) {
+        const anniversary = new Date(Date.UTC(year, employee.joinedAt.getUTCMonth(), employee.joinedAt.getUTCDate()));
+        if (anniversary > timelineEnd) continue;
+        const years = year - joinedYear;
+        timeline.push({
+          id: `anniversary-${employeeId}-${year}`,
+          employeeId,
+          field: "joinedAt",
+          oldValue: null,
+          newValue: `${years}`,
+          effectiveAt: anniversary.toISOString().slice(0, 10),
+          reason: null,
+          changedBy: "PeopleSync",
+          createdAt: anniversary.toISOString(),
+          eventType: "WORK_ANNIVERSARY",
+          title: `${ordinal(years)} Work Anniversary`,
+          description: `Completed ${years} ${years === 1 ? "year" : "years"} at Cloud Analogy`,
+        });
+      }
+
+      if (employee.exitedAt) {
+        timeline.push({
+          id: `exited-${employeeId}`,
+          employeeId,
+          field: "exitedAt",
+          oldValue: null,
+          newValue: null,
+          effectiveAt: employee.exitedAt.toISOString().slice(0, 10),
+          reason: null,
+          changedBy: "PeopleSync",
+          createdAt: employee.exitedAt.toISOString(),
+          eventType: "EMPLOYMENT_ENDED",
+          title: "Employment ended",
+          description: "Last working day",
+        });
+      }
+
+      return timeline.sort((a, b) =>
+        b.effectiveAt.localeCompare(a.effectiveAt) || b.createdAt.localeCompare(a.createdAt),
+      );
     },
     organizationStats: async (_: unknown, __: unknown, ctx: GraphQLContext) => {
       requireRole(ctx, ...ORG_ROLES);
