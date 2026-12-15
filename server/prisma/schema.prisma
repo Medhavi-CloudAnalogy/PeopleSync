@@ -138,6 +138,11 @@ enum LeaveAccrual {
   MONTHLY
 }
 
+enum LeaveCalendarGroup {
+  TRAINEE
+  PERMANENT
+}
+
 enum PerformanceGoalStatus {
   NOT_STARTED
   IN_PROGRESS
@@ -357,11 +362,12 @@ model Employee {
   ledTeams            Team[]                        @relation("TeamLead")
   organizationHistory EmployeeOrganizationHistory[]
 
-  employmentType  EmploymentType   @default(FULL_TIME)
-  status          EmploymentStatus @default(ACTIVE)
-  joinedAt        DateTime         @db.Date
-  probationEndsAt DateTime?        @db.Date
-  exitedAt        DateTime?        @db.Date
+  employmentType     EmploymentType     @default(FULL_TIME)
+  leaveCalendarGroup LeaveCalendarGroup @default(PERMANENT)
+  status             EmploymentStatus   @default(ACTIVE)
+  joinedAt           DateTime           @db.Date
+  probationEndsAt    DateTime?          @db.Date
+  exitedAt           DateTime?          @db.Date
 
   emergencyContacts EmergencyContact[]
   bankAccount       BankAccount?
@@ -609,6 +615,19 @@ model LeaveRequest {
   @@index([employeeId, status])
   @@index([fromDate, toDate])
   @@index([status, fromDate])
+}
+
+model LeaveCalendarDay {
+  id        String             @id @default(cuid())
+  year      Int
+  date      DateTime           @db.Date
+  name      String
+  group     LeaveCalendarGroup
+  createdAt DateTime           @default(now())
+  updatedAt DateTime           @updatedAt
+
+  @@unique([year, group, date])
+  @@index([group, year, date])
 }
 
 model Project {

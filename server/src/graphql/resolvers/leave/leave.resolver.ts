@@ -2,7 +2,7 @@ import { z } from "zod";
 import { GraphQLError } from "graphql";
 import type { Prisma, Role } from "@prisma/client";
 import type { GraphQLContext } from "../../context";
-import { requireAuth } from "../../../utils/guards";
+import { requireAuth, requireRole } from "../../../utils/guards";
 import { ensureLeaveBalances, ensureYearIfEmpty } from "../../../utils/leaveBalances";
 import { parseInput, pageInput } from "../../../utils/validation";
 import { writeAudit } from "../../../utils/audit";
@@ -30,6 +30,7 @@ const leaveStatus = z.enum(["PENDING", "APPROVED", "REJECTED", "CANCELLED"]);
 const leaveAccrual = z.enum(["UPFRONT", "MONTHLY"]);
 const leaveDecision = z.enum(["APPROVE", "REJECT"]);
 const calendarScope = z.enum(["MINE", "TEAM", "ORG"]);
+const calendarGroup = z.enum(["TRAINEE", "PERMANENT"]);
 
 const typeBody = z.object({
   name: z.string().trim().min(2).max(60),
@@ -72,6 +73,30 @@ const calendarArgs = z.object({
   from: dateStr,
   to: dateStr,
   scope: calendarScope.nullish(),
+});
+const annualCalendarArgs = z.object({
+  year: z.number().int().min(2000).max(2100),
+  group: calendarGroup.nullish(),
+});
+const calendarDayBody = z.object({
+  year: z.number().int().min(2000).max(2100),
+  date: dateStr.refine((value) => {
+    const parsed = new Date(`${value}T00:00:00.000Z`);
+    return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+  }, "Enter a valid date"),
+  name: z.string().trim().min(2).max(120),
+  group: calendarGroup,
+}).refine((input) => input.date.slice(0, 4) === String(input.year), "Date must be within the selected year");
+const saveCalendarDayArgs = z.object({
+  id: z.string().min(1).max(50).nullish(),
+  input: calendarDayBody,
+});
+const calendarEmployeeArgs = z.object({
+  search: z.string().trim().max(100).nullish(),
+});
+const assignCalendarGroupArgs = z.object({
+  employeeId: z.string().min(1).max(50),
+  group: calendarGroup,
 });
 const idArgs = z.object({ id: z.string().min(1).max(50) });
 const cancelArgs = idArgs.extend({ reason: z.string().trim().max(500).nullish() });
@@ -126,6 +151,11 @@ const toTypeDTO = (t: Prisma.LeaveTypeGetPayload<object>) => ({
   ...t,
   annualQuota: Number(t.annualQuota),
   maxCarryForward: t.maxCarryForward == null ? null : Number(t.maxCarryForward),
+});
+
+const toCalendarDayDTO = (day: { id: string; year: number; date: Date; name: string; group: string }) => ({
+  ...day,
+  date: day.date.toISOString().slice(0, 10),
 });
 
 const toRequestDTO = (
@@ -407,6 +437,68 @@ export const leaveResolvers = {
       return rows.map((r) => toRequestDTO(r, !(privileged || r.employeeId === viewerId)));
     },
 
+    myLeaveCalendarGroup: async (_: unknown, __: unknown, ctx: GraphQLContext) => {
+      requireAuth(ctx);
+      const employeeId = await requireViewerEmployeeId(ctx);
+      const employee = await ctx.prisma.employee.findUnique({
+        where: { id: employeeId },
+        select: { leaveCalendarGroup: true },
+      });
+      if (!employee) throw fail("Employee profile not found", "NOT_FOUND");
+      return employee.leaveCalendarGroup;
+    },
+
+    leaveCalendarDays: async (_: unknown, args: unknown, ctx: GraphQLContext) => {
+      const user = requireAuth(ctx);
+      const { year, group } = parseInput(annualCalendarArgs, args);
+      let selectedGroup = group;
+      if (!PRIVILEGED.includes(user.role)) {
+        const employeeId = await requireViewerEmployeeId(ctx);
+        const employee = await ctx.prisma.employee.findUnique({
+          where: { id: employeeId },
+          select: { leaveCalendarGroup: true },
+        });
+        if (!employee) throw fail("Employee profile not found", "NOT_FOUND");
+        if (group && group !== employee.leaveCalendarGroup) throw fail("Forbidden", "FORBIDDEN");
+        selectedGroup = employee.leaveCalendarGroup;
+      }
+      if (!selectedGroup) throw fail("Choose a calendar group", "BAD_USER_INPUT");
+      const days = await ctx.prisma.leaveCalendarDay.findMany({
+        where: { year, group: selectedGroup },
+        orderBy: [{ date: "asc" }, { name: "asc" }],
+      });
+      return days.map(toCalendarDayDTO);
+    },
+
+    leaveCalendarEmployees: async (_: unknown, args: unknown, ctx: GraphQLContext) => {
+      requireRole(ctx, ...PRIVILEGED);
+      const { search } = parseInput(calendarEmployeeArgs, args);
+      const employees = await ctx.prisma.employee.findMany({
+        where: {
+          status: { not: "EXITED" },
+          ...(search && {
+            OR: [
+              { firstName: { contains: search, mode: "insensitive" } },
+              { lastName: { contains: search, mode: "insensitive" } },
+              { employeeCode: { contains: search, mode: "insensitive" } },
+            ],
+          }),
+        },
+        select: {
+          id: true,
+          employeeCode: true,
+          firstName: true,
+          lastName: true,
+          leaveCalendarGroup: true,
+        },
+        orderBy: [{ firstName: "asc" }, { lastName: "asc" }],
+      });
+      return employees.map(({ leaveCalendarGroup, ...employee }) => ({
+        ...employee,
+        group: leaveCalendarGroup,
+      }));
+    },
+
     onLeaveToday: async (_: unknown, __: unknown, ctx: GraphQLContext) => {
       requireAuth(ctx);
       const timezone = (await ctx.prisma.company.findFirst({ select: { timezone: true } }))?.timezone ??
@@ -431,6 +523,95 @@ export const leaveResolvers = {
   },
 
   Mutation: {
+    saveLeaveCalendarDay: async (_: unknown, args: unknown, ctx: GraphQLContext) => {
+      const actor = requireRole(ctx, "SUPER_ADMIN", "ADMIN");
+      const { id, input } = parseInput(saveCalendarDayArgs, args);
+      try {
+        const day = await ctx.prisma.$transaction(async (tx) => {
+          const saved = id
+            ? await tx.leaveCalendarDay.update({
+              where: { id },
+              data: {
+                year: input.year,
+                date: parseDate(input.date),
+                name: input.name,
+                group: input.group,
+              },
+            })
+            : await tx.leaveCalendarDay.create({
+              data: {
+                year: input.year,
+                date: parseDate(input.date),
+                name: input.name,
+                group: input.group,
+              },
+            });
+          await writeAudit(tx, actor.id, {
+            action: id ? "leave_calendar_day.update" : "leave_calendar_day.create",
+            entity: "LeaveCalendarDay",
+            entityId: saved.id,
+            changes: { year: input.year, date: input.date, name: input.name, group: input.group },
+          });
+          return saved;
+        });
+        return toCalendarDayDTO(day);
+      } catch (error) {
+        const code = (error as { code?: string }).code;
+        if (code === "P2002") throw fail("A calendar entry already exists for that date and group", "BAD_USER_INPUT");
+        if (code === "P2025") throw fail("Calendar entry not found", "NOT_FOUND");
+        throw error;
+      }
+    },
+
+    deleteLeaveCalendarDay: async (_: unknown, args: unknown, ctx: GraphQLContext) => {
+      const actor = requireRole(ctx, "SUPER_ADMIN", "ADMIN");
+      const { id } = parseInput(idArgs, args);
+      await ctx.prisma.$transaction(async (tx) => {
+        const day = await tx.leaveCalendarDay.findUnique({ where: { id } });
+        if (!day) throw fail("Calendar entry not found", "NOT_FOUND");
+        await tx.leaveCalendarDay.delete({ where: { id } });
+        await writeAudit(tx, actor.id, {
+          action: "leave_calendar_day.delete",
+          entity: "LeaveCalendarDay",
+          entityId: id,
+          changes: { year: day.year, date: day.date.toISOString().slice(0, 10), name: day.name, group: day.group },
+        });
+      });
+      return true;
+    },
+
+    setEmployeeLeaveCalendarGroup: async (_: unknown, args: unknown, ctx: GraphQLContext) => {
+      const actor = requireRole(ctx, ...PRIVILEGED);
+      const { employeeId, group } = parseInput(assignCalendarGroupArgs, args);
+      const employee = await ctx.prisma.$transaction(async (tx) => {
+        const existing = await tx.employee.findUnique({
+          where: { id: employeeId },
+          select: { leaveCalendarGroup: true },
+        });
+        if (!existing) throw fail("Employee not found", "NOT_FOUND");
+        const updated = await tx.employee.update({
+          where: { id: employeeId },
+          data: { leaveCalendarGroup: group },
+          select: {
+            id: true,
+            employeeCode: true,
+            firstName: true,
+            lastName: true,
+            leaveCalendarGroup: true,
+          },
+        });
+        await writeAudit(tx, actor.id, {
+          action: "leave_calendar_group.assign",
+          entity: "Employee",
+          entityId: employeeId,
+          changes: { previousGroup: existing.leaveCalendarGroup, group },
+        });
+        return updated;
+      });
+      const { leaveCalendarGroup, ...employeeFields } = employee;
+      return { ...employeeFields, group: leaveCalendarGroup };
+    },
+
     createLeaveType: async (_: unknown, args: unknown, ctx: GraphQLContext) => {
       const user = requireAuth(ctx);
       if (!PRIVILEGED.includes(user.role)) throw fail("Forbidden", "FORBIDDEN");
@@ -567,7 +748,20 @@ export const leaveResolvers = {
       if (input.halfDay && input.fromDate !== input.toDate) {
         throw fail("Half-day leave must be a single day", "BAD_USER_INPUT");
       }
-      const days = countLeaveDays(from, to, input.halfDay);
+      const calendarEmployee = await ctx.prisma.employee.findUnique({
+        where: { id: employeeId },
+        select: { leaveCalendarGroup: true },
+      });
+      if (!calendarEmployee) throw fail("Employee profile not found", "NOT_FOUND");
+      const holidays = await ctx.prisma.leaveCalendarDay.findMany({
+        where: {
+          group: calendarEmployee.leaveCalendarGroup,
+          date: { gte: from, lte: to },
+        },
+        select: { date: true },
+      });
+      const nonWorkingDates = new Set<number>(holidays.map(({ date }) => date.getTime()));
+      const days = countLeaveDays(from, to, input.halfDay, nonWorkingDates);
       if (days <= 0) throw fail("Selected dates contain no working days", "BAD_USER_INPUT");
       const year = from.getUTCFullYear();
 
@@ -611,7 +805,7 @@ export const leaveResolvers = {
           select: { fromDate: true, toDate: true, halfDay: true },
         });
         const requestSpan = { fromDate: from, toDate: to, halfDay: input.halfDay ?? null };
-        if (overlappingRequests.some((request) => leaveOverlaps(requestSpan, request))) {
+        if (overlappingRequests.some((request) => leaveOverlaps(requestSpan, request, nonWorkingDates))) {
           throw fail("You already have leave in this period", "BAD_USER_INPUT");
         }
 
@@ -741,7 +935,7 @@ export const leaveResolvers = {
         const req = await tx.leaveRequest.findUnique({
           where: { id },
           include: {
-            employee: { select: { managerId: true } },
+            employee: { select: { managerId: true, leaveCalendarGroup: true } },
             reviewedBy: { select: { user: { select: { role: true } } } },
           },
         });
@@ -778,7 +972,15 @@ export const leaveResolvers = {
           });
           // half-day leave keeps its attendance row free for clock-in
           if (!req.halfDay) {
-            for (const date of weekdaysBetween(req.fromDate, req.toDate)) {
+            const holidays = await tx.leaveCalendarDay.findMany({
+              where: {
+                group: req.employee.leaveCalendarGroup,
+                date: { gte: req.fromDate, lte: req.toDate },
+              },
+              select: { date: true },
+            });
+            const nonWorkingDates = new Set<number>(holidays.map(({ date }) => date.getTime()));
+            for (const date of weekdaysBetween(req.fromDate, req.toDate, nonWorkingDates)) {
               await tx.attendance.upsert({
                 where: { employeeId_date: { employeeId: req.employeeId, date } },
                 create: { employeeId: req.employeeId, date, status: "ON_LEAVE" },

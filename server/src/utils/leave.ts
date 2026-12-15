@@ -14,25 +14,30 @@ export function parseDate(value: string): Date {
   return date;
 }
 
-export function weekdaysBetween(from: Date, to: Date): Date[] {
+export function weekdaysBetween(from: Date, to: Date, nonWorkingDates?: ReadonlySet<number>): Date[] {
   const dates: Date[] = [];
   const current = new Date(from);
 
   while (current <= to) {
     const day = current.getUTCDay();
-    if (day !== 0 && day !== 6) dates.push(new Date(current));
+    if (day !== 0 && day !== 6 && !nonWorkingDates?.has(current.getTime())) dates.push(new Date(current));
     current.setUTCDate(current.getUTCDate() + 1);
   }
 
   return dates;
 }
 
-export function countLeaveDays(from: Date, to: Date, halfDay?: string | null): number {
+export function countLeaveDays(
+  from: Date,
+  to: Date,
+  halfDay?: string | null,
+  nonWorkingDates?: ReadonlySet<number>,
+): number {
   if (halfDay) {
     const day = from.getUTCDay();
-    return day === 0 || day === 6 ? 0 : 0.5;
+    return day === 0 || day === 6 || nonWorkingDates?.has(from.getTime()) ? 0 : 0.5;
   }
-  return weekdaysBetween(from, to).length;
+  return weekdaysBetween(from, to, nonWorkingDates).length;
 }
 
 const DAY_MS = 86_400_000;
@@ -46,9 +51,9 @@ export const daysUntil = (date: Date, from: Date): number =>
   Math.round((date.getTime() - from.getTime()) / DAY_MS);
 
 /** True when two requests share a working day. A first-half and a second-half request on the same day do not clash. */
-export function leaveOverlaps(a: LeaveSpan, b: LeaveSpan): boolean {
-  const aDays = new Set(weekdaysBetween(a.fromDate, a.toDate).map((d) => d.getTime()));
-  const shared = weekdaysBetween(b.fromDate, b.toDate).some((d) => aDays.has(d.getTime()));
+export function leaveOverlaps(a: LeaveSpan, b: LeaveSpan, nonWorkingDates?: ReadonlySet<number>): boolean {
+  const aDays = new Set(weekdaysBetween(a.fromDate, a.toDate, nonWorkingDates).map((d) => d.getTime()));
+  const shared = weekdaysBetween(b.fromDate, b.toDate, nonWorkingDates).some((d) => aDays.has(d.getTime()));
   if (!shared) return false;
   return !(a.halfDay && b.halfDay && a.halfDay !== b.halfDay);
 }

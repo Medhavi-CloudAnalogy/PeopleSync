@@ -4,6 +4,7 @@ export const leaveTypeDefs = `#graphql
   enum LeaveAccrual { UPFRONT MONTHLY }
   enum LeaveDecision { APPROVE REJECT }
   enum LeaveCalendarScope { MINE TEAM ORG }
+  enum LeaveCalendarGroup { TRAINEE PERMANENT }
 
   type LeaveType {
     id: ID!
@@ -76,6 +77,22 @@ export const leaveTypeDefs = `#graphql
     pageSize: Int!
   }
 
+  type LeaveCalendarDay {
+    id: ID!
+    year: Int!
+    date: String!
+    name: String!
+    group: LeaveCalendarGroup!
+  }
+
+  type LeaveCalendarEmployee {
+    id: ID!
+    employeeCode: String!
+    firstName: String!
+    lastName: String!
+    group: LeaveCalendarGroup!
+  }
+
   type OnLeaveToday {
     employee: EmployeeRef!
     leaveType: String!
@@ -134,6 +151,13 @@ export const leaveTypeDefs = `#graphql
     reason: String!
   }
 
+  input LeaveCalendarDayInput {
+    year: Int!
+    date: String!
+    name: String!
+    group: LeaveCalendarGroup!
+  }
+
   extend type Query {
     leaveRequest(id: ID!): LeaveRequest!
     leaveTypes(includeInactive: Boolean): [LeaveType!]!
@@ -144,6 +168,9 @@ export const leaveTypeDefs = `#graphql
     pendingLeaveApprovals(page: Int, pageSize: Int, search: String): LeaveRequestList!
     leaveQueue(page: Int, pageSize: Int, status: LeaveStatus): LeaveRequestPage!
     leaveCalendar(from: String!, to: String!, scope: LeaveCalendarScope): [LeaveRequest!]!
+    myLeaveCalendarGroup: LeaveCalendarGroup!
+    leaveCalendarDays(year: Int!, group: LeaveCalendarGroup): [LeaveCalendarDay!]!
+    leaveCalendarEmployees(search: String): [LeaveCalendarEmployee!]!
     onLeaveToday: [OnLeaveToday!]!
     pendingApprovalsCount: Int!
   }
@@ -157,5 +184,8 @@ export const leaveTypeDefs = `#graphql
     cancelLeave(id: ID!, reason: String): LeaveRequest!
     reviewLeave(id: ID!, decision: LeaveDecision, approve: Boolean, note: String): LeaveRequest!
     adjustLeaveBalance(input: AdjustLeaveBalanceInput!): LeaveBalance!
+    saveLeaveCalendarDay(id: ID, input: LeaveCalendarDayInput!): LeaveCalendarDay!
+    deleteLeaveCalendarDay(id: ID!): Boolean!
+    setEmployeeLeaveCalendarGroup(employeeId: ID!, group: LeaveCalendarGroup!): LeaveCalendarEmployee!
   }
 `;

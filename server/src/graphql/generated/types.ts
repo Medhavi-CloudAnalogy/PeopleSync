@@ -375,6 +375,12 @@ export type Employee = {
   team?: Maybe<Team>;
 };
 
+export type EmployeeClockStatus =
+  | 'CLOCKED_IN'
+  | 'CLOCKED_OUT'
+  | 'NOT_IN_YET'
+  | 'REMOTE_CLOCKED_IN';
+
 export type EmployeeEducation = {
   __typename?: 'EmployeeEducation';
   branch?: Maybe<Scalars['String']['output']>;
@@ -787,6 +793,35 @@ export type LeaveBalance = {
   year: Scalars['Int']['output'];
 };
 
+export type LeaveCalendarDay = {
+  __typename?: 'LeaveCalendarDay';
+  date: Scalars['String']['output'];
+  group: LeaveCalendarGroup;
+  id: Scalars['ID']['output'];
+  name: Scalars['String']['output'];
+  year: Scalars['Int']['output'];
+};
+
+export type LeaveCalendarDayInput = {
+  date: Scalars['String']['input'];
+  group: LeaveCalendarGroup;
+  name: Scalars['String']['input'];
+  year: Scalars['Int']['input'];
+};
+
+export type LeaveCalendarEmployee = {
+  __typename?: 'LeaveCalendarEmployee';
+  employeeCode: Scalars['String']['output'];
+  firstName: Scalars['String']['output'];
+  group: LeaveCalendarGroup;
+  id: Scalars['ID']['output'];
+  lastName: Scalars['String']['output'];
+};
+
+export type LeaveCalendarGroup =
+  | 'PERMANENT'
+  | 'TRAINEE';
+
 export type LeaveCalendarScope =
   | 'MINE'
   | 'ORG'
@@ -969,6 +1004,7 @@ export type Mutation = {
   createTeam: Team;
   deleteGoal: Scalars['Boolean']['output'];
   deleteGoalKeyResult: Scalars['Boolean']['output'];
+  deleteLeaveCalendarDay: Scalars['Boolean']['output'];
   deletePayslip: Scalars['Boolean']['output'];
   exitEmployee: Employee;
   getIdentityDocumentDownloadUrl: IdentityDocumentDownload;
@@ -988,9 +1024,11 @@ export type Mutation = {
   reviewRegularization: RegularizationRequest;
   reviewTimesheet: Scalars['Int']['output'];
   saveIdentityDocument: IdentityDocument;
+  saveLeaveCalendarDay: LeaveCalendarDay;
   saveTimesheetEntries: Timesheet;
   setBankAccount: BankAccount;
   setDefaultShift: Shift;
+  setEmployeeLeaveCalendarGroup: LeaveCalendarEmployee;
   setIdentityDocument: IdentityDocument;
   setLeaveTypeActive: LeaveType;
   setOrganizationUnitActive: Scalars['Boolean']['output'];
@@ -1190,6 +1228,11 @@ export type MutationDeleteGoalKeyResultArgs = {
 };
 
 
+export type MutationDeleteLeaveCalendarDayArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
 export type MutationDeletePayslipArgs = {
   id: Scalars['ID']['input'];
 };
@@ -1305,6 +1348,12 @@ export type MutationSaveIdentityDocumentArgs = {
 };
 
 
+export type MutationSaveLeaveCalendarDayArgs = {
+  id?: InputMaybe<Scalars['ID']['input']>;
+  input: LeaveCalendarDayInput;
+};
+
+
 export type MutationSaveTimesheetEntriesArgs = {
   entries: Array<TimesheetEntryInput>;
   weekStart: Scalars['String']['input'];
@@ -1319,6 +1368,12 @@ export type MutationSetBankAccountArgs = {
 
 export type MutationSetDefaultShiftArgs = {
   id: Scalars['ID']['input'];
+};
+
+
+export type MutationSetEmployeeLeaveCalendarGroupArgs = {
+  employeeId: Scalars['ID']['input'];
+  group: LeaveCalendarGroup;
 };
 
 
@@ -1991,6 +2046,7 @@ export type Query = {
   directReports: DirectoryPage;
   employee?: Maybe<Employee>;
   employeeCard?: Maybe<DirectoryEmployee>;
+  employeeClockStatus: EmployeeClockStatus;
   employeeDirectory: DirectoryPage;
   employeeFinance: EmployeeFinance;
   employeeLeaveBalances: Array<LeaveBalance>;
@@ -2002,6 +2058,8 @@ export type Query = {
   goal: PerformanceGoal;
   goals: Array<PerformanceGoal>;
   leaveCalendar: Array<LeaveRequest>;
+  leaveCalendarDays: Array<LeaveCalendarDay>;
+  leaveCalendarEmployees: Array<LeaveCalendarEmployee>;
   leaveQueue: LeaveRequestPage;
   leaveRequest: LeaveRequest;
   leaveTypes: Array<LeaveType>;
@@ -2013,6 +2071,7 @@ export type Query = {
   myFinanceSummary: FinanceSummary;
   myGoals: Array<PerformanceGoal>;
   myLeaveBalances: Array<LeaveBalance>;
+  myLeaveCalendarGroup: LeaveCalendarGroup;
   myLeaveGender?: Maybe<Gender>;
   myLeaveRequests: LeaveRequestList;
   myManager?: Maybe<DirectoryEmployee>;
@@ -2129,6 +2188,11 @@ export type QueryEmployeeCardArgs = {
 };
 
 
+export type QueryEmployeeClockStatusArgs = {
+  employeeId: Scalars['ID']['input'];
+};
+
+
 export type QueryEmployeeDirectoryArgs = {
   businessUnitId?: InputMaybe<Scalars['ID']['input']>;
   costCentreId?: InputMaybe<Scalars['ID']['input']>;
@@ -2202,6 +2266,17 @@ export type QueryLeaveCalendarArgs = {
   from: Scalars['String']['input'];
   scope?: InputMaybe<LeaveCalendarScope>;
   to: Scalars['String']['input'];
+};
+
+
+export type QueryLeaveCalendarDaysArgs = {
+  group?: InputMaybe<LeaveCalendarGroup>;
+  year: Scalars['Int']['input'];
+};
+
+
+export type QueryLeaveCalendarEmployeesArgs = {
+  search?: InputMaybe<Scalars['String']['input']>;
 };
 
 
@@ -2851,6 +2926,7 @@ export type ResolversTypes = {
   EmergencyContact: ResolverTypeWrapper<EmergencyContact>;
   EmergencyContactInput: EmergencyContactInput;
   Employee: ResolverTypeWrapper<Employee>;
+  EmployeeClockStatus: EmployeeClockStatus;
   EmployeeEducation: ResolverTypeWrapper<EmployeeEducation>;
   EmployeeEducationInput: EmployeeEducationInput;
   EmployeeExperience: ResolverTypeWrapper<EmployeeExperience>;
@@ -2900,6 +2976,10 @@ export type ResolversTypes = {
   Int: ResolverTypeWrapper<Scalars['Int']['output']>;
   LeaveAccrual: LeaveAccrual;
   LeaveBalance: ResolverTypeWrapper<LeaveBalance>;
+  LeaveCalendarDay: ResolverTypeWrapper<LeaveCalendarDay>;
+  LeaveCalendarDayInput: LeaveCalendarDayInput;
+  LeaveCalendarEmployee: ResolverTypeWrapper<LeaveCalendarEmployee>;
+  LeaveCalendarGroup: LeaveCalendarGroup;
   LeaveCalendarScope: LeaveCalendarScope;
   LeaveDecision: LeaveDecision;
   LeaveEmployee: ResolverTypeWrapper<LeaveEmployee>;
@@ -3075,6 +3155,9 @@ export type ResolversParentTypes = {
   IdentityDocumentUpload: IdentityDocumentUpload;
   Int: Scalars['Int']['output'];
   LeaveBalance: LeaveBalance;
+  LeaveCalendarDay: LeaveCalendarDay;
+  LeaveCalendarDayInput: LeaveCalendarDayInput;
+  LeaveCalendarEmployee: LeaveCalendarEmployee;
   LeaveEmployee: LeaveEmployee;
   LeaveRequest: LeaveRequest;
   LeaveRequestList: LeaveRequestList;
@@ -3639,6 +3722,22 @@ export type LeaveBalanceResolvers<ContextType = GraphQLContext, ParentType exten
   year?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
 };
 
+export type LeaveCalendarDayResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['LeaveCalendarDay'] = ResolversParentTypes['LeaveCalendarDay']> = {
+  date?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  group?: Resolver<ResolversTypes['LeaveCalendarGroup'], ParentType, ContextType>;
+  id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  name?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  year?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+};
+
+export type LeaveCalendarEmployeeResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['LeaveCalendarEmployee'] = ResolversParentTypes['LeaveCalendarEmployee']> = {
+  employeeCode?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  firstName?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  group?: Resolver<ResolversTypes['LeaveCalendarGroup'], ParentType, ContextType>;
+  id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  lastName?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+};
+
 export type LeaveEmployeeResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['LeaveEmployee'] = ResolversParentTypes['LeaveEmployee']> = {
   employeeCode?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   firstName?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
@@ -3754,6 +3853,7 @@ export type MutationResolvers<ContextType = GraphQLContext, ParentType extends R
   createTeam?: Resolver<ResolversTypes['Team'], ParentType, ContextType, RequireFields<MutationCreateTeamArgs, 'departmentId' | 'name'>>;
   deleteGoal?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationDeleteGoalArgs, 'id'>>;
   deleteGoalKeyResult?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationDeleteGoalKeyResultArgs, 'goalId' | 'keyResultId'>>;
+  deleteLeaveCalendarDay?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationDeleteLeaveCalendarDayArgs, 'id'>>;
   deletePayslip?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationDeletePayslipArgs, 'id'>>;
   exitEmployee?: Resolver<ResolversTypes['Employee'], ParentType, ContextType, RequireFields<MutationExitEmployeeArgs, 'exitedAt' | 'id'>>;
   getIdentityDocumentDownloadUrl?: Resolver<ResolversTypes['IdentityDocumentDownload'], ParentType, ContextType, RequireFields<MutationGetIdentityDocumentDownloadUrlArgs, 'fileId'>>;
@@ -3773,9 +3873,11 @@ export type MutationResolvers<ContextType = GraphQLContext, ParentType extends R
   reviewRegularization?: Resolver<ResolversTypes['RegularizationRequest'], ParentType, ContextType, RequireFields<MutationReviewRegularizationArgs, 'approve' | 'id'>>;
   reviewTimesheet?: Resolver<ResolversTypes['Int'], ParentType, ContextType, RequireFields<MutationReviewTimesheetArgs, 'approve' | 'employeeId' | 'taskId' | 'weekStart'>>;
   saveIdentityDocument?: Resolver<ResolversTypes['IdentityDocument'], ParentType, ContextType, RequireFields<MutationSaveIdentityDocumentArgs, 'employeeId' | 'input'>>;
+  saveLeaveCalendarDay?: Resolver<ResolversTypes['LeaveCalendarDay'], ParentType, ContextType, RequireFields<MutationSaveLeaveCalendarDayArgs, 'input'>>;
   saveTimesheetEntries?: Resolver<ResolversTypes['Timesheet'], ParentType, ContextType, RequireFields<MutationSaveTimesheetEntriesArgs, 'entries' | 'weekStart'>>;
   setBankAccount?: Resolver<ResolversTypes['BankAccount'], ParentType, ContextType, RequireFields<MutationSetBankAccountArgs, 'employeeId' | 'input'>>;
   setDefaultShift?: Resolver<ResolversTypes['Shift'], ParentType, ContextType, RequireFields<MutationSetDefaultShiftArgs, 'id'>>;
+  setEmployeeLeaveCalendarGroup?: Resolver<ResolversTypes['LeaveCalendarEmployee'], ParentType, ContextType, RequireFields<MutationSetEmployeeLeaveCalendarGroupArgs, 'employeeId' | 'group'>>;
   setIdentityDocument?: Resolver<ResolversTypes['IdentityDocument'], ParentType, ContextType, RequireFields<MutationSetIdentityDocumentArgs, 'employeeId' | 'input'>>;
   setLeaveTypeActive?: Resolver<ResolversTypes['LeaveType'], ParentType, ContextType, RequireFields<MutationSetLeaveTypeActiveArgs, 'id' | 'isActive'>>;
   setOrganizationUnitActive?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationSetOrganizationUnitActiveArgs, 'entity' | 'id' | 'isActive'>>;
@@ -4097,6 +4199,7 @@ export type QueryResolvers<ContextType = GraphQLContext, ParentType extends Reso
   directReports?: Resolver<ResolversTypes['DirectoryPage'], ParentType, ContextType, Partial<QueryDirectReportsArgs>>;
   employee?: Resolver<Maybe<ResolversTypes['Employee']>, ParentType, ContextType, RequireFields<QueryEmployeeArgs, 'id'>>;
   employeeCard?: Resolver<Maybe<ResolversTypes['DirectoryEmployee']>, ParentType, ContextType, RequireFields<QueryEmployeeCardArgs, 'employeeId'>>;
+  employeeClockStatus?: Resolver<ResolversTypes['EmployeeClockStatus'], ParentType, ContextType, RequireFields<QueryEmployeeClockStatusArgs, 'employeeId'>>;
   employeeDirectory?: Resolver<ResolversTypes['DirectoryPage'], ParentType, ContextType, Partial<QueryEmployeeDirectoryArgs>>;
   employeeFinance?: Resolver<ResolversTypes['EmployeeFinance'], ParentType, ContextType, RequireFields<QueryEmployeeFinanceArgs, 'employeeId'>>;
   employeeLeaveBalances?: Resolver<Array<ResolversTypes['LeaveBalance']>, ParentType, ContextType, RequireFields<QueryEmployeeLeaveBalancesArgs, 'employeeId'>>;
@@ -4108,6 +4211,8 @@ export type QueryResolvers<ContextType = GraphQLContext, ParentType extends Reso
   goal?: Resolver<ResolversTypes['PerformanceGoal'], ParentType, ContextType, RequireFields<QueryGoalArgs, 'id'>>;
   goals?: Resolver<Array<ResolversTypes['PerformanceGoal']>, ParentType, ContextType, Partial<QueryGoalsArgs>>;
   leaveCalendar?: Resolver<Array<ResolversTypes['LeaveRequest']>, ParentType, ContextType, RequireFields<QueryLeaveCalendarArgs, 'from' | 'to'>>;
+  leaveCalendarDays?: Resolver<Array<ResolversTypes['LeaveCalendarDay']>, ParentType, ContextType, RequireFields<QueryLeaveCalendarDaysArgs, 'year'>>;
+  leaveCalendarEmployees?: Resolver<Array<ResolversTypes['LeaveCalendarEmployee']>, ParentType, ContextType, Partial<QueryLeaveCalendarEmployeesArgs>>;
   leaveQueue?: Resolver<ResolversTypes['LeaveRequestPage'], ParentType, ContextType, Partial<QueryLeaveQueueArgs>>;
   leaveRequest?: Resolver<ResolversTypes['LeaveRequest'], ParentType, ContextType, RequireFields<QueryLeaveRequestArgs, 'id'>>;
   leaveTypes?: Resolver<Array<ResolversTypes['LeaveType']>, ParentType, ContextType, Partial<QueryLeaveTypesArgs>>;
@@ -4119,6 +4224,7 @@ export type QueryResolvers<ContextType = GraphQLContext, ParentType extends Reso
   myFinanceSummary?: Resolver<ResolversTypes['FinanceSummary'], ParentType, ContextType>;
   myGoals?: Resolver<Array<ResolversTypes['PerformanceGoal']>, ParentType, ContextType>;
   myLeaveBalances?: Resolver<Array<ResolversTypes['LeaveBalance']>, ParentType, ContextType, Partial<QueryMyLeaveBalancesArgs>>;
+  myLeaveCalendarGroup?: Resolver<ResolversTypes['LeaveCalendarGroup'], ParentType, ContextType>;
   myLeaveGender?: Resolver<Maybe<ResolversTypes['Gender']>, ParentType, ContextType>;
   myLeaveRequests?: Resolver<ResolversTypes['LeaveRequestList'], ParentType, ContextType, Partial<QueryMyLeaveRequestsArgs>>;
   myManager?: Resolver<Maybe<ResolversTypes['DirectoryEmployee']>, ParentType, ContextType>;
@@ -4423,6 +4529,8 @@ export type Resolvers<ContextType = GraphQLContext> = {
   IdentityDocumentFile?: IdentityDocumentFileResolvers<ContextType>;
   IdentityDocumentUpload?: IdentityDocumentUploadResolvers<ContextType>;
   LeaveBalance?: LeaveBalanceResolvers<ContextType>;
+  LeaveCalendarDay?: LeaveCalendarDayResolvers<ContextType>;
+  LeaveCalendarEmployee?: LeaveCalendarEmployeeResolvers<ContextType>;
   LeaveEmployee?: LeaveEmployeeResolvers<ContextType>;
   LeaveRequest?: LeaveRequestResolvers<ContextType>;
   LeaveRequestList?: LeaveRequestListResolvers<ContextType>;

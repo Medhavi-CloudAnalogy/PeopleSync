@@ -1,2 +1,2 @@
 ALTER TABLE "EmployeeProfileDetails"
-ADD COLUMN IF NOT EXISTS "totalWorkExperienceBeforeJoining" TEXT;
+ADD COLUMN "totalWorkExperienceBeforeJoining" TEXT;
