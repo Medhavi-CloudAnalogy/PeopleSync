@@ -29,17 +29,6 @@ export const userResolvers = {
   Query: {
     me: (_parent: unknown, _args: unknown, ctx: GraphQLContext) => requireAuth(ctx),
   },
-  User: {
-    employee: async (user: UserParent, _args: unknown, ctx: GraphQLContext): Promise<EmployeeProfile | null> => {
-      if (ctx.user?.id !== user.id) return null;
-      const employee = await ctx.prisma.employee.findUnique({
-        where: { userId: user.id },
-        select: employeeProfileSelect,
-      });
-      if (!employee) return null;
-      return { ...employee, fullName: `${employee.firstName} ${employee.lastName}`.trim() };
-    },
-  },
   EmployeeProfile: {
     fullName: (employee: { firstName: string; lastName: string }) =>
       `${employee.firstName} ${employee.lastName}`.trim(),
