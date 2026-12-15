@@ -1,3 +1,5 @@
+import { formatUserDate } from "@/lib/user-preferences";
+
 export type TaskKind = "BILLABLE" | "NON_BILLABLE" | "LEARNING";
 export type EntryStatus = "DRAFT" | "SUBMITTED" | "APPROVED" | "REJECTED";
 export type TimesheetStatus = "EMPTY" | "DRAFT" | "SUBMITTED" | "PARTIALLY_APPROVED" | "APPROVED" | "REJECTED";
@@ -64,7 +66,5 @@ export const parseDuration = (input: string) => {
   return null;
 };
 export const displayDate = (value: string, options?: Intl.DateTimeFormatOptions) =>
-  new Intl.DateTimeFormat("en", options ?? { day: "2-digit", month: "short" }).format(
-    new Date(`${value}T00:00:00.000Z`),
-  );
+  formatUserDate(value, { timeZone: "UTC", weekday: options?.weekday });
 

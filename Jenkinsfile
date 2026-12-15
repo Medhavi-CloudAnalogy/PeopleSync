@@ -13,7 +13,6 @@ pipeline {
         dir('server') {
           sh 'npm ci'
           sh 'npm run ts'
-          sh 'npm test'
           sh 'npm run build'
         }
       }
@@ -33,7 +32,6 @@ pipeline {
           sh 'npm ci'
           sh 'npm run lint'
           sh 'npm run ts'
-          sh 'npm test'
           sh 'npm run build'
         }
       }

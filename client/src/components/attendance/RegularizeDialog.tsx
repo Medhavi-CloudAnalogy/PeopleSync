@@ -5,6 +5,7 @@ import { ArrowDownLeft, ArrowUpRight, Info, MinusCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import SideDrawer from "@/components/common/SideDrawer";
 import { useMyRegularizationBalance, useRequestRegularization } from "@/hooks/attendance/useRegularization";
+import { formatUserDate } from "@/lib/user-preferences";
 
 export type RegularizeTarget = { date: string; shift?: { startTime: string; endTime: string } | null };
 
@@ -19,7 +20,7 @@ function clockLabel(hhmm: string) {
 }
 
 function dateLabel(date: string) {
-  return new Date(`${date}T00:00:00`).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+  return formatUserDate(date);
 }
 
 const timeInputClass =

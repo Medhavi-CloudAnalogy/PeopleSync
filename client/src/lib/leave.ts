@@ -1,4 +1,5 @@
 import type { Gender, LeaveBalance, LeaveRequest, LeaveType } from "@/hooks/leave/useLeave";
+import { formatUserDate } from "@/lib/user-preferences";
 
 // Theme chart variables, so rings and donuts adapt to light and dark mode
 const chart = (n: number) => `var(--chart-${n})`;
@@ -91,9 +92,7 @@ const days = (n: number) => `${n} day${n === 1 ? "" : "s"}`;
 
 export function formatDateDisplay(dateStr?: string | null) {
   if (!dateStr) return "-";
-  const date = new Date(dateStr);
-  if (isNaN(date.getTime())) return dateStr;
-  return new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "short", year: "numeric" }).format(date);
+  return formatUserDate(dateStr);
 }
 
 export function parseLocalDate(dateStr: string) {
@@ -108,11 +107,22 @@ export function formatDateTimeDisplay(dateStr?: string | null): string {
   if (!dateStr) return "-";
   const date = new Date(dateStr);
   if (isNaN(date.getTime())) return dateStr;
-  const day = String(date.getDate()).padStart(2, "0");
   const hours = date.getHours() % 12 || 12;
   const minutes = String(date.getMinutes()).padStart(2, "0");
   const ampm = date.getHours() >= 12 ? "pm" : "am";
-  return `${day} ${MONTHS[date.getMonth()]} ${date.getFullYear()} ${String(hours).padStart(2, "0")}:${minutes} ${ampm}`;
+  return `${formatUserDate(date)} ${String(hours).padStart(2, "0")}:${minutes} ${ampm}`;
+}
+
+export function getDashboardLeaveBalances(balances: LeaveBalance[]) {
+  return [...balances]
+    .filter(({ leaveType }) => !/maternity|paternity|unpaid/i.test(leaveType.name))
+    .sort((a, b) => {
+      const availableA = a.leaveType.isUnlimited ? Number.POSITIVE_INFINITY : a.available;
+      const availableB = b.leaveType.isUnlimited ? Number.POSITIVE_INFINITY : b.available;
+      if (availableA === availableB) return 0;
+      return availableB > availableA ? 1 : -1;
+    })
+    .slice(0, 3);
 }
 
 export function getCalendarBadge(dateStr?: string | null) {

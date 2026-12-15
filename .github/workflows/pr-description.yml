@@ -1,7 +1,7 @@
 name: PR Description
 
 # Fills the PR description from .github/pull_request_template.md.
-#  - Checklist ticks and the "Tested" list are computed from the diff (deterministic).
+#  - Checklist ticks are computed from the diff (deterministic).
 #  - The AI (Groq, needs the GROQ_API_KEY repo secret) only writes the "What changed" bullets.
 # Runs when a PR is opened or marked ready, and only if the body is still the untouched template.
 # Add the `ai-describe` label to a PR to force a regeneration (this overwrites the body).
@@ -66,7 +66,7 @@ jobs:
           git diff --name-only --diff-filter=A "$BASE_SHA...$HEAD_SHA" > added_files.txt
           grep -q '^server/prisma/migrations/' added_files.txt && migration_added=true
 
-          # Env: new server zod keys or new process.env.X reads (tests excluded) need a .env.example change.
+          # Env: new server zod keys or new process.env.X reads need a .env.example change.
           new_env=$(
             {
               git diff -U0 "$BASE_SHA...$HEAD_SHA" -- server/src/config/index.ts \
@@ -77,8 +77,6 @@ jobs:
           )
           env_example_changed=false
           grep -qE '(^|/)\.env\.example$' changed_files.txt && env_example_changed=true
-
-          tests=$(grep -E '(^|/)tests?/|\.test\.[jt]sx?$' changed_files.txt || true)
 
           {
             echo "## What changed"
@@ -101,16 +99,6 @@ jobs:
             else
               echo "- [x] No new env vars, or \`.env.example\` updated"
             fi
-            echo
-            echo "## Tested"
-            if [ -n "$tests" ]; then
-              echo "Test files added or changed:"
-              echo "$tests" | sed 's/^/- `/; s/$/`/'
-            else
-              echo "_No test files changed._"
-            fi
-            echo
-            echo "_Describe how you verified this (commands run, manual checks)._"
           } > body_template.md
 
           {

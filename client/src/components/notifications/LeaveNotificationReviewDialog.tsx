@@ -13,12 +13,10 @@ import {
 } from "@/components/ui/dialog";
 import { useLeaveRequest, useReviewLeave } from "@/hooks/leave/useLeave";
 import type { AppNotification } from "@/hooks/useNotifications";
+import { formatUserDate } from "@/lib/user-preferences";
 
 function displayDate(value: string) {
-  const date = new Date(`${value}T00:00:00`);
-  return Number.isNaN(date.getTime())
-    ? value
-    : new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(date);
+  return formatUserDate(value);
 }
 
 export function LeaveNotificationReviewDialog({

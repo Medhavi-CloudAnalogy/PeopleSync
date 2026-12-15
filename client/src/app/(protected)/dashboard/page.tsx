@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { formatUserDate } from "@/lib/user-preferences";
 import {
   CalendarDays,
   Check,
@@ -20,6 +21,7 @@ import {
 import { useMe } from "@/hooks/auth/useMe";
 import { useDashboardStats } from "@/hooks/dashboard/useDashboardStats";
 import { useMyLeaveBalances, useOnLeaveToday } from "@/hooks/leave/useLeave";
+import { getDashboardLeaveBalances } from "@/lib/leave";
 import InfinitePostFeed from "@/components/dashboard/InfinitePostFeed";
 import EmployeeMilestones from "@/components/dashboard/EmployeeMilestones";
 import { ListSkeleton } from "@/components/common/LoadingSkeleton";
@@ -34,9 +36,7 @@ function LiveClock() {
     return () => window.clearInterval(timer);
   }, []);
 
-  const date = now
-    ? new Intl.DateTimeFormat(undefined, { weekday: "short", day: "2-digit", month: "short", year: "numeric" }).format(now)
-    : " ";
+  const date = now ? formatUserDate(now, { weekday: "short" }) : " ";
   const clock = now
     ? new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit", hour12: true }).formatToParts(now)
     : [];
@@ -98,10 +98,7 @@ export default function DashboardPage() {
     isLoading: isBalancesLoading,
     isError: isBalancesError,
   } = useMyLeaveBalances();
-  const topBalances = ["marriage", "earned", "sick"].flatMap((keyword) => {
-    const match = balances?.find((b) => b.leaveType.name.toLowerCase().includes(keyword));
-    return match ? [match] : [];
-  });
+  const topBalances = getDashboardLeaveBalances(balances ?? []);
   const displayName = me?.email?.split("@")[0]?.replace(/[._-]/g, " ") ?? "there";
   const greetingName = displayName.replace(/\b\w/g, (letter) => letter.toUpperCase());
 

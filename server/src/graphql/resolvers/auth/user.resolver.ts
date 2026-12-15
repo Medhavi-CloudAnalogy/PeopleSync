@@ -29,4 +29,8 @@ export const userResolvers = {
   Query: {
     me: (_parent: unknown, _args: unknown, ctx: GraphQLContext) => requireAuth(ctx),
   },
+  EmployeeProfile: {
+    fullName: (employee: { firstName: string; lastName: string }) =>
+      `${employee.firstName} ${employee.lastName}`.trim(),
+  },
 } satisfies Resolvers;

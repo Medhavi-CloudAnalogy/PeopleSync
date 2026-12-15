@@ -41,3 +41,17 @@ export function useRemoveEmergencyContact(employeeId: string) {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["employee", employeeId] }),
   });
 }
+
+export function useUpdateEmergencyContact(employeeId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, input }: { id: string; input: EmergencyContactInput }) =>
+      gqlRequest<{ updateEmergencyContact: EmergencyContact }>(
+        `mutation ($id: ID!, $input: EmergencyContactInput!) {
+          updateEmergencyContact(id: $id, input: $input) { id }
+        }`,
+        { id, input }
+      ),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["employee", employeeId] }),
+  });
+}
