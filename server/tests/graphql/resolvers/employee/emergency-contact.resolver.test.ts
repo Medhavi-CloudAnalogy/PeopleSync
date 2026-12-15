@@ -162,4 +162,55 @@ describe("removeEmergencyContact", () => {
       entityId: "e2",
     });
   });
+
+  describe("updateEmergencyContact", () => {
+    const update = (args: unknown, role: string | null = "HR", opts = {}) =>
+      run(M.updateEmergencyContact, args, ctxFor(prisma, role, opts));
+
+    beforeEach(() => {
+      prisma.emergencyContact.findUnique.mockResolvedValue({
+        id: "c1",
+        employeeId: "e2",
+        employee: { userId: "u2" },
+      });
+      prisma.emergencyContact.update.mockImplementation(async ({ data }) => ({ id: "c1", ...data }));
+    });
+
+    it("requires authentication", async () => {
+      expect(await codeOf(update({ id: "c1", input: input() }, null))).toBe("UNAUTHENTICATED");
+    });
+
+    it("fails for an unknown contact", async () => {
+      prisma.emergencyContact.findUnique.mockResolvedValue(null);
+      expect((await failure(update({ id: "missing", input: input() }))).message).toMatch(/contact not found/i);
+    });
+
+    it.each(["EMPLOYEE", "MANAGER"])("forbids a %s from editing another employee's contact", async (role) => {
+      expect(await codeOf(update({ id: "c1", input: input() }, role, { userId: "other" }))).toBe("FORBIDDEN");
+      expect(prisma.emergencyContact.update).not.toHaveBeenCalled();
+    });
+
+    it("allows an employee to update their own contact and audits without contact details", async () => {
+      await update(
+        { id: "c1", input: input({ name: "Updated name", isPrimary: true }) },
+        "EMPLOYEE",
+        { userId: "u2" },
+      );
+
+      expect(prisma.emergencyContact.updateMany).toHaveBeenCalledWith({
+        where: { employeeId: "e2", id: { not: "c1" } },
+        data: { isPrimary: false },
+      });
+      expect(prisma.emergencyContact.update).toHaveBeenCalledWith({
+        where: { id: "c1" },
+        data: { name: "Updated name", relationship: "Mother", phone: "555-0101", isPrimary: true },
+      });
+      expect(prisma.auditLog.create.mock.calls[0][0].data).toEqual({
+        actorId: "u2",
+        action: "employee.emergency_contact.update",
+        entity: "Employee",
+        entityId: "e2",
+      });
+    });
+  });
 });

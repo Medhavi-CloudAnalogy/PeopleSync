@@ -214,6 +214,7 @@ model User {
   salaryRevisionsSet  SalaryRevision[]              @relation("SalaryRevisionCreator")
   payslipsPublished   Payslip[]                     @relation("PayslipPublisher")
   identityDocsChecked IdentityDocument[]            @relation("IdentityDocumentVerifier")
+  identityDocsUploaded IdentityDocumentFile[]       @relation("IdentityDocumentFileUploader")
 }
 
 model AuditLog {
@@ -364,6 +365,7 @@ model Employee {
 
   emergencyContacts EmergencyContact[]
   bankAccount       BankAccount?
+  profileDetails    EmployeeProfileDetails?
   payrollProfile    PayrollProfile?
   identityDocuments IdentityDocument[]
   salaryRevisions   SalaryRevision[]
@@ -401,6 +403,33 @@ model Employee {
   @@index([businessUnitId])
   @@index([status])
   @@index([shiftId])
+}
+
+model EmployeeProfileDetails {
+  id                   String   @id @default(cuid())
+  employeeId           String   @unique
+  employee             Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  middleName           String?
+  displayName          String?
+  maritalStatus        String?
+  bloodGroup           String?
+  physicallyHandicapped Boolean?
+  nationality          String?
+  workNumber           String?
+  residenceNumber      String?
+  currentAddress       String?
+  permanentAddress     String?
+  professionalSummary  String?
+  totalWorkExperienceBeforeJoining String?
+  whatILoveAboutJob    String?
+  interestsAndHobbies String?
+  skills               String[] @default([])
+  education            Json?
+  familyMembers        Json?
+  previousExperience   Json?
+  jobDetails           Json?
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
 }
 
 model EmployeeOrganizationHistory {
@@ -832,11 +861,17 @@ model PayrollProfile {
 
   pfEnabled     Boolean   @default(false)
   pfNumber      String?
+  pfNumberCipher String?
+  pfNumberLast4  String?
   uan           String?
+  uanCipher     String?
+  uanLast4      String?
   pfJoinedAt    DateTime? @db.Date
   pfAccountName String?
   esiEligible   Boolean   @default(false)
   esiNumber     String?
+  esiNumberCipher String?
+  esiNumberLast4  String?
   lwfEnabled    Boolean   @default(false)
 
   createdAt DateTime @default(now())
@@ -864,12 +899,29 @@ model IdentityDocument {
   verifiedAt   DateTime?
   verifiedById String?
   verifiedBy   User?     @relation("IdentityDocumentVerifier", fields: [verifiedById], references: [id])
+  files        IdentityDocumentFile[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@unique([employeeId, slot])
   @@index([verifiedById])
+}
+
+model IdentityDocumentFile {
+  id                 String           @id @default(cuid())
+  identityDocumentId String
+  identityDocument   IdentityDocument @relation(fields: [identityDocumentId], references: [id], onDelete: Cascade)
+  objectKey          String           @unique
+  fileName           String
+  contentType        String
+  fileSize           Int
+  uploadedById       String
+  uploadedBy         User             @relation("IdentityDocumentFileUploader", fields: [uploadedById], references: [id], onDelete: Restrict)
+  createdAt          DateTime         @default(now())
+
+  @@index([identityDocumentId])
+  @@index([uploadedById])
 }
 
 model SalaryRevision {

@@ -20,6 +20,8 @@ const schema = z.object({
     .refine((v) => Buffer.from(v, "base64").length === 32, {
       message: "must be base64 that decodes to exactly 32 bytes",
     }),
+  IDENTITY_DOCUMENT_S3_BUCKET: z.string().min(1).optional(),
+  IDENTITY_DOCUMENT_S3_REGION: z.string().min(1).optional(),
 
   // seed-only
   SUPER_ADMIN_EMAIL: z.string().email().optional(),
@@ -65,6 +67,11 @@ const config = {
   projectMembershipNotifications: e.PROJECT_MEMBERSHIP_NOTIFICATIONS === "true",
 
   bankEncryptionKey: e.BANK_ENCRYPTION_KEY,
+
+  identityDocumentStorage: {
+    bucket: e.IDENTITY_DOCUMENT_S3_BUCKET,
+    region: e.IDENTITY_DOCUMENT_S3_REGION,
+  },
 };
 
 export default config;

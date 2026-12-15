@@ -319,17 +319,73 @@ type Employee {
   firstName: String!
   gender: Gender
   id: ID!
+  identityDocuments: [IdentityDocument!]!
   joinedAt: String
   lastName: String!
   location: Location!
   manager: EmployeeRef
+  payrollProfile: PayrollProfile
   personalEmail: String
   phone: String
   probationEndsAt: String
+  profileDetails: EmployeeProfileDetails!
   role: Role!
+  secondLevelManager: EmployeeRef
   secondaryManager: EmployeeRef
   status: EmploymentStatus!
   team: Team
+}
+
+type EmployeeEducation {
+  branch: String
+  completedAt: String
+  degree: String
+  grade: String
+  institution: String
+  location: String
+  qualification: String!
+  startedAt: String
+}
+
+input EmployeeEducationInput {
+  branch: String
+  completedAt: String
+  degree: String
+  grade: String
+  institution: String
+  location: String
+  qualification: String!
+  startedAt: String
+}
+
+type EmployeeExperience {
+  companyName: String!
+  endDate: String
+  jobTitle: String
+  startDate: String
+  totalTenure: String
+}
+
+input EmployeeExperienceInput {
+  companyName: String!
+  endDate: String
+  jobTitle: String
+  startDate: String
+  totalTenure: String
+}
+
+type EmployeeFamilyMember {
+  contactNumber: String
+  dateOfBirth: String
+  name: String!
+  relation: String!
+}
+
+input EmployeeFamilyMemberInput {
+  contactNumber: String
+  dateOfBirth: String
+  name: String!
+  relation: String!
 }
 
 type EmployeeFinance {
@@ -337,6 +393,64 @@ type EmployeeFinance {
   payrollProfile: PayrollProfile
   payslips: [Payslip!]!
   revisions: [SalaryRevision!]!
+}
+
+type EmployeeJobProfileDetails {
+  airTicketPolicy: String
+  attendanceNumber: String
+  attendancePenalizationPolicy: String
+  attendanceTimeTrackingPolicy: String
+  band: String
+  contractStatus: String
+  expensePolicy: String
+  grade: String
+  hiringType: String
+  holidayCalendar: String
+  joiningEntity: String
+  leavePlan: String
+  loanPolicy: String
+  noticePeriod: String
+  overtime: String
+  payBand: String
+  payGrade: String
+  payrollTimeSource: String
+  secondaryJobTitle: String
+  shift: String
+  shiftAllowancePolicy: String
+  shiftWeeklyOffRule: String
+  timeType: String
+  timesheetPolicy: String
+  weeklyOffPolicy: String
+  workerType: String
+}
+
+input EmployeeJobProfileDetailsInput {
+  airTicketPolicy: String
+  attendanceNumber: String
+  attendancePenalizationPolicy: String
+  attendanceTimeTrackingPolicy: String
+  band: String
+  contractStatus: String
+  expensePolicy: String
+  grade: String
+  hiringType: String
+  holidayCalendar: String
+  joiningEntity: String
+  leavePlan: String
+  loanPolicy: String
+  noticePeriod: String
+  overtime: String
+  payBand: String
+  payGrade: String
+  payrollTimeSource: String
+  secondaryJobTitle: String
+  shift: String
+  shiftAllowancePolicy: String
+  shiftWeeklyOffRule: String
+  timeType: String
+  timesheetPolicy: String
+  weeklyOffPolicy: String
+  workerType: String
 }
 
 type EmployeePage {
@@ -351,6 +465,28 @@ type EmployeeProfile {
   fullName: String!
   id: ID!
   lastName: String!
+}
+
+type EmployeeProfileDetails {
+  bloodGroup: String
+  currentAddress: String
+  displayName: String
+  education: [EmployeeEducation!]!
+  familyMembers: [EmployeeFamilyMember!]!
+  interestsAndHobbies: String
+  jobDetails: EmployeeJobProfileDetails!
+  maritalStatus: String
+  middleName: String
+  nationality: String
+  permanentAddress: String
+  physicallyHandicapped: Boolean
+  previousExperience: [EmployeeExperience!]!
+  professionalSummary: String
+  residenceNumber: String
+  skills: [String!]!
+  totalWorkExperienceBeforeJoining: String
+  whatILoveAboutJob: String
+  workNumber: String
 }
 
 type EmployeeRef {
@@ -536,16 +672,31 @@ type IdentityDocument {
   dateOfBirth: String
   enrollmentNumber: String
   fileCount: Int!
+  files: [IdentityDocumentFile!]!
   fullNumber: String
   gender: Gender
   id: ID!
   maskedNumber: String!
   nameOnDocument: String!
+  number: String
+  numberLast4: String!
   parentName: String
   slot: IdentitySlot!
   type: IdentityDocumentType!
   verified: Boolean!
   verifiedAt: String
+}
+
+type IdentityDocumentDownload {
+  downloadUrl: String!
+}
+
+type IdentityDocumentFile {
+  contentType: String!
+  createdAt: String!
+  fileName: String!
+  fileSize: Int!
+  id: ID!
 }
 
 input IdentityDocumentInput {
@@ -565,6 +716,11 @@ input IdentityDocumentInput {
 enum IdentityDocumentType {
   AADHAAR
   PAN
+}
+
+type IdentityDocumentUpload {
+  objectKey: String!
+  uploadUrl: String!
 }
 
 enum IdentitySlot {
@@ -758,6 +914,7 @@ type Mutation {
   createEmployee(input: CreateEmployeeInput!): Employee!
   createFeedback(input: PerformanceFeedbackInput!): PerformanceFeedback!
   createGoal(input: PerformanceGoalInput!): PerformanceGoal!
+  createIdentityDocumentUploadUrl(contentType: String!, documentId: ID!, fileName: String!, fileSize: Int!): IdentityDocumentUpload!
   createLeaveType(input: LeaveTypeInput!): LeaveType!
   createLocation(address: String, city: String, country: String, name: String!): Location!
   createProject(input: ProjectInput!): Project!
@@ -768,11 +925,14 @@ type Mutation {
   deleteGoalKeyResult(goalId: ID!, keyResultId: ID!): Boolean!
   deletePayslip(id: ID!): Boolean!
   exitEmployee(exitedAt: String!, id: ID!): Employee!
+  getIdentityDocumentDownloadUrl(fileId: ID!): IdentityDocumentDownload!
   markAllNotificationsRead: Int!
   markNotificationRead(id: ID!): Notification!
   publishPayslip(employeeId: ID!, input: PublishPayslipInput!): Payslip!
   reassignManager(effectiveAt: String, employeeId: ID!, managerId: ID, reason: String, secondaryManagerId: ID): Employee!
+  registerIdentityDocumentFile(contentType: String!, documentId: ID!, fileName: String!, fileSize: Int!, objectKey: String!): IdentityDocumentFile!
   removeEmergencyContact(id: ID!): Boolean!
+  removeIdentityDocumentFile(fileId: ID!): Boolean!
   removeProjectMember(employeeId: ID!, projectId: ID!): Project!
   removeSalaryRevision(id: ID!): Boolean!
   requestRegularization(input: RegularizationInput!): RegularizationRequest!
@@ -781,6 +941,7 @@ type Mutation {
   reviewLeave(approve: Boolean, decision: LeaveDecision, id: ID!, note: String): LeaveRequest!
   reviewRegularization(approve: Boolean!, id: ID!, note: String): RegularizationRequest!
   reviewTimesheet(approve: Boolean!, employeeId: ID!, note: String, taskId: ID!, weekStart: String!): Int!
+  saveIdentityDocument(employeeId: ID!, input: IdentityDocumentInput!): IdentityDocument!
   saveTimesheetEntries(entries: [TimesheetEntryInput!]!, weekStart: String!): Timesheet!
   setBankAccount(employeeId: ID!, input: BankAccountInput!): BankAccount!
   setDefaultShift(id: ID!): Shift!
@@ -798,16 +959,47 @@ type Mutation {
   updateCostCentre(code: String!, id: ID!, name: String!): CostCentre!
   updateDepartment(headId: ID, id: ID!, name: String!, parentId: ID): Department!
   updateDesignation(grade: String, id: ID!, level: Int, title: String!): Designation!
+  updateEmergencyContact(id: ID!, input: EmergencyContactInput!): EmergencyContact!
   updateEmployee(id: ID!, input: UpdateEmployeeInput!): Employee!
+  updateEmployeeProfile(employeeId: ID!, input: MyProfileUpdateInput!): Employee!
   updateGoal(id: ID!, input: PerformanceGoalUpdateInput!): PerformanceGoal!
   updateGoalKeyResult(goalId: ID!, input: GoalKeyResultUpdateInput!, keyResultId: ID!): GoalKeyResult!
   updateGoalProgress(comment: String, id: ID!, progress: Int!): PerformanceGoal!
   updateLeaveType(id: ID!, input: LeaveTypeUpdateInput!): LeaveType!
   updateLocation(address: String, city: String, country: String, id: ID!, name: String!): Location!
+  updateMyProfile(input: MyProfileUpdateInput!): Employee!
   updateProject(id: ID!, input: ProjectInput!): Project!
   updateProjectTask(id: ID!, input: ProjectTaskInput!): Project!
   updateShift(id: ID!, input: ShiftInput!): Shift!
   updateTeam(departmentId: ID!, id: ID!, leadId: ID, name: String!): Team!
+  upsertPayrollProfile(employeeId: ID!, input: PayrollProfileInput!): PayrollProfile!
+  verifyIdentityDocument(id: ID!, verified: Boolean!): IdentityDocument!
+}
+
+input MyProfileUpdateInput {
+  bloodGroup: String
+  currentAddress: String
+  dateOfBirth: String
+  displayName: String
+  education: [EmployeeEducationInput!]
+  familyMembers: [EmployeeFamilyMemberInput!]
+  gender: Gender
+  interestsAndHobbies: String
+  jobDetails: EmployeeJobProfileDetailsInput
+  maritalStatus: String
+  middleName: String
+  nationality: String
+  permanentAddress: String
+  personalEmail: String
+  phone: String
+  physicallyHandicapped: Boolean
+  previousExperience: [EmployeeExperienceInput!]
+  professionalSummary: String
+  residenceNumber: String
+  skills: [String!]
+  totalWorkExperienceBeforeJoining: String
+  whatILoveAboutJob: String
+  workNumber: String
 }
 
 type MySalary {
@@ -1272,6 +1464,7 @@ type Query {
   myPastDueTimesheets: [PastDueWeek!]!
   myPayslipYears: [Int!]!
   myPayslips(year: Int): [Payslip!]!
+  myProfile: Employee
   myProjectTime(from: String!, to: String!): [ProjectTime!]!
   myProjectTimesheets(from: String!, projectId: ID!, to: String!): ProjectTimesheets!
   myRegularizationBalance: RegularizationBalance!
@@ -1623,13 +1816,16 @@ input UpdateEmployeeInput {
   dateOfBirth: String
   departmentId: ID
   designationId: ID
+  displayName: String
   effectiveAt: String
   employmentType: EmploymentType
   firstName: String
   gender: Gender
+  jobDetails: EmployeeJobProfileDetailsInput
   lastName: String
   locationId: ID
   managerId: ID
+  middleName: String
   personalEmail: String
   phone: String
   probationEndsAt: String
