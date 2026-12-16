@@ -754,6 +754,34 @@ type LeaveBalance {
   year: Int!
 }
 
+type LeaveCalendarDay {
+  date: String!
+  group: LeaveCalendarGroup!
+  id: ID!
+  name: String!
+  year: Int!
+}
+
+input LeaveCalendarDayInput {
+  date: String!
+  group: LeaveCalendarGroup!
+  name: String!
+  year: Int!
+}
+
+type LeaveCalendarEmployee {
+  employeeCode: String!
+  firstName: String!
+  group: LeaveCalendarGroup!
+  id: ID!
+  lastName: String!
+}
+
+enum LeaveCalendarGroup {
+  PERMANENT
+  TRAINEE
+}
+
 enum LeaveCalendarScope {
   MINE
   ORG
@@ -931,6 +959,7 @@ type Mutation {
   createTeam(departmentId: ID!, leadId: ID, name: String!): Team!
   deleteGoal(id: ID!): Boolean!
   deleteGoalKeyResult(goalId: ID!, keyResultId: ID!): Boolean!
+  deleteLeaveCalendarDay(id: ID!): Boolean!
   deletePayslip(id: ID!): Boolean!
   exitEmployee(exitedAt: String!, id: ID!): Employee!
   getIdentityDocumentDownloadUrl(fileId: ID!): IdentityDocumentDownload!
@@ -953,9 +982,11 @@ type Mutation {
   reviewRegularization(approve: Boolean!, id: ID!, note: String): RegularizationRequest!
   reviewTimesheet(approve: Boolean!, employeeId: ID!, note: String, taskId: ID!, weekStart: String!): Int!
   saveIdentityDocument(employeeId: ID!, input: IdentityDocumentInput!): IdentityDocument!
+  saveLeaveCalendarDay(id: ID, input: LeaveCalendarDayInput!): LeaveCalendarDay!
   saveTimesheetEntries(entries: [TimesheetEntryInput!]!, weekStart: String!): Timesheet!
   setBankAccount(employeeId: ID!, input: BankAccountInput!): BankAccount!
   setDefaultShift(id: ID!): Shift!
+  setEmployeeLeaveCalendarGroup(employeeId: ID!, group: LeaveCalendarGroup!): LeaveCalendarEmployee!
   setIdentityDocument(employeeId: ID!, input: IdentityDocumentInput!): IdentityDocument!
   setLeaveTypeActive(id: ID!, isActive: Boolean!): LeaveType!
   setOrganizationUnitActive(entity: String!, id: ID!, isActive: Boolean!): Boolean!
@@ -1462,6 +1493,8 @@ type Query {
   goal(id: ID!): PerformanceGoal!
   goals(employeeId: ID): [PerformanceGoal!]!
   leaveCalendar(from: String!, scope: LeaveCalendarScope, to: String!): [LeaveRequest!]!
+  leaveCalendarDays(group: LeaveCalendarGroup, year: Int!): [LeaveCalendarDay!]!
+  leaveCalendarEmployees(search: String): [LeaveCalendarEmployee!]!
   leaveQueue(page: Int, pageSize: Int, status: LeaveStatus): LeaveRequestPage!
   leaveRequest(id: ID!): LeaveRequest!
   leaveTypes(includeInactive: Boolean): [LeaveType!]!
@@ -1473,6 +1506,7 @@ type Query {
   myFinanceSummary: FinanceSummary!
   myGoals: [PerformanceGoal!]!
   myLeaveBalances(year: Int): [LeaveBalance!]!
+  myLeaveCalendarGroup: LeaveCalendarGroup!
   myLeaveGender: Gender
   myLeaveRequests(page: Int, pageSize: Int, search: String, status: LeaveStatus, year: Int): LeaveRequestList!
   myManager: DirectoryEmployee
