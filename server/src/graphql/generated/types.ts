@@ -972,21 +972,25 @@ export type Mutation = {
   createProject: Project;
   createProjectTask: Project;
   createShift: Shift;
+  createStoredDocumentUploadUrl: StoredDocumentUpload;
   createTeam: Team;
   deleteGoal: Scalars['Boolean']['output'];
   deleteGoalKeyResult: Scalars['Boolean']['output'];
   deletePayslip: Scalars['Boolean']['output'];
   exitEmployee: Employee;
   getIdentityDocumentDownloadUrl: IdentityDocumentDownload;
+  getStoredDocumentDownloadUrl: StoredDocumentDownload;
   markAllNotificationsRead: Scalars['Int']['output'];
   markNotificationRead: Notification;
   publishPayslip: Payslip;
   reassignManager: Employee;
   registerIdentityDocumentFile: IdentityDocumentFile;
+  registerStoredDocument: StoredDocument;
   removeEmergencyContact: Scalars['Boolean']['output'];
   removeIdentityDocumentFile: Scalars['Boolean']['output'];
   removeProjectMember: Project;
   removeSalaryRevision: Scalars['Boolean']['output'];
+  removeStoredDocument: Scalars['Boolean']['output'];
   requestRegularization: RegularizationRequest;
   reviewGoal: PerformanceGoal;
   reviewGoalChangeRequest: Scalars['Boolean']['output'];
@@ -1178,6 +1182,14 @@ export type MutationCreateShiftArgs = {
 };
 
 
+export type MutationCreateStoredDocumentUploadUrlArgs = {
+  contentType: Scalars['String']['input'];
+  fileName: Scalars['String']['input'];
+  fileSize: Scalars['Int']['input'];
+  target: StoredDocumentTargetInput;
+};
+
+
 export type MutationCreateTeamArgs = {
   departmentId: Scalars['ID']['input'];
   leadId?: InputMaybe<Scalars['ID']['input']>;
@@ -1212,6 +1224,11 @@ export type MutationGetIdentityDocumentDownloadUrlArgs = {
 };
 
 
+export type MutationGetStoredDocumentDownloadUrlArgs = {
+  fileId: Scalars['ID']['input'];
+};
+
+
 export type MutationMarkNotificationReadArgs = {
   id: Scalars['ID']['input'];
 };
@@ -1241,6 +1258,15 @@ export type MutationRegisterIdentityDocumentFileArgs = {
 };
 
 
+export type MutationRegisterStoredDocumentArgs = {
+  contentType: Scalars['String']['input'];
+  fileName: Scalars['String']['input'];
+  fileSize: Scalars['Int']['input'];
+  objectKey: Scalars['String']['input'];
+  target: StoredDocumentTargetInput;
+};
+
+
 export type MutationRemoveEmergencyContactArgs = {
   id: Scalars['ID']['input'];
 };
@@ -1259,6 +1285,11 @@ export type MutationRemoveProjectMemberArgs = {
 
 export type MutationRemoveSalaryRevisionArgs = {
   id: Scalars['ID']['input'];
+};
+
+
+export type MutationRemoveStoredDocumentArgs = {
+  fileId: Scalars['ID']['input'];
 };
 
 
@@ -2053,6 +2084,7 @@ export type Query = {
   remoteToday: Array<EmployeeRef>;
   reportingChain: Array<DirectoryEmployee>;
   shifts: Array<Shift>;
+  storedDocuments: Array<StoredDocument>;
   teamTimesheets: TeamTimesheetPage;
   teams: TeamPage;
   timesheetQueue: TimesheetApprovalPage;
@@ -2366,6 +2398,11 @@ export type QueryReportingChainArgs = {
 };
 
 
+export type QueryStoredDocumentsArgs = {
+  target: StoredDocumentTargetInput;
+};
+
+
 export type QueryTeamTimesheetsArgs = {
   page?: InputMaybe<Scalars['Int']['input']>;
   pageSize?: InputMaybe<Scalars['Int']['input']>;
@@ -2533,6 +2570,40 @@ export type StatutoryInfo = {
   esi: EsiInfo;
   lwf: LwfInfo;
   pf: PfInfo;
+};
+
+export type StoredDocument = {
+  __typename?: 'StoredDocument';
+  contentType: Scalars['String']['output'];
+  createdAt: Scalars['String']['output'];
+  fileName: Scalars['String']['output'];
+  fileSize: Scalars['Int']['output'];
+  id: Scalars['ID']['output'];
+  scope: StoredDocumentScope;
+};
+
+export type StoredDocumentDownload = {
+  __typename?: 'StoredDocumentDownload';
+  downloadUrl: Scalars['String']['output'];
+};
+
+export type StoredDocumentScope =
+  | 'BUSINESS_UNIT'
+  | 'COMPANY'
+  | 'DEPARTMENT'
+  | 'EMPLOYEE';
+
+export type StoredDocumentTargetInput = {
+  businessUnitId?: InputMaybe<Scalars['ID']['input']>;
+  departmentId?: InputMaybe<Scalars['ID']['input']>;
+  employeeId?: InputMaybe<Scalars['ID']['input']>;
+  scope: StoredDocumentScope;
+};
+
+export type StoredDocumentUpload = {
+  __typename?: 'StoredDocumentUpload';
+  objectKey: Scalars['String']['output'];
+  uploadUrl: Scalars['String']['output'];
 };
 
 export type SuccessMetric = {
@@ -2997,6 +3068,11 @@ export type ResolversTypes = {
   ShiftInput: ShiftInput;
   StatsPeriod: StatsPeriod;
   StatutoryInfo: ResolverTypeWrapper<StatutoryInfo>;
+  StoredDocument: ResolverTypeWrapper<StoredDocument>;
+  StoredDocumentDownload: ResolverTypeWrapper<StoredDocumentDownload>;
+  StoredDocumentScope: StoredDocumentScope;
+  StoredDocumentTargetInput: StoredDocumentTargetInput;
+  StoredDocumentUpload: ResolverTypeWrapper<StoredDocumentUpload>;
   String: ResolverTypeWrapper<Scalars['String']['output']>;
   SuccessMetric: ResolverTypeWrapper<SuccessMetric>;
   SuccessMetricInput: SuccessMetricInput;
@@ -3157,6 +3233,10 @@ export type ResolversParentTypes = {
   Shift: Shift;
   ShiftInput: ShiftInput;
   StatutoryInfo: StatutoryInfo;
+  StoredDocument: StoredDocument;
+  StoredDocumentDownload: StoredDocumentDownload;
+  StoredDocumentTargetInput: StoredDocumentTargetInput;
+  StoredDocumentUpload: StoredDocumentUpload;
   String: Scalars['String']['output'];
   SuccessMetric: SuccessMetric;
   SuccessMetricInput: SuccessMetricInput;
@@ -3767,21 +3847,25 @@ export type MutationResolvers<ContextType = GraphQLContext, ParentType extends R
   createProject?: Resolver<ResolversTypes['Project'], ParentType, ContextType, RequireFields<MutationCreateProjectArgs, 'input'>>;
   createProjectTask?: Resolver<ResolversTypes['Project'], ParentType, ContextType, RequireFields<MutationCreateProjectTaskArgs, 'input' | 'projectId'>>;
   createShift?: Resolver<ResolversTypes['Shift'], ParentType, ContextType, RequireFields<MutationCreateShiftArgs, 'input'>>;
+  createStoredDocumentUploadUrl?: Resolver<ResolversTypes['StoredDocumentUpload'], ParentType, ContextType, RequireFields<MutationCreateStoredDocumentUploadUrlArgs, 'contentType' | 'fileName' | 'fileSize' | 'target'>>;
   createTeam?: Resolver<ResolversTypes['Team'], ParentType, ContextType, RequireFields<MutationCreateTeamArgs, 'departmentId' | 'name'>>;
   deleteGoal?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationDeleteGoalArgs, 'id'>>;
   deleteGoalKeyResult?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationDeleteGoalKeyResultArgs, 'goalId' | 'keyResultId'>>;
   deletePayslip?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationDeletePayslipArgs, 'id'>>;
   exitEmployee?: Resolver<ResolversTypes['Employee'], ParentType, ContextType, RequireFields<MutationExitEmployeeArgs, 'exitedAt' | 'id'>>;
   getIdentityDocumentDownloadUrl?: Resolver<ResolversTypes['IdentityDocumentDownload'], ParentType, ContextType, RequireFields<MutationGetIdentityDocumentDownloadUrlArgs, 'fileId'>>;
+  getStoredDocumentDownloadUrl?: Resolver<ResolversTypes['StoredDocumentDownload'], ParentType, ContextType, RequireFields<MutationGetStoredDocumentDownloadUrlArgs, 'fileId'>>;
   markAllNotificationsRead?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
   markNotificationRead?: Resolver<ResolversTypes['Notification'], ParentType, ContextType, RequireFields<MutationMarkNotificationReadArgs, 'id'>>;
   publishPayslip?: Resolver<ResolversTypes['Payslip'], ParentType, ContextType, RequireFields<MutationPublishPayslipArgs, 'employeeId' | 'input'>>;
   reassignManager?: Resolver<ResolversTypes['Employee'], ParentType, ContextType, RequireFields<MutationReassignManagerArgs, 'employeeId'>>;
   registerIdentityDocumentFile?: Resolver<ResolversTypes['IdentityDocumentFile'], ParentType, ContextType, RequireFields<MutationRegisterIdentityDocumentFileArgs, 'contentType' | 'documentId' | 'fileName' | 'fileSize' | 'objectKey'>>;
+  registerStoredDocument?: Resolver<ResolversTypes['StoredDocument'], ParentType, ContextType, RequireFields<MutationRegisterStoredDocumentArgs, 'contentType' | 'fileName' | 'fileSize' | 'objectKey' | 'target'>>;
   removeEmergencyContact?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationRemoveEmergencyContactArgs, 'id'>>;
   removeIdentityDocumentFile?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationRemoveIdentityDocumentFileArgs, 'fileId'>>;
   removeProjectMember?: Resolver<ResolversTypes['Project'], ParentType, ContextType, RequireFields<MutationRemoveProjectMemberArgs, 'employeeId' | 'projectId'>>;
   removeSalaryRevision?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationRemoveSalaryRevisionArgs, 'id'>>;
+  removeStoredDocument?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationRemoveStoredDocumentArgs, 'fileId'>>;
   requestRegularization?: Resolver<ResolversTypes['RegularizationRequest'], ParentType, ContextType, RequireFields<MutationRequestRegularizationArgs, 'input'>>;
   reviewGoal?: Resolver<ResolversTypes['PerformanceGoal'], ParentType, ContextType, RequireFields<MutationReviewGoalArgs, 'decision' | 'id'>>;
   reviewGoalChangeRequest?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationReviewGoalChangeRequestArgs, 'decision' | 'id'>>;
@@ -4169,6 +4253,7 @@ export type QueryResolvers<ContextType = GraphQLContext, ParentType extends Reso
   remoteToday?: Resolver<Array<ResolversTypes['EmployeeRef']>, ParentType, ContextType>;
   reportingChain?: Resolver<Array<ResolversTypes['DirectoryEmployee']>, ParentType, ContextType, Partial<QueryReportingChainArgs>>;
   shifts?: Resolver<Array<ResolversTypes['Shift']>, ParentType, ContextType>;
+  storedDocuments?: Resolver<Array<ResolversTypes['StoredDocument']>, ParentType, ContextType, RequireFields<QueryStoredDocumentsArgs, 'target'>>;
   teamTimesheets?: Resolver<ResolversTypes['TeamTimesheetPage'], ParentType, ContextType, RequireFields<QueryTeamTimesheetsArgs, 'weekStart'>>;
   teams?: Resolver<ResolversTypes['TeamPage'], ParentType, ContextType, Partial<QueryTeamsArgs>>;
   timesheetQueue?: Resolver<ResolversTypes['TimesheetApprovalPage'], ParentType, ContextType, Partial<QueryTimesheetQueueArgs>>;
@@ -4252,6 +4337,24 @@ export type StatutoryInfoResolvers<ContextType = GraphQLContext, ParentType exte
   esi?: Resolver<ResolversTypes['EsiInfo'], ParentType, ContextType>;
   lwf?: Resolver<ResolversTypes['LwfInfo'], ParentType, ContextType>;
   pf?: Resolver<ResolversTypes['PfInfo'], ParentType, ContextType>;
+};
+
+export type StoredDocumentResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['StoredDocument'] = ResolversParentTypes['StoredDocument']> = {
+  contentType?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  createdAt?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  fileName?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  fileSize?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+  id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  scope?: Resolver<ResolversTypes['StoredDocumentScope'], ParentType, ContextType>;
+};
+
+export type StoredDocumentDownloadResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['StoredDocumentDownload'] = ResolversParentTypes['StoredDocumentDownload']> = {
+  downloadUrl?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+};
+
+export type StoredDocumentUploadResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['StoredDocumentUpload'] = ResolversParentTypes['StoredDocumentUpload']> = {
+  objectKey?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  uploadUrl?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
 };
 
 export type SuccessMetricResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['SuccessMetric'] = ResolversParentTypes['SuccessMetric']> = {
@@ -4492,6 +4595,9 @@ export type Resolvers<ContextType = GraphQLContext> = {
   SalaryRevision?: SalaryRevisionResolvers<ContextType>;
   Shift?: ShiftResolvers<ContextType>;
   StatutoryInfo?: StatutoryInfoResolvers<ContextType>;
+  StoredDocument?: StoredDocumentResolvers<ContextType>;
+  StoredDocumentDownload?: StoredDocumentDownloadResolvers<ContextType>;
+  StoredDocumentUpload?: StoredDocumentUploadResolvers<ContextType>;
   SuccessMetric?: SuccessMetricResolvers<ContextType>;
   TaskRef?: TaskRefResolvers<ContextType>;
   TaskTime?: TaskTimeResolvers<ContextType>;

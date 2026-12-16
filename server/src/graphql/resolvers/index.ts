@@ -23,6 +23,7 @@ import { organizationManagementResolvers } from "./org/organization-management.r
 import { financeResolvers } from "./finance/finance.resolver";
 import { profileResolvers } from "./profile/profile.resolver";
 import { identityPayrollResolvers } from "./profile/identity-payroll.resolver";
+import { documentsResolvers } from "./documents/documents.resolver";
 export const resolvers = {
   User: userResolvers.User,
   GoalHistory: performanceGoalResolvers.GoalHistory,
@@ -66,6 +67,7 @@ export const resolvers = {
     ...financeResolvers.Query,
     ...organizationManagementResolvers.Query,
     ...profileResolvers.Query,
+    ...documentsResolvers.Query,
   },
   Mutation: {
     ...companyResolvers.Mutation,
@@ -89,5 +91,6 @@ export const resolvers = {
     ...organizationManagementResolvers.Mutation,
     ...profileResolvers.Mutation,
     ...identityPayrollResolvers.Mutation,
+    ...documentsResolvers.Mutation,
   },
 };
