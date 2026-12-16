@@ -65,7 +65,7 @@ const orgMenu: NavItem = {
       href: "#documents",
       icon: FolderOpen,
       children: [
-        { label: "Organisation Document", href: "#organisation-document", icon: ScrollText, placeholder: true },
+        { label: "Organisation Document", href: "/organization/documents", icon: ScrollText },
       ],
     },
     { label: "Engage", href: "#engage", icon: MessageCircleMore, placeholder: true },
