@@ -25,14 +25,8 @@ export default function DashboardHolidayCard() {
   const year = Number(today.slice(0, 4));
   const calendarGroup = useMyLeaveCalendarGroup(Boolean(me.data?.employee));
   const group = calendarGroup.data ?? (me.data?.role === "SUPER_ADMIN" ? "PERMANENT" : undefined);
-  const previousYear = useLeaveCalendarDays(year - 1, group, Boolean(group));
   const currentYear = useLeaveCalendarDays(year, group, Boolean(group));
-  const nextYear = useLeaveCalendarDays(year + 1, group, Boolean(group));
-  const holidays = [
-    ...(previousYear.data ?? []),
-    ...(currentYear.data ?? []),
-    ...(nextYear.data ?? []),
-  ].sort((a, b) => a.date.localeCompare(b.date));
+  const holidays = [...(currentYear.data ?? [])].sort((a, b) => a.date.localeCompare(b.date));
   const upcomingIndex = holidays.findIndex((day) => day.date >= today);
   const selectedIndex = holidays.findIndex((day) => day.date === selectedDate);
   const normalizedIndex = selectedIndex >= 0
@@ -42,12 +36,10 @@ export default function DashboardHolidayCard() {
       : holidays.length - 1;
   const upcoming = holidays.length ? holidays[normalizedIndex] : undefined;
 
-  const isLoading = me.isLoading || calendarGroup.isLoading || previousYear.isLoading || currentYear.isLoading || nextYear.isLoading;
+  const isLoading = me.isLoading || calendarGroup.isLoading || currentYear.isLoading;
   const isError = me.isError ||
     (Boolean(me.data?.employee) && calendarGroup.isError) ||
-    previousYear.isError ||
-    currentYear.isError ||
-    nextYear.isError;
+    currentYear.isError;
   const holidayArt = upcoming ? getHolidayArt(upcoming.name) : null;
   const subtitle = isLoading
     ? "Loading holidays…"

@@ -1,8 +1,7 @@
 "use client";
 
-import Image from "next/image";
 import type { LeaveCalendarDay } from "@/hooks/leave/useLeave";
-import { getHolidayArt } from "@/lib/holiday-art";
+import { companyToday } from "@/lib/attendance";
 
 const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
 const MONTH_ACCENTS = [
@@ -22,6 +21,7 @@ export default function HolidayCalendarList({ days }: { days: LeaveCalendarDay[]
   }
 
   const sorted = [...days].sort((a, b) => a.date.localeCompare(b.date));
+  const today = companyToday();
   const midpoint = Math.ceil(sorted.length / 2);
   const columns = [sorted.slice(0, midpoint), sorted.slice(midpoint)];
 
@@ -32,20 +32,9 @@ export default function HolidayCalendarList({ days }: { days: LeaveCalendarDay[]
           {column.map((day) => {
             const month = Number(day.date.slice(5, 7)) - 1;
             const dayOfMonth = day.date.slice(8, 10);
-            const holidayArt = getHolidayArt(day.name);
+            const isPastHoliday = day.date < today;
             return (
-              <li key={day.id} className="flex min-h-[54px] items-center gap-4">
-                {holidayArt ? (
-                  <div className="relative h-[52px] w-[52px] shrink-0 overflow-hidden rounded-md border border-border/60">
-                    <Image
-                      src={holidayArt.src}
-                      alt=""
-                      fill
-                      sizes="52px"
-                      className="object-cover"
-                    />
-                  </div>
-                ) : null}
+              <li key={day.id} className={`flex min-h-[54px] items-center gap-4 ${isPastHoliday ? "opacity-50" : ""}`}>
                 <div
                   className="holiday-calendar-date grid h-[52px] w-[60px] shrink-0 grid-rows-[20px_1fr] overflow-hidden rounded-sm border text-center"
                   style={{ "--holiday-month-accent": MONTH_ACCENTS[month] } as React.CSSProperties}

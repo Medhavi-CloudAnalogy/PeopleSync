@@ -29,6 +29,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
               if (localStorage.getItem("peoplesync-theme") === "dark") {
                 document.documentElement.classList.add("dark");
               }
+              const themeColor = localStorage.getItem("peoplesync-accent-color");
+              if (["purple", "blue", "pink", "green", "orange"].includes(themeColor)) {
+                document.documentElement.dataset.themeColor = themeColor;
+              }
             } catch {}`,
           }}
         />
