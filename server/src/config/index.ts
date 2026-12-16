@@ -68,7 +68,7 @@ const config = {
 
   bankEncryptionKey: e.BANK_ENCRYPTION_KEY,
 
-  identityDocumentStorage: {
+  documentStorage: {
     bucket: e.IDENTITY_DOCUMENT_S3_BUCKET,
     region: e.IDENTITY_DOCUMENT_S3_REGION,
   },

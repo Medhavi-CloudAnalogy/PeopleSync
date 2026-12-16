@@ -11,6 +11,7 @@ import { notificationTypeDefs } from "./notifications.schema";
 import { performanceTypeDefs } from "./performance.schema";
 import { financeTypeDefs } from "./finance.schema";
 import { profileTypeDefs } from "./profile.schema";
+import { documentsTypeDefs } from "./documents.schema";
 
 export const typeDefs = [
   commonTypeDefs,
@@ -26,4 +27,5 @@ export const typeDefs = [
   performanceTypeDefs,
   financeTypeDefs,
   profileTypeDefs,
+  documentsTypeDefs,
 ];
