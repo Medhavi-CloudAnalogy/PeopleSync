@@ -5,6 +5,7 @@ import logger from "./config/logger";
 import prisma from "./config/prisma"; // <-- adjust path
 import { startAutoClockOut } from "./utils/autoClockOut";
 import { startNotificationDelivery, stopNotificationDelivery } from "./utils/notificationEvents";
+import { startProfilePhotoCleanup } from "./jobs/profile-photo-cleanup";
 
 const PORT = config.server.port;
 
@@ -21,6 +22,7 @@ process.on("unhandledRejection", (reason) => {
 
 async function bootstrap() {
   const app = await createApp();
+  const stopProfilePhotoCleanup = startProfilePhotoCleanup();
 
   const server = app.listen(PORT, () => {
     logger.info(`PeopleSync server running on port ${PORT}`);
@@ -47,7 +49,7 @@ async function bootstrap() {
     shuttingDown = true;
     logger.info(`${signal} received, shutting down`);
     server.close(async () => {
-      await stopNotificationDelivery();
+      await Promise.all([stopNotificationDelivery(), stopProfilePhotoCleanup()]);
       await prisma.$disconnect();
       process.exit(0);
     });

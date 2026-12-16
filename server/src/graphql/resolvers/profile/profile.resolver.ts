@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { GraphQLError } from "graphql";
 import { z } from "zod";
 import type { Prisma } from "@prisma/client";
@@ -7,6 +8,14 @@ import { canViewPersonal } from "../employee/employee.access";
 import { parseInput } from "../../../utils/validation";
 import { HR_ROLES, requireAuth, requireRole } from "../../../utils/guards";
 import { writeAudit } from "../../../utils/audit";
+import {
+  PROFILE_PHOTO_CLEANUP_DELAY_MS,
+  PROFILE_PHOTO_MAX_BYTES,
+  PROFILE_PHOTO_TYPES,
+  PROFILE_PHOTO_UPLOAD_TTL_SECONDS,
+  signProfilePhotoUpload,
+  verifyProfilePhoto,
+} from "../../../utils/profile-photo-storage";
 import { jobDetailsSchema } from "./profile.validation";
 
 const dateField = z
@@ -78,6 +87,60 @@ type UpdateMyProfileInput = z.infer<typeof updateMyProfileSchema>;
 
 const badInput = (message: string) =>
   new GraphQLError(message, { extensions: { code: "BAD_USER_INPUT" } });
+
+const photoUploadInput = z.object({
+  contentType: z.enum(PROFILE_PHOTO_TYPES),
+  fileSize: z.number().int().min(1).max(PROFILE_PHOTO_MAX_BYTES),
+});
+
+const photoKeyInput = z.string().min(1).max(200);
+
+async function profilePhotoOwner(ctx: GraphQLContext) {
+  const user = requireAuth(ctx);
+  const employee = await ctx.prisma.employee.findUnique({
+    where: { userId: user.id },
+    select: { id: true, profilePhotoKey: true },
+  });
+  if (!employee) {
+    throw new GraphQLError("No employee profile is linked to this account", { extensions: { code: "FORBIDDEN" } });
+  }
+  return { ...employee, userId: user.id };
+}
+
+type PhotoOwner = Awaited<ReturnType<typeof profilePhotoOwner>>;
+
+async function changePhoto(ctx: GraphQLContext, owner: PhotoOwner, objectKey: string | null) {
+  return ctx.prisma.$transaction(async (tx) => {
+    const change = await tx.employee.updateMany({
+      where: { id: owner.id, profilePhotoKey: owner.profilePhotoKey },
+      data: { profilePhotoKey: objectKey },
+    });
+    if (!change.count) {
+      throw new GraphQLError("Your profile photo changed. Refresh and try again.", { extensions: { code: "CONFLICT" } });
+    }
+    if (objectKey) {
+      const claimed = await tx.profilePhotoCleanup.deleteMany({
+        where: { objectKey, uploadExpiresAt: { gt: new Date() } },
+      });
+      if (!claimed.count) throw badInput("This photo upload has expired. Choose the photo again.");
+    }
+    if (owner.profilePhotoKey) {
+      await tx.profilePhotoCleanup.create({
+        data: {
+          objectKey: owner.profilePhotoKey,
+          // Keep the old key occupied until its presigned upload has expired.
+          deleteAfter: new Date(Date.now() + PROFILE_PHOTO_CLEANUP_DELAY_MS),
+        },
+      });
+    }
+    await writeAudit(tx, owner.userId, {
+      action: objectKey ? "employee.profilePhoto.update" : "employee.profilePhoto.remove",
+      entity: "Employee",
+      entityId: owner.id,
+    });
+    return true;
+  });
+}
 
 const toJson = (value: unknown): Prisma.InputJsonValue =>
   JSON.parse(JSON.stringify(value)) as Prisma.InputJsonValue;
@@ -211,6 +274,48 @@ export const profileResolvers = {
   },
 
   Mutation: {
+    createProfilePhotoUploadUrl: async (_: unknown, args: unknown, ctx: GraphQLContext) => {
+      const owner = await profilePhotoOwner(ctx);
+      const { contentType, fileSize } = parseInput(photoUploadInput, args);
+      const objectKey = `profile-photos/${owner.id}/${randomUUID()}`;
+      const signingDate = new Date();
+      const uploadExpiresAt = new Date(signingDate.getTime() + PROFILE_PHOTO_UPLOAD_TTL_SECONDS * 1000);
+      const uploadUrl = await signProfilePhotoUpload(objectKey, contentType, fileSize, signingDate);
+      await ctx.prisma.profilePhotoCleanup.create({
+        data: {
+          objectKey,
+          uploadExpiresAt,
+          deleteAfter: new Date(uploadExpiresAt.getTime() + PROFILE_PHOTO_CLEANUP_DELAY_MS),
+        },
+      });
+      return { uploadUrl, objectKey };
+    },
+
+    registerProfilePhoto: async (_: unknown, args: { objectKey: string }, ctx: GraphQLContext) => {
+      const owner = await profilePhotoOwner(ctx);
+      const objectKey = parseInput(photoKeyInput, args.objectKey);
+      if (!objectKey.startsWith(`profile-photos/${owner.id}/`)) {
+        throw badInput("Upload key does not match your profile");
+      }
+      if (owner.profilePhotoKey === objectKey) return true;
+
+      const pending = await ctx.prisma.profilePhotoCleanup.findUnique({ where: { objectKey } });
+      if (!pending?.uploadExpiresAt || pending.uploadExpiresAt <= new Date()) {
+        throw badInput("This photo upload has expired. Choose the photo again.");
+      }
+      const validPhoto = await verifyProfilePhoto(objectKey).catch((err: unknown) => {
+        if (err instanceof Error && err.name === "NoSuchKey") return false;
+        throw err;
+      });
+      if (!validPhoto) throw badInput("Choose a valid JPEG or PNG image up to 2 MB");
+      return changePhoto(ctx, owner, objectKey);
+    },
+
+    removeProfilePhoto: async (_: unknown, __: unknown, ctx: GraphQLContext) => {
+      const owner = await profilePhotoOwner(ctx);
+      return owner.profilePhotoKey ? changePhoto(ctx, owner, null) : true;
+    },
+
     updateMyProfile: async (_: unknown, args: { input?: unknown }, ctx: GraphQLContext) => {
       const user = requireAuth(ctx);
       const input: UpdateMyProfileInput = parseInput(updateMyProfileSchema, args.input);

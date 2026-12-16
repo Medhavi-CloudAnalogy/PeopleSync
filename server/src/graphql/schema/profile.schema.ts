@@ -271,7 +271,15 @@ export const profileTypeDefs = `#graphql
     myProfile: Employee
   }
 
+  type ProfilePhotoUpload {
+    uploadUrl: String!
+    objectKey: String!
+  }
+
   extend type Mutation {
+    createProfilePhotoUploadUrl(contentType: String!, fileSize: Int!): ProfilePhotoUpload!
+    registerProfilePhoto(objectKey: ID!): Boolean!
+    removeProfilePhoto: Boolean!
     updateMyProfile(input: MyProfileUpdateInput!): Employee!
     updateEmployeeProfile(employeeId: ID!, input: MyProfileUpdateInput!): Employee!
     saveIdentityDocument(employeeId: ID!, input: IdentityDocumentInput!): IdentityDocument!

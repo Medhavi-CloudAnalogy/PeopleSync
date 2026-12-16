@@ -952,6 +952,7 @@ type Mutation {
   createIdentityDocumentUploadUrl(contentType: String!, documentId: ID!, fileName: String!, fileSize: Int!): IdentityDocumentUpload!
   createLeaveType(input: LeaveTypeInput!): LeaveType!
   createLocation(address: String, city: String, country: String, name: String!): Location!
+  createProfilePhotoUploadUrl(contentType: String!, fileSize: Int!): ProfilePhotoUpload!
   createProject(input: ProjectInput!): Project!
   createProjectTask(input: ProjectTaskInput!, projectId: ID!): Project!
   createShift(input: ShiftInput!): Shift!
@@ -969,9 +970,11 @@ type Mutation {
   publishPayslip(employeeId: ID!, input: PublishPayslipInput!): Payslip!
   reassignManager(effectiveAt: String, employeeId: ID!, managerId: ID, reason: String, secondaryManagerId: ID): Employee!
   registerIdentityDocumentFile(contentType: String!, documentId: ID!, fileName: String!, fileSize: Int!, objectKey: String!): IdentityDocumentFile!
+  registerProfilePhoto(objectKey: ID!): Boolean!
   registerStoredDocument(contentType: String!, fileName: String!, fileSize: Int!, objectKey: String!, target: StoredDocumentTargetInput!): StoredDocument!
   removeEmergencyContact(id: ID!): Boolean!
   removeIdentityDocumentFile(fileId: ID!): Boolean!
+  removeProfilePhoto: Boolean!
   removeProjectMember(employeeId: ID!, projectId: ID!): Project!
   removeSalaryRevision(id: ID!): Boolean!
   removeStoredDocument(fileId: ID!): Boolean!
@@ -1365,6 +1368,11 @@ type PfInfo {
   joinedAt: String
   number: String
   uan: String
+}
+
+type ProfilePhotoUpload {
+  objectKey: String!
+  uploadUrl: String!
 }
 
 type Project {
