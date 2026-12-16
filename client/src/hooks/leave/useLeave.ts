@@ -7,6 +7,23 @@ export type HalfDayPart = "FIRST_HALF" | "SECOND_HALF";
 export type LeaveAccrual = "UPFRONT" | "MONTHLY";
 export type LeaveDecision = "APPROVE" | "REJECT";
 export type LeaveCalendarScope = "MINE" | "TEAM" | "ORG";
+export type LeaveCalendarGroup = "TRAINEE" | "PERMANENT";
+
+export interface LeaveCalendarDay {
+  id: string;
+  year: number;
+  date: string;
+  name: string;
+  group: LeaveCalendarGroup;
+}
+
+export interface LeaveCalendarEmployee {
+  id: string;
+  employeeCode: string;
+  firstName: string;
+  lastName: string;
+  group: LeaveCalendarGroup;
+}
 
 export interface LeaveType {
   id: string;
@@ -255,6 +272,106 @@ export function useLeaveCalendar(params: {
       );
       return data.leaveCalendar;
     },
+  });
+}
+
+export function useMyLeaveCalendarGroup(enabled = true) {
+  return useQuery({
+    queryKey: ["leave-calendar-group", "me"],
+    enabled,
+    queryFn: async () => {
+      const data = await gqlRequest<{ myLeaveCalendarGroup: LeaveCalendarGroup }>(
+        "query MyLeaveCalendarGroup { myLeaveCalendarGroup }",
+      );
+      return data.myLeaveCalendarGroup;
+    },
+  });
+}
+
+export function useLeaveCalendarDays(year: number, group?: LeaveCalendarGroup, enabled = true) {
+  return useQuery({
+    queryKey: ["leave-calendar-days", year, group ?? "mine"],
+    enabled,
+    queryFn: async () => {
+      const data = await gqlRequest<{ leaveCalendarDays: LeaveCalendarDay[] }>(
+        `query LeaveCalendarDays($year: Int!, $group: LeaveCalendarGroup) {
+          leaveCalendarDays(year: $year, group: $group) { id year date name group }
+        }`,
+        { year, group },
+      );
+      return data.leaveCalendarDays;
+    },
+  });
+}
+
+export function useLeaveCalendarEmployees(search: string, enabled = true) {
+  return useQuery({
+    queryKey: ["leave-calendar-employees", search],
+    enabled,
+    queryFn: async () => {
+      const data = await gqlRequest<{ leaveCalendarEmployees: LeaveCalendarEmployee[] }>(
+        `query LeaveCalendarEmployees($search: String) {
+          leaveCalendarEmployees(search: $search) { id employeeCode firstName lastName group }
+        }`,
+        { search: search || undefined },
+      );
+      return data.leaveCalendarEmployees;
+    },
+  });
+}
+
+export function useSaveLeaveCalendarDay() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (vars: {
+      id?: string;
+      input: { year: number; date: string; name: string; group: LeaveCalendarGroup };
+    }) => {
+      const data = await gqlRequest<{ saveLeaveCalendarDay: LeaveCalendarDay }>(
+        `mutation SaveLeaveCalendarDay($id: ID, $input: LeaveCalendarDayInput!) {
+          saveLeaveCalendarDay(id: $id, input: $input) { id year date name group }
+        }`,
+        vars,
+      );
+      return data.saveLeaveCalendarDay;
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["leave-calendar-days"] }),
+  });
+}
+
+export function useDeleteLeaveCalendarDay() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const data = await gqlRequest<{ deleteLeaveCalendarDay: boolean }>(
+        "mutation DeleteLeaveCalendarDay($id: ID!) { deleteLeaveCalendarDay(id: $id) }",
+        { id },
+      );
+      return data.deleteLeaveCalendarDay;
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["leave-calendar-days"] }),
+  });
+}
+
+export function useSetEmployeeLeaveCalendarGroup() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (vars: { employeeId: string; group: LeaveCalendarGroup }) => {
+      const data = await gqlRequest<{ setEmployeeLeaveCalendarGroup: LeaveCalendarEmployee }>(
+        `mutation SetEmployeeLeaveCalendarGroup($employeeId: ID!, $group: LeaveCalendarGroup!) {
+          setEmployeeLeaveCalendarGroup(employeeId: $employeeId, group: $group) {
+            id employeeCode firstName lastName group
+          }
+        }`,
+        vars,
+      );
+      return data.setEmployeeLeaveCalendarGroup;
+    },
+    onSuccess: () => Promise.all([
+      queryClient.invalidateQueries({ queryKey: ["leave-calendar-employees"] }),
+      queryClient.invalidateQueries({ queryKey: ["leave-calendar-group"] }),
+      queryClient.invalidateQueries({ queryKey: ["leave-calendar-days"] }),
+    ]),
   });
 }
 

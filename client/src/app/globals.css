@@ -84,6 +84,11 @@
   --chart-4: #D57E47;
   --chart-5: #2F5E52;
   --radius: 0.5rem;
+  --holiday-panel-bg: #0a1c29;
+  --holiday-panel-border: #203846;
+  --holiday-panel-text: #aab9c5;
+  --holiday-panel-muted: #7d919e;
+  --holiday-panel-raised: #0e2634;
   --sidebar: #F1F8F0;
   --sidebar-foreground: #1B3B2E;
   --sidebar-primary: #5FAE6A;
@@ -131,6 +136,11 @@
   --sidebar-accent-foreground: #F1F5F2;
   --sidebar-border: rgba(221, 240, 230, 0.1);
   --sidebar-ring: #A7D6C7;
+  --holiday-panel-bg: #071a27;
+  --holiday-panel-border: #203846;
+  --holiday-panel-text: #aab9c5;
+  --holiday-panel-muted: #7d919e;
+  --holiday-panel-raised: #0b2331;
 }
 
 @layer base {
@@ -583,8 +593,50 @@
 }
 
 .dashboard-holiday {
-  background: linear-gradient(115deg, #ff666d, #f64f61);
+  --holiday-line: #ffe96a;
+  background: linear-gradient(110deg, #ed3439, #f1393e);
   color: white;
+}
+
+.dashboard-holiday-confetti {
+  background-image:
+    radial-gradient(circle, rgb(29 30 28 / 72%) 1px, transparent 1.5px),
+    radial-gradient(circle, rgb(29 30 28 / 58%) 1px, transparent 1.5px);
+  background-position: 0 0, 9px 12px;
+  background-size: 19px 21px;
+  mask-image: radial-gradient(ellipse at center, black 0 44%, transparent 76%);
+}
+
+.dashboard-holiday-line {
+  color: var(--holiday-line);
+}
+
+.dashboard-holiday-tree {
+  color: var(--holiday-line);
+}
+
+.holiday-calendar-dialog {
+  background: var(--holiday-panel-bg);
+  border-color: var(--holiday-panel-border);
+  color: var(--holiday-panel-text);
+}
+
+.holiday-calendar-text {
+  color: var(--holiday-panel-text);
+}
+
+.holiday-calendar-muted {
+  color: var(--holiday-panel-muted);
+}
+
+.holiday-calendar-date {
+  background: var(--holiday-panel-raised);
+  border-color: color-mix(in srgb, var(--holiday-month-accent) 78%, transparent);
+}
+
+.holiday-calendar-month {
+  background: var(--holiday-month-accent);
+  color: #0a1c29;
 }
 
 .dashboard-balance-ring {

@@ -7,7 +7,6 @@ import {
   CalendarDays,
   Check,
   Clock3,
-  Gift,
   Inbox,
   Megaphone,
   MessageSquareText,
@@ -24,6 +23,7 @@ import { useMyLeaveBalances, useOnLeaveToday } from "@/hooks/leave/useLeave";
 import { getDashboardLeaveBalances } from "@/lib/leave";
 import InfinitePostFeed from "@/components/dashboard/InfinitePostFeed";
 import EmployeeMilestones from "@/components/dashboard/EmployeeMilestones";
+import DashboardHolidayCard from "@/components/dashboard/DashboardHolidayCard";
 import { ListSkeleton } from "@/components/common/LoadingSkeleton";
 
 function LiveClock() {
@@ -141,17 +141,7 @@ export default function DashboardPage() {
               </div>
             </div>
           </QuickCard>
-          <section className="dashboard-holiday relative flex min-h-[122px] items-center justify-between overflow-hidden rounded-md px-5 py-4">
-            <div className="relative">
-              <div className="flex items-center gap-2 text-sm font-medium">
-                <Gift className="size-4" />
-                Holidays
-              </div>
-              <h3 className="mt-2 text-2xl font-semibold">Upcoming</h3>
-              <p className="mt-1 text-xs opacity-90">Holiday calendar coming soon</p>
-            </div>
-            <PartyPopper aria-hidden="true" className="size-14 opacity-40 sm:size-16" />
-          </section>
+          <DashboardHolidayCard />
           <QuickCard title="On Leave Today" icon={CalendarDays}>
             {isOnLeaveLoading && <ListSkeleton label="Loading leave updates" rows={3} className="mt-3" />}
             {isOnLeaveError && <p role="alert" className="mt-3 text-sm text-destructive">Could not load leave updates.</p>}
