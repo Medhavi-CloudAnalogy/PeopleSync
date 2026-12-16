@@ -102,6 +102,7 @@ npm run db:generate
 
 ### Performance objectives
 
+- The My Space sidebar's **Performance** link opens `/me/performance`, which redirects to the employee's objectives dashboard.
 - Employee-created individual objectives remain pending until an eligible manager approves them. Managers review objectives and pending changes in **Inbox → Take Action**; HR and admin roles can also review them.
 - Managers can approve or reject an objective or change request and add an optional rejection note. Rejected objectives can be edited and resubmitted. Employees cannot request deletion while an objective's initial approval is pending or rejected. After approval, deletion remains a manager-reviewed request; rejected deletion requests leave the objective unchanged.
 - Managers can assign objectives directly to their direct reports at `/performance/objectives/assign`. Assignments are active immediately and do not require the manager to approve their own assignment.
