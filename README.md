@@ -76,7 +76,8 @@ PeopleSync provides organizations with a centralized platform to manage their wo
 - Each employee is assigned to either the **Trainee** or **Permanent employee** calendar. HR and admins manage employee assignments; existing employees default to Permanent until assigned otherwise.
 - SUPER_ADMIN and ADMIN can add, edit, and remove dates for either calendar and any supported year. HR can view both schedules and manage assignments, but cannot edit calendar dates.
 - Calendar holidays are excluded from chargeable leave weekdays and are not marked as `ON_LEAVE` when a request is approved.
-- The dashboard Holidays card shows the next date on the employee's assigned calendar (including next year's entries). **View All** opens a year-selectable, two-column list of that calendar's holidays.
+- The compact dashboard Holidays card shows the next date on the employee's assigned calendar (including next year's entries). Clean festival artwork is fitted to the right without duplicating text; left and right arrows browse previous and upcoming holidays across the previous, current, and next calendar years. **View All** opens a year-selectable, two-column list of that calendar's holidays.
+- Calendar and dashboard holiday entries show festival-specific artwork for Christmas, Guru Nanak Jayanti, Dussehra, Mahatma Gandhi Jayanti, Ganesh Chaturthi, Raksha Bandhan, and Govardhan Puja. Other holidays use the standard calendar presentation.
 
 After updating the Prisma schema, create/apply the migration and regenerate Prisma Client from `server`:
 
