@@ -927,21 +927,25 @@ type Mutation {
   createProject(input: ProjectInput!): Project!
   createProjectTask(input: ProjectTaskInput!, projectId: ID!): Project!
   createShift(input: ShiftInput!): Shift!
+  createStoredDocumentUploadUrl(contentType: String!, fileName: String!, fileSize: Int!, target: StoredDocumentTargetInput!): StoredDocumentUpload!
   createTeam(departmentId: ID!, leadId: ID, name: String!): Team!
   deleteGoal(id: ID!): Boolean!
   deleteGoalKeyResult(goalId: ID!, keyResultId: ID!): Boolean!
   deletePayslip(id: ID!): Boolean!
   exitEmployee(exitedAt: String!, id: ID!): Employee!
   getIdentityDocumentDownloadUrl(fileId: ID!): IdentityDocumentDownload!
+  getStoredDocumentDownloadUrl(fileId: ID!): StoredDocumentDownload!
   markAllNotificationsRead: Int!
   markNotificationRead(id: ID!): Notification!
   publishPayslip(employeeId: ID!, input: PublishPayslipInput!): Payslip!
   reassignManager(effectiveAt: String, employeeId: ID!, managerId: ID, reason: String, secondaryManagerId: ID): Employee!
   registerIdentityDocumentFile(contentType: String!, documentId: ID!, fileName: String!, fileSize: Int!, objectKey: String!): IdentityDocumentFile!
+  registerStoredDocument(contentType: String!, fileName: String!, fileSize: Int!, objectKey: String!, target: StoredDocumentTargetInput!): StoredDocument!
   removeEmergencyContact(id: ID!): Boolean!
   removeIdentityDocumentFile(fileId: ID!): Boolean!
   removeProjectMember(employeeId: ID!, projectId: ID!): Project!
   removeSalaryRevision(id: ID!): Boolean!
+  removeStoredDocument(fileId: ID!): Boolean!
   requestRegularization(input: RegularizationInput!): RegularizationRequest!
   reviewGoal(decision: GoalApprovalDecision!, id: ID!, note: String): PerformanceGoal!
   reviewGoalChangeRequest(decision: GoalChangeDecision!, id: ID!, note: String): Boolean!
@@ -1499,6 +1503,7 @@ type Query {
   remoteToday: [EmployeeRef!]!
   reportingChain(employeeId: ID): [DirectoryEmployee!]!
   shifts: [Shift!]!
+  storedDocuments(target: StoredDocumentTargetInput!): [StoredDocument!]!
   teamTimesheets(page: Int, pageSize: Int, search: String, weekStart: String!): TeamTimesheetPage!
   teams(departmentId: ID, isActive: Boolean, page: Int, pageSize: Int, search: String, sort: String): TeamPage!
   timesheetQueue(page: Int, pageSize: Int): TimesheetApprovalPage!
@@ -1643,6 +1648,38 @@ type StatutoryInfo {
   esi: EsiInfo!
   lwf: LwfInfo!
   pf: PfInfo!
+}
+
+type StoredDocument {
+  contentType: String!
+  createdAt: String!
+  fileName: String!
+  fileSize: Int!
+  id: ID!
+  scope: StoredDocumentScope!
+}
+
+type StoredDocumentDownload {
+  downloadUrl: String!
+}
+
+enum StoredDocumentScope {
+  BUSINESS_UNIT
+  COMPANY
+  DEPARTMENT
+  EMPLOYEE
+}
+
+input StoredDocumentTargetInput {
+  businessUnitId: ID
+  departmentId: ID
+  employeeId: ID
+  scope: StoredDocumentScope!
+}
+
+type StoredDocumentUpload {
+  objectKey: String!
+  uploadUrl: String!
 }
 
 type SuccessMetric {

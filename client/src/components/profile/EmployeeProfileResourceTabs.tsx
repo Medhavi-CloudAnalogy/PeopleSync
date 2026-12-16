@@ -1,69 +1,25 @@
 "use client";
 
 import { useState } from "react";
-import { FileText, FolderOpen, Laptop, Search } from "lucide-react";
+import { Laptop, Search } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { ProfileCard } from "./EmployeeProfileShared";
+import StoredDocumentManager from "@/components/documents/StoredDocumentManager";
 
-const DOCUMENT_FOLDERS = [
-    "Identity documents",
-    "Resume",
-    "Family details",
-    "Previous experience",
-    "Exit documents",
-    "Employment documents",
-    "Certificates",
-    "Education",
-];
-
-export function EmployeeDocumentsTab() {
-    const [search, setSearch] = useState("");
-    const [selectedFolder, setSelectedFolder] = useState(DOCUMENT_FOLDERS[0]);
-    const folders = DOCUMENT_FOLDERS.filter((folder) => folder.toLowerCase().includes(search.toLowerCase()));
+export function EmployeeDocumentsTab({
+    employeeId,
+    canManage = false,
+}: {
+    employeeId: string;
+    canManage?: boolean;
+}) {
     return (
-        <section className="space-y-4">
-            <div>
-                <h2 className="text-lg font-semibold">My documents</h2>
-                <p className="mt-1 text-sm text-muted-foreground">Document storage is a preview and is not connected to the server.</p>
-            </div>
-            <div className="grid gap-4 lg:grid-cols-[17rem_minmax(0,1fr)]">
-                <Card className="gap-0 rounded-lg border border-border bg-card py-0 shadow-none ring-0">
-                    <div className="border-b border-border p-3">
-                        <div className="relative">
-                            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-                            <Input aria-label="Search document folders" placeholder="Search folders" value={search} onChange={(event) => setSearch(event.target.value)} className="pl-9" />
-                        </div>
-                        <p className="mt-3 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Folders</p>
-                    </div>
-                    <nav aria-label="Document folders" className="space-y-1 p-2">
-                        {folders.map((folder) => (
-                            <button
-                                key={folder}
-                                type="button"
-                                onClick={() => setSelectedFolder(folder)}
-                                aria-current={selectedFolder === folder ? "page" : undefined}
-                                className={`flex w-full items-center gap-3 rounded-md px-3 py-3 text-left text-sm transition-colors ${selectedFolder === folder ? "bg-primary/10 text-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}
-                            >
-                                <FolderOpen className="size-4 shrink-0" aria-hidden="true" />
-                                <span className="min-w-0 flex-1 truncate">{folder}</span>
-                                <span className="text-xs">0</span>
-                            </button>
-                        ))}
-                        {!folders.length && <p className="p-3 text-sm text-muted-foreground">No matching folders.</p>}
-                    </nav>
-                </Card>
-                <ProfileCard title={selectedFolder}>
-                    <div className="flex min-h-64 flex-col items-center justify-center gap-3 text-center">
-                        <FileText className="size-10 text-muted-foreground/60" aria-hidden="true" />
-                        <div>
-                            <p className="text-sm font-semibold">No documents yet</p>
-                            <p className="mt-1 text-sm text-muted-foreground">Documents in this folder will appear here when document storage is available.</p>
-                        </div>
-                    </div>
-                </ProfileCard>
-            </div>
-        </section>
+        <StoredDocumentManager
+            target={{ scope: "EMPLOYEE", employeeId }}
+            canManage={canManage}
+            ownerCanManage={!canManage}
+            title="Employee documents"
+        />
     );
 }
 

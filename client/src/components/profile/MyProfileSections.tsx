@@ -42,7 +42,9 @@ export function MyProfileSections({
             <TabsContent value="about"><AboutTab employee={employee} editable /></TabsContent>
             <TabsContent value="profile"><EmployeeProfileTab employee={employee} editable /></TabsContent>
             <TabsContent value="job"><EmployeeJobTab employee={employee} editable /></TabsContent>
-            <TabsContent value="documents"><EmployeeDocumentsTab /></TabsContent>
+            <TabsContent value="documents">
+                <EmployeeDocumentsTab employeeId={employee.id} />
+            </TabsContent>
             <TabsContent value="assets"><EmployeeAssetsTab /></TabsContent>
         </Tabs>
     );

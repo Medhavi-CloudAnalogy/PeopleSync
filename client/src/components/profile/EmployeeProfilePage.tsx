@@ -132,7 +132,9 @@ function EmployeeProfileContent({
                                 <EmployeeProfileTab employee={employee} editable updateForEmployee />
                             </TabsContent>
                             <TabsContent value="job"><EmployeeJobTab employee={employee} editable={canManage} /></TabsContent>
-                            <TabsContent value="documents"><EmployeeDocumentsTab /></TabsContent>
+                            <TabsContent value="documents">
+                                <EmployeeDocumentsTab employeeId={employee.id} canManage={canManage} />
+                            </TabsContent>
                             <TabsContent value="assets"><EmployeeAssetsTab /></TabsContent>
                         </>
                     )}

@@ -199,6 +199,7 @@ model Company {
   timezone    String   @default("Asia/Kolkata")
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+  documents   StoredDocument[]
 }
 
 model User {
@@ -220,6 +221,7 @@ model User {
   payslipsPublished   Payslip[]                     @relation("PayslipPublisher")
   identityDocsChecked IdentityDocument[]            @relation("IdentityDocumentVerifier")
   identityDocsUploaded IdentityDocumentFile[]       @relation("IdentityDocumentFileUploader")
+  documentsUploaded  StoredDocument[]              @relation("StoredDocumentUploader")
 }
 
 model AuditLog {
@@ -278,6 +280,7 @@ model Department {
   employees Employee[]
   headId    String?
   head      Employee?    @relation("DepartmentHead", fields: [headId], references: [id])
+  documents StoredDocument[]
 }
 
 model Designation {
@@ -324,6 +327,7 @@ model BusinessUnit {
   createdAt DateTime   @default(now())
   updatedAt DateTime   @updatedAt
   employees Employee[]
+  documents StoredDocument[]
 }
 
 model Employee {
@@ -374,6 +378,7 @@ model Employee {
   profileDetails    EmployeeProfileDetails?
   payrollProfile    PayrollProfile?
   identityDocuments IdentityDocument[]
+  documents         StoredDocument[]
   salaryRevisions   SalaryRevision[]
   payslips          Payslip[]
 
@@ -862,6 +867,13 @@ enum IdentitySlot {
   ADDRESS_PROOF
 }
 
+enum StoredDocumentScope {
+  COMPANY
+  DEPARTMENT
+  BUSINESS_UNIT
+  EMPLOYEE
+}
+
 enum PayslipLineKind {
   EARNING
   CONTRIBUTION
@@ -940,6 +952,32 @@ model IdentityDocumentFile {
   createdAt          DateTime         @default(now())
 
   @@index([identityDocumentId])
+  @@index([uploadedById])
+}
+
+model StoredDocument {
+  id             String              @id @default(cuid())
+  companyId      String
+  company        Company             @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  scope          StoredDocumentScope
+  employeeId     String?
+  employee       Employee?           @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  departmentId   String?
+  department     Department?         @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+  businessUnitId String?
+  businessUnit   BusinessUnit?       @relation(fields: [businessUnitId], references: [id], onDelete: Cascade)
+  objectKey      String              @unique
+  fileName       String
+  contentType    String
+  fileSize       Int
+  uploadedById   String
+  uploadedBy     User                @relation("StoredDocumentUploader", fields: [uploadedById], references: [id], onDelete: Restrict)
+  createdAt      DateTime            @default(now())
+
+  @@index([companyId, scope, createdAt])
+  @@index([employeeId, createdAt])
+  @@index([departmentId, createdAt])
+  @@index([businessUnitId, createdAt])
   @@index([uploadedById])
 }
 
