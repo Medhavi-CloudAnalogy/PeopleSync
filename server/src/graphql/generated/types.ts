@@ -998,6 +998,7 @@ export type Mutation = {
   createIdentityDocumentUploadUrl: IdentityDocumentUpload;
   createLeaveType: LeaveType;
   createLocation: Location;
+  createProfilePhotoUploadUrl: ProfilePhotoUpload;
   createProject: Project;
   createProjectTask: Project;
   createShift: Shift;
@@ -1015,9 +1016,11 @@ export type Mutation = {
   publishPayslip: Payslip;
   reassignManager: Employee;
   registerIdentityDocumentFile: IdentityDocumentFile;
+  registerProfilePhoto: Scalars['Boolean']['output'];
   registerStoredDocument: StoredDocument;
   removeEmergencyContact: Scalars['Boolean']['output'];
   removeIdentityDocumentFile: Scalars['Boolean']['output'];
+  removeProfilePhoto: Scalars['Boolean']['output'];
   removeProjectMember: Project;
   removeSalaryRevision: Scalars['Boolean']['output'];
   removeStoredDocument: Scalars['Boolean']['output'];
@@ -1198,6 +1201,12 @@ export type MutationCreateLocationArgs = {
 };
 
 
+export type MutationCreateProfilePhotoUploadUrlArgs = {
+  contentType: Scalars['String']['input'];
+  fileSize: Scalars['Int']['input'];
+};
+
+
 export type MutationCreateProjectArgs = {
   input: ProjectInput;
 };
@@ -1292,6 +1301,11 @@ export type MutationRegisterIdentityDocumentFileArgs = {
   fileName: Scalars['String']['input'];
   fileSize: Scalars['Int']['input'];
   objectKey: Scalars['String']['input'];
+};
+
+
+export type MutationRegisterProfilePhotoArgs = {
+  objectKey: Scalars['ID']['input'];
 };
 
 
@@ -1957,6 +1971,12 @@ export type PfInfo = {
   joinedAt?: Maybe<Scalars['String']['output']>;
   number?: Maybe<Scalars['String']['output']>;
   uan?: Maybe<Scalars['String']['output']>;
+};
+
+export type ProfilePhotoUpload = {
+  __typename?: 'ProfilePhotoUpload';
+  objectKey: Scalars['String']['output'];
+  uploadUrl: Scalars['String']['output'];
 };
 
 export type Project = {
@@ -3102,6 +3122,7 @@ export type ResolversTypes = {
   PerformanceGoalStatus: PerformanceGoalStatus;
   PerformanceGoalUpdateInput: PerformanceGoalUpdateInput;
   PfInfo: ResolverTypeWrapper<PfInfo>;
+  ProfilePhotoUpload: ResolverTypeWrapper<ProfilePhotoUpload>;
   Project: ResolverTypeWrapper<Project>;
   ProjectInput: ProjectInput;
   ProjectMember: ResolverTypeWrapper<ProjectMember>;
@@ -3276,6 +3297,7 @@ export type ResolversParentTypes = {
   PerformanceGoalInput: PerformanceGoalInput;
   PerformanceGoalUpdateInput: PerformanceGoalUpdateInput;
   PfInfo: PfInfo;
+  ProfilePhotoUpload: ProfilePhotoUpload;
   Project: Project;
   ProjectInput: ProjectInput;
   ProjectMember: ProjectMember;
@@ -3930,6 +3952,7 @@ export type MutationResolvers<ContextType = GraphQLContext, ParentType extends R
   createIdentityDocumentUploadUrl?: Resolver<ResolversTypes['IdentityDocumentUpload'], ParentType, ContextType, RequireFields<MutationCreateIdentityDocumentUploadUrlArgs, 'contentType' | 'documentId' | 'fileName' | 'fileSize'>>;
   createLeaveType?: Resolver<ResolversTypes['LeaveType'], ParentType, ContextType, RequireFields<MutationCreateLeaveTypeArgs, 'input'>>;
   createLocation?: Resolver<ResolversTypes['Location'], ParentType, ContextType, RequireFields<MutationCreateLocationArgs, 'name'>>;
+  createProfilePhotoUploadUrl?: Resolver<ResolversTypes['ProfilePhotoUpload'], ParentType, ContextType, RequireFields<MutationCreateProfilePhotoUploadUrlArgs, 'contentType' | 'fileSize'>>;
   createProject?: Resolver<ResolversTypes['Project'], ParentType, ContextType, RequireFields<MutationCreateProjectArgs, 'input'>>;
   createProjectTask?: Resolver<ResolversTypes['Project'], ParentType, ContextType, RequireFields<MutationCreateProjectTaskArgs, 'input' | 'projectId'>>;
   createShift?: Resolver<ResolversTypes['Shift'], ParentType, ContextType, RequireFields<MutationCreateShiftArgs, 'input'>>;
@@ -3947,9 +3970,11 @@ export type MutationResolvers<ContextType = GraphQLContext, ParentType extends R
   publishPayslip?: Resolver<ResolversTypes['Payslip'], ParentType, ContextType, RequireFields<MutationPublishPayslipArgs, 'employeeId' | 'input'>>;
   reassignManager?: Resolver<ResolversTypes['Employee'], ParentType, ContextType, RequireFields<MutationReassignManagerArgs, 'employeeId'>>;
   registerIdentityDocumentFile?: Resolver<ResolversTypes['IdentityDocumentFile'], ParentType, ContextType, RequireFields<MutationRegisterIdentityDocumentFileArgs, 'contentType' | 'documentId' | 'fileName' | 'fileSize' | 'objectKey'>>;
+  registerProfilePhoto?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationRegisterProfilePhotoArgs, 'objectKey'>>;
   registerStoredDocument?: Resolver<ResolversTypes['StoredDocument'], ParentType, ContextType, RequireFields<MutationRegisterStoredDocumentArgs, 'contentType' | 'fileName' | 'fileSize' | 'objectKey' | 'target'>>;
   removeEmergencyContact?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationRemoveEmergencyContactArgs, 'id'>>;
   removeIdentityDocumentFile?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationRemoveIdentityDocumentFileArgs, 'fileId'>>;
+  removeProfilePhoto?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType>;
   removeProjectMember?: Resolver<ResolversTypes['Project'], ParentType, ContextType, RequireFields<MutationRemoveProjectMemberArgs, 'employeeId' | 'projectId'>>;
   removeSalaryRevision?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationRemoveSalaryRevisionArgs, 'id'>>;
   removeStoredDocument?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationRemoveStoredDocumentArgs, 'fileId'>>;
@@ -4205,6 +4230,11 @@ export type PfInfoResolvers<ContextType = GraphQLContext, ParentType extends Res
   joinedAt?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
   number?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
   uan?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+};
+
+export type ProfilePhotoUploadResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['ProfilePhotoUpload'] = ResolversParentTypes['ProfilePhotoUpload']> = {
+  objectKey?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  uploadUrl?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
 };
 
 export type ProjectResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['Project'] = ResolversParentTypes['Project']> = {
@@ -4670,6 +4700,7 @@ export type Resolvers<ContextType = GraphQLContext> = {
   PerformanceFeedback?: PerformanceFeedbackResolvers<ContextType>;
   PerformanceGoal?: PerformanceGoalResolvers<ContextType>;
   PfInfo?: PfInfoResolvers<ContextType>;
+  ProfilePhotoUpload?: ProfilePhotoUploadResolvers<ContextType>;
   Project?: ProjectResolvers<ContextType>;
   ProjectMember?: ProjectMemberResolvers<ContextType>;
   ProjectPage?: ProjectPageResolvers<ContextType>;

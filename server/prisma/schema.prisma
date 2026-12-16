@@ -342,6 +342,7 @@ model Employee {
   phone         String?
   dateOfBirth   DateTime? @db.Date
   gender        Gender?
+  profilePhotoKey String?
 
   departmentId   String
   department     Department    @relation(fields: [departmentId], references: [id])
@@ -414,6 +415,14 @@ model Employee {
   @@index([businessUnitId])
   @@index([status])
   @@index([shiftId])
+}
+
+model ProfilePhotoCleanup {
+  objectKey       String    @id
+  deleteAfter     DateTime  @default(now())
+  uploadExpiresAt DateTime?
+
+  @@index([deleteAfter])
 }
 
 model EmployeeProfileDetails {
