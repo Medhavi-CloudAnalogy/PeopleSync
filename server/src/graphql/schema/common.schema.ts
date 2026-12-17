@@ -10,6 +10,7 @@ export const commonTypeDefs = `#graphql
     firstName: String!
     lastName: String!
     fullName: String!
+    profilePhotoUrl: String
   }
 
   type User {

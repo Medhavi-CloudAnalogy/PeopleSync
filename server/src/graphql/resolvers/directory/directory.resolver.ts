@@ -6,6 +6,7 @@ import type { Resolvers } from "../../generated/types";
 import { requireAuth } from "../../../utils/guards";
 import { parseInput, pageInput } from "../../../utils/validation";
 import { walkUp } from "../../../utils/hierarchy";
+import { profilePhotoUrl } from "../../../utils/profile-photo-storage";
 
 const PRIVILEGED: Role[] = ["SUPER_ADMIN", "ADMIN", "HR"];
 
@@ -40,6 +41,7 @@ const treeArgs = z.object({
 
 const directorySelect = {
   id: true, employeeCode: true, firstName: true, lastName: true, phone: true,
+  profilePhotoKey: true,
   status: true, employmentType: true, joinedAt: true, managerId: true,
   user: { select: { email: true } },
   designation: { select: { title: true } },
@@ -76,6 +78,7 @@ const toDirectoryEmployee = (e: DirRow, showPhone: boolean) => ({
   firstName: e.firstName,
   lastName: e.lastName,
   fullName: fullName(e),
+  profilePhotoKey: e.profilePhotoKey,
   workEmail: e.user.email,
   phone: showPhone ? e.phone : null,
   designation: e.designation.title,
@@ -168,6 +171,9 @@ async function pagedPeople(ctx: GraphQLContext, where: Prisma.EmployeeWhereInput
 type OrgNode = { employee: ReturnType<typeof toDirectoryEmployee>; reportsCount: number; children: OrgNode[] };
 
 export const directoryResolvers = {
+  DirectoryEmployee: {
+    profilePhotoUrl: (employee: { id: string; profilePhotoKey?: string | null }) => profilePhotoUrl(employee.profilePhotoKey),
+  },
   Query: {
     employeeDirectory: async (_: unknown, args: unknown, ctx: GraphQLContext) => {
       const user = requireAuth(ctx);

@@ -255,6 +255,7 @@ type DirectoryEmployee {
   location: String!
   manager: DirectoryPerson
   phone: String
+  profilePhotoUrl: String
   reportsCount: Int!
   secondaryManager: DirectoryPerson
   status: EmploymentStatus!
@@ -318,6 +319,7 @@ type Employee {
   exitedAt: String
   firstName: String!
   gender: Gender
+  hasOwnProfilePhoto: Boolean!
   id: ID!
   identityDocuments: [IdentityDocument!]!
   joinedAt: String
@@ -329,6 +331,7 @@ type Employee {
   phone: String
   probationEndsAt: String
   profileDetails: EmployeeProfileDetails!
+  profilePhotoUrl: String
   role: Role!
   secondLevelManager: EmployeeRef
   secondaryManager: EmployeeRef
@@ -472,6 +475,7 @@ type EmployeeProfile {
   fullName: String!
   id: ID!
   lastName: String!
+  profilePhotoUrl: String
 }
 
 type EmployeeProfileDetails {

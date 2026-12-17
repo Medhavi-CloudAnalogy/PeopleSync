@@ -30,6 +30,7 @@ export const resolvers = {
   GoalKeyResult: performanceGoalResolvers.GoalKeyResult,
   PerformanceGoal: performanceGoalResolvers.PerformanceGoal,
   EmployeeProfile: userResolvers.EmployeeProfile,
+  DirectoryEmployee: directoryResolvers.DirectoryEmployee,
   Employee: {
     ...employeeResolvers.Employee,
     ...emergencyContactResolvers.Employee,

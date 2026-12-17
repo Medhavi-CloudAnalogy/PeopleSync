@@ -12,6 +12,8 @@ export const employeeTypeDefs = `#graphql
     email: String!
     firstName: String!
     lastName: String!
+    profilePhotoUrl: String
+    hasOwnProfilePhoto: Boolean!
     status: EmploymentStatus!
     role: Role!
     department: Department!
