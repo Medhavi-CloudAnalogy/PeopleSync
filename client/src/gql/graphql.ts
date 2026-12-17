@@ -206,7 +206,7 @@ export type DirectoryListQueryVariables = Exact<{
 }>;
 
 
-export type DirectoryListQuery = { employeeDirectory: { total: number, page: number, pageSize: number, items: Array<{ id: string, employeeCode: string, firstName: string, lastName: string, fullName: string, workEmail: string, phone: string | null, designation: string, department: string, team: string | null, businessUnit: string | null, costCentre: string | null, location: string, employmentType: EmploymentType, status: EmploymentStatus, joinedAt: string, reportsCount: number, secondaryManager: { id: string, employeeCode: string, firstName: string, lastName: string, fullName: string, designation: string } | null, manager: { id: string, employeeCode: string, firstName: string, lastName: string, fullName: string, designation: string } | null }> } };
+export type DirectoryListQuery = { employeeDirectory: { total: number, page: number, pageSize: number, items: Array<{ profilePhotoUrl: string | null, id: string, employeeCode: string, firstName: string, lastName: string, fullName: string, workEmail: string, phone: string | null, designation: string, department: string, team: string | null, businessUnit: string | null, costCentre: string | null, location: string, employmentType: EmploymentType, status: EmploymentStatus, joinedAt: string, reportsCount: number, secondaryManager: { id: string, employeeCode: string, firstName: string, lastName: string, fullName: string, designation: string } | null, manager: { id: string, employeeCode: string, firstName: string, lastName: string, fullName: string, designation: string } | null }> } };
 
 export type DirectoryCardQueryVariables = Exact<{
   employeeId: string | number;
@@ -660,6 +660,7 @@ export const DirectoryListDocument = new TypedDocumentString(`
     page
     pageSize
     items {
+      profilePhotoUrl
       ...DirectoryEmployeeFields
     }
   }

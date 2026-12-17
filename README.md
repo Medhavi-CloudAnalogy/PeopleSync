@@ -151,6 +151,8 @@ Employee and organization document uploads use a private S3 bucket. Set `IDENTIT
 
 Apply the stored-document migration with `npm run db:deploy` from `server` before using the employee or organization document APIs.
 
+Profile photos use the same private bucket. Grant the API role `s3:PutObject`, `s3:GetObject`, and `s3:DeleteObject` on `profile-photos/*`. The browser uploads directly to S3 using a five-minute URL from GraphQL. Include `If-None-Match` alongside `Content-Type` and `x-amz-server-side-encryption` in the bucket's allowed CORS headers for browser `PUT` requests. Apply the employee profile photo migration with `npm run db:deploy`. Employees can upload, replace, or remove their own JPEG or PNG photo up to 2 MB. Signed photo URLs are available to authenticated users who can see the employee in the app. For former employees, photo access is limited to the employee and HR roles. The API periodically retries deletion of replaced, removed, and unfinished uploads.
+
 The identity-file and encrypted-payroll schema migration is not applied automatically. Prisma migrations use `DATABASE_DIRECT_URL` when configured; set it to the current non-pooled Prisma Postgres connection string because the pooled URL may not support migration advisory locks. After reviewing the migration and taking the required database backup, deploy it, generate Prisma Client, then run `npm run payroll:encrypt-legacy` from `server` to encrypt and clear any existing plaintext PF, UAN, and ESI numbers. Do not start the one-time backfill before the migration is applied. Salary revisions and payslip publishing are separate workflows and are not exposed in the current profile UI/API.
 
 ---
