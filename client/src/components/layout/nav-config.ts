@@ -99,7 +99,7 @@ export const MY_SPACE: NavItem[] = [
     label: "Leave Calendar",
     href: "/leave-calendar",
     icon: CalendarDays,
-    hideForRoles: ["SUPER_ADMIN"],
+    roles: ADMIN_ROLES,
   },
   orgMenu,
   soon("Helpdesk", Headset),
@@ -143,7 +143,7 @@ export const ADMIN: NavSection[] = [
     section: "People",
     items: [
       { label: "Employees", href: "/employees", icon: Users2, roles: HR_ROLES },
-      { label: "Leave Calendars", href: "/leave-calendar", icon: CalendarDays, roles: HR_ROLES },
+      { label: "Leave Calendars", href: "/leave-calendar", icon: CalendarDays, roles: ADMIN_ROLES },
       { label: "Teams", href: "/teams", icon: Users, roles: HR_ROLES },
     ],
   },
