@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Building2, BriefcaseBusiness, Mail, MapPin, Phone, Search, Users } from "lucide-react";
 import PageHeader from "@/components/common/PageHeader";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
@@ -134,7 +134,8 @@ export default function EmployeeDirectoryPage() {
               className="flex min-h-52 w-full items-start gap-4 rounded-md border border-border bg-card p-5 text-left transition-colors hover:border-primary/60 hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               aria-label={`View ${employee.fullName}'s profile`}
             >
-              <Avatar size="lg" className="mt-1 size-20 bg-muted">
+              <Avatar size="lg" className="mt-1 size-20 bg-muted" aria-hidden="true">
+                {employee.profilePhotoUrl && <AvatarImage src={employee.profilePhotoUrl} alt="" referrerPolicy="no-referrer" />}
                 <AvatarFallback className="bg-primary/15 text-xl font-semibold text-foreground">
                   {employee.firstName.slice(0, 1)}{employee.lastName.slice(0, 1)}
                 </AvatarFallback>

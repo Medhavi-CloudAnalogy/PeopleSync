@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useParams } from "next/navigation";
 import { BriefcaseBusiness, Mail, MapPin, Phone } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import PageHeader from "@/components/common/PageHeader";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import RoleGate from "@/components/auth/RoleGate";
@@ -21,6 +22,7 @@ import {
 import { EmptyProfileState, ProfileCard, ProfileField, ReportingManagerLink } from "./EmployeeProfileShared";
 import { MyProfileSections, type MyProfileSection } from "./MyProfileSections";
 import { ProfileAttendanceStatus } from "./ProfileAttendanceStatus";
+import { ProfilePhotoControls } from "./ProfilePhotoControls";
 import { ListSkeleton } from "@/components/common/LoadingSkeleton";
 
 export default function EmployeeProfilePage({ section }: { section?: MyProfileSection }) {
@@ -159,9 +161,12 @@ function EmployeeProfileHeader({
                 <div className="pointer-events-none absolute -right-10 -top-32 size-80 rounded-full border border-primary/20" />
                 <div className="pointer-events-none absolute -right-1 -top-24 size-64 rounded-full border border-primary/20" />
                 <div className="pointer-events-none absolute right-20 -top-16 size-48 rounded-full border border-primary/20" />
-                <div className="relative flex size-20 shrink-0 items-center justify-center rounded-full border-4 border-card bg-primary/20 text-2xl font-semibold text-foreground shadow-sm sm:size-24 sm:text-3xl" aria-hidden="true">
-                    {employee.firstName.slice(0, 1)}{employee.lastName.slice(0, 1)}
-                </div>
+                <Avatar className="size-20 border-4 border-card shadow-sm sm:size-24" aria-hidden="true">
+                    {employee.profilePhotoUrl && <AvatarImage src={employee.profilePhotoUrl} alt="" referrerPolicy="no-referrer" />}
+                    <AvatarFallback className="bg-primary/20 text-2xl font-semibold text-foreground sm:text-3xl">
+                        {employee.firstName.slice(0, 1)}{employee.lastName.slice(0, 1)}
+                    </AvatarFallback>
+                </Avatar>
                 <div className="relative min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                         <h1 className="truncate text-xl font-semibold sm:text-2xl">{employee.firstName} {employee.lastName}</h1>
@@ -169,6 +174,7 @@ function EmployeeProfileHeader({
                     </div>
                     <p className="mt-1 text-sm text-muted-foreground">{employee.designation.title}{employee.team ? ` · ${employee.team.name}` : ""}</p>
                     <p className="mt-1 text-xs text-muted-foreground">{employee.employeeCode}</p>
+                    {isMyProfile && <ProfilePhotoControls employeeId={employee.id} hasPhoto={employee.hasOwnProfilePhoto} />}
                 </div>
                 {!isMyProfile && (
                     <RoleGate allow={HR_ROLES}>
