@@ -1,6 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { gqlRequest } from "@/lib/graphql-client";
 import { useAuth } from "@/providers/AuthProvider";
+import { profilePhotoRefresh } from "@/hooks/profile/useProfilePhoto";
 
 export type EmploymentStatus = "ACTIVE" | "ON_NOTICE" | "EXITED";
 export type EmploymentType = "FULL_TIME" | "PART_TIME" | "CONTRACT" | "INTERN";
@@ -171,6 +172,8 @@ export type PayrollProfile = {
 };
 
 export type Employee = EmployeeListItem & {
+    profilePhotoUrl: string | null;
+    hasOwnProfilePhoto: boolean;
     secondLevelManager: { id: string; employeeCode: string; firstName: string; lastName: string } | null;
     phone: string | null;
     personalEmail: string | null;
@@ -221,6 +224,7 @@ const LIST_FIELDS = `
 
 const PROFILE_FIELDS = `
   ${LIST_FIELDS}
+  profilePhotoUrl hasOwnProfilePhoto
   secondLevelManager { id employeeCode firstName lastName }
   phone personalEmail dateOfBirth gender employmentType
   joinedAt probationEndsAt exitedAt
@@ -272,6 +276,7 @@ export function useEmployees(params: ListParams = {}) {
 
 export function useEmployee(id: string) {
     return useQuery({
+        ...profilePhotoRefresh,
         queryKey: ["employee", id],
         enabled: !!id,
         queryFn: async () => {
@@ -291,6 +296,7 @@ export function useEmployee(id: string) {
 export function useMyProfile() {
     const { firebaseUser } = useAuth();
     return useQuery({
+        ...profilePhotoRefresh,
         queryKey: ["myProfile", firebaseUser?.uid],
         enabled: !!firebaseUser,
         queryFn: async () => {

@@ -11,6 +11,7 @@ import type {
   EmploymentType,
 } from "@/gql/graphql";
 import { gqlRequest } from "@/lib/graphql-client";
+import { profilePhotoRefresh } from "@/hooks/profile/useProfilePhoto";
 
 export type DirectoryEmploymentType = EmploymentType;
 export type DirectoryEmploymentStatus = EmploymentStatus;
@@ -92,7 +93,7 @@ const DIRECTORY_LIST = graphql(`
       total
       page
       pageSize
-      items { ...DirectoryEmployeeFields }
+      items { profilePhotoUrl ...DirectoryEmployeeFields }
     }
   }
 `);
@@ -152,6 +153,7 @@ const DIRECTORY_ORG_CHILDREN = graphql(`
 
 export const useEmployeeDirectory = (filters: DirectoryFilters = {}) =>
   useQuery({
+    ...profilePhotoRefresh,
     queryKey: ["directory", "list", filters],
     placeholderData: keepPreviousData,
     queryFn: () => gqlRequest(DIRECTORY_LIST, filters),
@@ -163,6 +165,7 @@ export const useInfiniteEmployeeDirectory = (
   pageSize = 24,
 ) =>
   useInfiniteQuery({
+    ...profilePhotoRefresh,
     queryKey: ["directory", "infinite-list", filters, pageSize],
     initialPageParam: 1,
     queryFn: ({ pageParam }) => gqlRequest(DIRECTORY_LIST, { ...filters, page: pageParam, pageSize }),
