@@ -17,6 +17,7 @@ export const directoryTypeDefs = `#graphql
     firstName: String!
     lastName: String!
     fullName: String!
+    profilePhotoUrl: String
     workEmail: String!
     phone: String
     designation: String!

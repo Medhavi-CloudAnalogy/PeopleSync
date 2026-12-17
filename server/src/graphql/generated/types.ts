@@ -292,6 +292,7 @@ export type DirectoryEmployee = {
   location: Scalars['String']['output'];
   manager?: Maybe<DirectoryPerson>;
   phone?: Maybe<Scalars['String']['output']>;
+  profilePhotoUrl?: Maybe<Scalars['String']['output']>;
   reportsCount: Scalars['Int']['output'];
   secondaryManager?: Maybe<DirectoryPerson>;
   status: EmploymentStatus;
@@ -357,6 +358,7 @@ export type Employee = {
   exitedAt?: Maybe<Scalars['String']['output']>;
   firstName: Scalars['String']['output'];
   gender?: Maybe<Gender>;
+  hasOwnProfilePhoto: Scalars['Boolean']['output'];
   id: Scalars['ID']['output'];
   identityDocuments: Array<IdentityDocument>;
   joinedAt?: Maybe<Scalars['String']['output']>;
@@ -368,6 +370,7 @@ export type Employee = {
   phone?: Maybe<Scalars['String']['output']>;
   probationEndsAt?: Maybe<Scalars['String']['output']>;
   profileDetails: EmployeeProfileDetails;
+  profilePhotoUrl?: Maybe<Scalars['String']['output']>;
   role: Role;
   secondLevelManager?: Maybe<EmployeeRef>;
   secondaryManager?: Maybe<EmployeeRef>;
@@ -517,6 +520,7 @@ export type EmployeeProfile = {
   fullName: Scalars['String']['output'];
   id: Scalars['ID']['output'];
   lastName: Scalars['String']['output'];
+  profilePhotoUrl?: Maybe<Scalars['String']['output']>;
 };
 
 export type EmployeeProfileDetails = {
@@ -3557,6 +3561,7 @@ export type DirectoryEmployeeResolvers<ContextType = GraphQLContext, ParentType 
   location?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   manager?: Resolver<Maybe<ResolversTypes['DirectoryPerson']>, ParentType, ContextType>;
   phone?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  profilePhotoUrl?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
   reportsCount?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
   secondaryManager?: Resolver<Maybe<ResolversTypes['DirectoryPerson']>, ParentType, ContextType>;
   status?: Resolver<ResolversTypes['EmploymentStatus'], ParentType, ContextType>;
@@ -3602,6 +3607,7 @@ export type EmployeeResolvers<ContextType = GraphQLContext, ParentType extends R
   exitedAt?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
   firstName?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   gender?: Resolver<Maybe<ResolversTypes['Gender']>, ParentType, ContextType>;
+  hasOwnProfilePhoto?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType>;
   id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
   identityDocuments?: Resolver<Array<ResolversTypes['IdentityDocument']>, ParentType, ContextType>;
   joinedAt?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
@@ -3613,6 +3619,7 @@ export type EmployeeResolvers<ContextType = GraphQLContext, ParentType extends R
   phone?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
   probationEndsAt?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
   profileDetails?: Resolver<ResolversTypes['EmployeeProfileDetails'], ParentType, ContextType>;
+  profilePhotoUrl?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
   role?: Resolver<ResolversTypes['Role'], ParentType, ContextType>;
   secondLevelManager?: Resolver<Maybe<ResolversTypes['EmployeeRef']>, ParentType, ContextType>;
   secondaryManager?: Resolver<Maybe<ResolversTypes['EmployeeRef']>, ParentType, ContextType>;
@@ -3694,6 +3701,7 @@ export type EmployeeProfileResolvers<ContextType = GraphQLContext, ParentType ex
   fullName?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
   lastName?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  profilePhotoUrl?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
 };
 
 export type EmployeeProfileDetailsResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['EmployeeProfileDetails'] = ResolversParentTypes['EmployeeProfileDetails']> = {

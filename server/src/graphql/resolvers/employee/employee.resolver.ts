@@ -5,6 +5,7 @@ import type { GraphQLContext } from "../../context";
 import { HR_ROLES, requireAuth, requireRole } from "../../../utils/guards";
 import { parseInput, pageInput } from "../../../utils/validation";
 import { writeAudit } from "../../../utils/audit";
+import { profilePhotoUrl } from "../../../utils/profile-photo-storage";
 import { deleteFirebaseUser, ensureFirebaseUser, setFirebaseUserDisabled } from "../../../utils/firebase-users";
 import { assertNoManagerCycle } from "../../../utils/cycles";
 import { employeeInclude, employeeProfileInclude } from "./employee.select";
@@ -96,6 +97,13 @@ const guarded =
 export const employeeResolvers = {
   Employee: {
     email: (e: EmployeeRow) => e.user.email,
+    hasOwnProfilePhoto: (e: EmployeeRow, _args: unknown, ctx: GraphQLContext) =>
+      ctx.user?.id === e.userId && !!e.profilePhotoKey,
+    profilePhotoUrl: (e: EmployeeRow, _args: unknown, ctx: GraphQLContext) => {
+      const viewer = requireAuth(ctx);
+      if (e.status === "EXITED" && viewer.id !== e.userId && !HR_ROLES.includes(viewer.role)) return null;
+      return profilePhotoUrl(e.profilePhotoKey);
+    },
     // Resolve the employee role through its linked user account.
     role: (e: EmployeeRow) => e.user.role,
     secondLevelManager: async (e: EmployeeRow, _args: unknown, ctx: GraphQLContext) => {

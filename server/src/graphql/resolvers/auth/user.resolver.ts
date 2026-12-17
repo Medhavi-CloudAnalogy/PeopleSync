@@ -2,11 +2,13 @@ import type { Prisma, User } from "@prisma/client";
 import type { GraphQLContext } from "../../context";
 import type { Resolvers } from "../../generated/types";
 import { requireAuth } from "../../../utils/guards";
+import { profilePhotoUrl } from "../../../utils/profile-photo-storage";
 
 const employeeProfileSelect = {
   id: true,
   firstName: true,
   lastName: true,
+  profilePhotoKey: true,
 } satisfies Prisma.EmployeeSelect;
 
 type EmployeeProfile = Prisma.EmployeeGetPayload<{ select: typeof employeeProfileSelect }> & {
@@ -30,6 +32,7 @@ export const userResolvers = {
     me: (_parent: unknown, _args: unknown, ctx: GraphQLContext) => requireAuth(ctx),
   },
   EmployeeProfile: {
+    profilePhotoUrl: (employee: { id: string; profilePhotoKey?: string | null }) => profilePhotoUrl(employee.profilePhotoKey),
     fullName: (employee: { firstName: string; lastName: string }) =>
       `${employee.firstName} ${employee.lastName}`.trim(),
   },
