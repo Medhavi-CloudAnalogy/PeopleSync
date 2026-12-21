@@ -615,6 +615,59 @@
   color: var(--holiday-line);
 }
 
+.my-team-mark {
+  display: inline-flex;
+  min-width: 20px;
+  height: 20px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  font-size: 9px;
+  font-weight: 600;
+}
+
+.my-team-legend-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 9999px;
+}
+
+.my-team-mark--work-from-home {
+  background: #9c80c9;
+  color: #fff;
+}
+
+.my-team-mark--on-duty {
+  background: #ce76b4;
+  color: #fff;
+}
+
+.my-team-mark--paid-leave {
+  background: #62bac7;
+  color: #fff;
+}
+
+.my-team-mark--unpaid-leave {
+  background: #b7b198;
+  color: #fff;
+}
+
+.my-team-mark--absent {
+  background: #ef8585;
+  color: #fff;
+}
+
+.my-team-mark--weekly-off {
+  background: #ffba22;
+  color: #fff;
+}
+
+.my-team-mark--holiday {
+  background: #9bbd32;
+  color: #fff;
+}
+
 .holiday-calendar-dialog {
   background: var(--holiday-panel-bg);
   border-color: var(--holiday-panel-border);

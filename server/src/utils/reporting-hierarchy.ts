@@ -37,3 +37,12 @@ export async function reportingHierarchy(db: HierarchyDb, viewerId: string) {
 
   return { ancestors: [...ancestors], descendants: [...descendants] };
 }
+
+export async function myTeamEmployeeScope(
+  db: HierarchyDb,
+  viewerId: string,
+  managerId: string | null,
+) {
+  const { descendants } = await reportingHierarchy(db, managerId ?? viewerId);
+  return [...new Set([viewerId, ...descendants])];
+}

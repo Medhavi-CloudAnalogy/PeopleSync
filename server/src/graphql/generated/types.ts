@@ -1598,6 +1598,19 @@ export type MySalary = {
   taxRegime: TaxRegime;
 };
 
+export type MyTeamSummary = {
+  __typename?: 'MyTeamSummary';
+  approvedLeaves: Array<TeamLeavePeriod>;
+  attendance: Array<TeamCalendarAttendance>;
+  departmentName: Scalars['String']['output'];
+  holidays: Array<TeamCalendarHoliday>;
+  members: Array<DirectoryEmployee>;
+  month: Scalars['String']['output'];
+  teamName?: Maybe<Scalars['String']['output']>;
+  today: Scalars['String']['output'];
+  viewerId: Scalars['ID']['output'];
+};
+
 export type NewJoiner = {
   __typename?: 'NewJoiner';
   department: Scalars['String']['output'];
@@ -2085,6 +2098,7 @@ export type Query = {
   myRegularizations: RegularizationPage;
   myRejectedTimesheets: RejectedTimesheetPage;
   mySalary: MySalary;
+  myTeamSummary: MyTeamSummary;
   myTimeSummary: TimeSummary;
   myTimesheet: Timesheet;
   myTimesheetActivity: Array<TimesheetActivityItem>;
@@ -2359,6 +2373,11 @@ export type QueryMyRegularizationsArgs = {
 export type QueryMyRejectedTimesheetsArgs = {
   page?: InputMaybe<Scalars['Int']['input']>;
   pageSize?: InputMaybe<Scalars['Int']['input']>;
+};
+
+
+export type QueryMyTeamSummaryArgs = {
+  month: Scalars['String']['input'];
 };
 
 
@@ -2648,6 +2667,32 @@ export type Team = {
   isActive: Scalars['Boolean']['output'];
   leadId?: Maybe<Scalars['ID']['output']>;
   name: Scalars['String']['output'];
+};
+
+export type TeamCalendarAttendance = {
+  __typename?: 'TeamCalendarAttendance';
+  clockedIn: Scalars['Boolean']['output'];
+  date: Scalars['String']['output'];
+  employeeId: Scalars['ID']['output'];
+  onTime?: Maybe<Scalars['Boolean']['output']>;
+  remoteClockIn: Scalars['Boolean']['output'];
+  status: AttendanceStatus;
+};
+
+export type TeamCalendarHoliday = {
+  __typename?: 'TeamCalendarHoliday';
+  date: Scalars['String']['output'];
+  employeeId: Scalars['ID']['output'];
+  name: Scalars['String']['output'];
+};
+
+export type TeamLeavePeriod = {
+  __typename?: 'TeamLeavePeriod';
+  employeeId: Scalars['ID']['output'];
+  fromDate: Scalars['String']['output'];
+  isPaid: Scalars['Boolean']['output'];
+  leaveType: Scalars['String']['output'];
+  toDate: Scalars['String']['output'];
 };
 
 export type TeamPage = {
@@ -2998,6 +3043,7 @@ export type ResolversTypes = {
   Mutation: ResolverTypeWrapper<Record<PropertyKey, never>>;
   MyProfileUpdateInput: MyProfileUpdateInput;
   MySalary: ResolverTypeWrapper<MySalary>;
+  MyTeamSummary: ResolverTypeWrapper<MyTeamSummary>;
   NewJoiner: ResolverTypeWrapper<NewJoiner>;
   Notification: ResolverTypeWrapper<Notification>;
   NotificationPage: ResolverTypeWrapper<NotificationPage>;
@@ -3069,6 +3115,9 @@ export type ResolversTypes = {
   TaskTime: ResolverTypeWrapper<TaskTime>;
   TaxRegime: TaxRegime;
   Team: ResolverTypeWrapper<Team>;
+  TeamCalendarAttendance: ResolverTypeWrapper<TeamCalendarAttendance>;
+  TeamCalendarHoliday: ResolverTypeWrapper<TeamCalendarHoliday>;
+  TeamLeavePeriod: ResolverTypeWrapper<TeamLeavePeriod>;
   TeamPage: ResolverTypeWrapper<TeamPage>;
   TeamTimesheetPage: ResolverTypeWrapper<TeamTimesheetPage>;
   TeamTimesheetRow: ResolverTypeWrapper<TeamTimesheetRow>;
@@ -3172,6 +3221,7 @@ export type ResolversParentTypes = {
   Mutation: Record<PropertyKey, never>;
   MyProfileUpdateInput: MyProfileUpdateInput;
   MySalary: MySalary;
+  MyTeamSummary: MyTeamSummary;
   NewJoiner: NewJoiner;
   Notification: Notification;
   NotificationPage: NotificationPage;
@@ -3230,6 +3280,9 @@ export type ResolversParentTypes = {
   TaskRef: TaskRef;
   TaskTime: TaskTime;
   Team: Team;
+  TeamCalendarAttendance: TeamCalendarAttendance;
+  TeamCalendarHoliday: TeamCalendarHoliday;
+  TeamLeavePeriod: TeamLeavePeriod;
   TeamPage: TeamPage;
   TeamTimesheetPage: TeamTimesheetPage;
   TeamTimesheetRow: TeamTimesheetRow;
@@ -3916,6 +3969,18 @@ export type MySalaryResolvers<ContextType = GraphQLContext, ParentType extends R
   taxRegime?: Resolver<ResolversTypes['TaxRegime'], ParentType, ContextType>;
 };
 
+export type MyTeamSummaryResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['MyTeamSummary'] = ResolversParentTypes['MyTeamSummary']> = {
+  approvedLeaves?: Resolver<Array<ResolversTypes['TeamLeavePeriod']>, ParentType, ContextType>;
+  attendance?: Resolver<Array<ResolversTypes['TeamCalendarAttendance']>, ParentType, ContextType>;
+  departmentName?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  holidays?: Resolver<Array<ResolversTypes['TeamCalendarHoliday']>, ParentType, ContextType>;
+  members?: Resolver<Array<ResolversTypes['DirectoryEmployee']>, ParentType, ContextType>;
+  month?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  teamName?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
+  today?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  viewerId?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+};
+
 export type NewJoinerResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['NewJoiner'] = ResolversParentTypes['NewJoiner']> = {
   department?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   employeeCode?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
@@ -4238,6 +4303,7 @@ export type QueryResolvers<ContextType = GraphQLContext, ParentType extends Reso
   myRegularizations?: Resolver<ResolversTypes['RegularizationPage'], ParentType, ContextType, Partial<QueryMyRegularizationsArgs>>;
   myRejectedTimesheets?: Resolver<ResolversTypes['RejectedTimesheetPage'], ParentType, ContextType, Partial<QueryMyRejectedTimesheetsArgs>>;
   mySalary?: Resolver<ResolversTypes['MySalary'], ParentType, ContextType>;
+  myTeamSummary?: Resolver<ResolversTypes['MyTeamSummary'], ParentType, ContextType, RequireFields<QueryMyTeamSummaryArgs, 'month'>>;
   myTimeSummary?: Resolver<ResolversTypes['TimeSummary'], ParentType, ContextType, RequireFields<QueryMyTimeSummaryArgs, 'from' | 'to'>>;
   myTimesheet?: Resolver<ResolversTypes['Timesheet'], ParentType, ContextType, RequireFields<QueryMyTimesheetArgs, 'weekStart'>>;
   myTimesheetActivity?: Resolver<Array<ResolversTypes['TimesheetActivityItem']>, ParentType, ContextType, RequireFields<QueryMyTimesheetActivityArgs, 'weekStart'>>;
@@ -4370,6 +4436,29 @@ export type TeamResolvers<ContextType = GraphQLContext, ParentType extends Resol
   isActive?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType>;
   leadId?: Resolver<Maybe<ResolversTypes['ID']>, ParentType, ContextType>;
   name?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+};
+
+export type TeamCalendarAttendanceResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['TeamCalendarAttendance'] = ResolversParentTypes['TeamCalendarAttendance']> = {
+  clockedIn?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType>;
+  date?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  employeeId?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  onTime?: Resolver<Maybe<ResolversTypes['Boolean']>, ParentType, ContextType>;
+  remoteClockIn?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType>;
+  status?: Resolver<ResolversTypes['AttendanceStatus'], ParentType, ContextType>;
+};
+
+export type TeamCalendarHolidayResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['TeamCalendarHoliday'] = ResolversParentTypes['TeamCalendarHoliday']> = {
+  date?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  employeeId?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  name?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+};
+
+export type TeamLeavePeriodResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['TeamLeavePeriod'] = ResolversParentTypes['TeamLeavePeriod']> = {
+  employeeId?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  fromDate?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  isPaid?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType>;
+  leaveType?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
+  toDate?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
 };
 
 export type TeamPageResolvers<ContextType = GraphQLContext, ParentType extends ResolversParentTypes['TeamPage'] = ResolversParentTypes['TeamPage']> = {
@@ -4542,6 +4631,7 @@ export type Resolvers<ContextType = GraphQLContext> = {
   LwfInfo?: LwfInfoResolvers<ContextType>;
   Mutation?: MutationResolvers<ContextType>;
   MySalary?: MySalaryResolvers<ContextType>;
+  MyTeamSummary?: MyTeamSummaryResolvers<ContextType>;
   NewJoiner?: NewJoinerResolvers<ContextType>;
   Notification?: NotificationResolvers<ContextType>;
   NotificationPage?: NotificationPageResolvers<ContextType>;
@@ -4584,6 +4674,9 @@ export type Resolvers<ContextType = GraphQLContext> = {
   TaskRef?: TaskRefResolvers<ContextType>;
   TaskTime?: TaskTimeResolvers<ContextType>;
   Team?: TeamResolvers<ContextType>;
+  TeamCalendarAttendance?: TeamCalendarAttendanceResolvers<ContextType>;
+  TeamCalendarHoliday?: TeamCalendarHolidayResolvers<ContextType>;
+  TeamLeavePeriod?: TeamLeavePeriodResolvers<ContextType>;
   TeamPage?: TeamPageResolvers<ContextType>;
   TeamTimesheetPage?: TeamTimesheetPageResolvers<ContextType>;
   TeamTimesheetRow?: TeamTimesheetRowResolvers<ContextType>;

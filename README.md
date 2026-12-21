@@ -87,6 +87,11 @@ npm run db:migrate -- --name annual_leave_calendars
 npm run db:generate
 ```
 
+### My Team
+
+- **My Team** (`/my-team`) shows the signed-in employee, their own direct and indirect reports, and the other employees below their manager, with today's leave/attendance summary, a month-by-month team calendar, and employee contact cards. If the employee has no manager, the roster is limited to them and their own reports.
+- The team view is scoped to reporting relationships rather than everyone assigned to the same team; phone numbers follow the existing directory visibility rules.
+
 ### Dashboard employee milestones
 
 - The dashboard groups birthdays and work anniversaries happening today separately from upcoming events using the company's calendar date, and shows today's and recent joiners.

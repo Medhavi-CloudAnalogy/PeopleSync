@@ -4,6 +4,14 @@ type Exact<T extends { [key: string]: unknown }> = { [K in keyof T]: T[K] };
 /** Internal type. DO NOT USE DIRECTLY. */
 export type Incremental<T> = T | { [P in keyof T]?: P extends ' $fragmentName' | '__typename' ? T[P] : never };
 import type { DocumentTypeDecoration } from '@graphql-typed-document-node/core';
+export type AttendanceStatus =
+  | 'ABSENT'
+  | 'HALF_DAY'
+  | 'HOLIDAY'
+  | 'ON_LEAVE'
+  | 'PRESENT'
+  | 'WEEKEND';
+
 export type DirectorySortDirection =
   | 'ASC'
   | 'DESC';
@@ -256,6 +264,13 @@ export type DirectoryOrgChildrenQueryVariables = Exact<{
 
 
 export type DirectoryOrgChildrenQuery = { orgTree: Array<{ children: Array<{ reportsCount: number, employee: { id: string, employeeCode: string, firstName: string, lastName: string, fullName: string, workEmail: string, phone: string | null, designation: string, department: string, team: string | null, businessUnit: string | null, costCentre: string | null, location: string, employmentType: EmploymentType, status: EmploymentStatus, joinedAt: string, reportsCount: number, secondaryManager: { id: string, employeeCode: string, firstName: string, lastName: string, fullName: string, designation: string } | null, manager: { id: string, employeeCode: string, firstName: string, lastName: string, fullName: string, designation: string } | null } }> }> };
+
+export type MyTeamSummaryQueryVariables = Exact<{
+  month: string;
+}>;
+
+
+export type MyTeamSummaryQuery = { myTeamSummary: { viewerId: string, today: string, month: string, teamName: string | null, departmentName: string, members: Array<{ id: string, employeeCode: string, firstName: string, lastName: string, fullName: string, workEmail: string, phone: string | null, designation: string, department: string, team: string | null, businessUnit: string | null, costCentre: string | null, location: string, employmentType: EmploymentType, status: EmploymentStatus, joinedAt: string, reportsCount: number, manager: { id: string, employeeCode: string, firstName: string, lastName: string, fullName: string, designation: string } | null, secondaryManager: { id: string, employeeCode: string, firstName: string, lastName: string, fullName: string, designation: string } | null }>, attendance: Array<{ employeeId: string, date: string, status: AttendanceStatus, onTime: boolean | null, remoteClockIn: boolean, clockedIn: boolean }>, approvedLeaves: Array<{ employeeId: string, fromDate: string, toDate: string, leaveType: string, isPaid: boolean }>, holidays: Array<{ employeeId: string, date: string, name: string }> } };
 
 export type MyPerformanceGoalsQueryVariables = Exact<{ [key: string]: never; }>;
 
@@ -967,6 +982,72 @@ fragment DirectoryEmployeeFields on DirectoryEmployee {
     ...DirectoryPersonFields
   }
 }`) as unknown as TypedDocumentString<DirectoryOrgChildrenQuery, DirectoryOrgChildrenQueryVariables>;
+export const MyTeamSummaryDocument = new TypedDocumentString(`
+    query MyTeamSummary($month: String!) {
+  myTeamSummary(month: $month) {
+    viewerId
+    today
+    month
+    teamName
+    departmentName
+    members {
+      id
+      employeeCode
+      firstName
+      lastName
+      fullName
+      workEmail
+      phone
+      designation
+      department
+      team
+      businessUnit
+      costCentre
+      location
+      employmentType
+      status
+      joinedAt
+      reportsCount
+      manager {
+        id
+        employeeCode
+        firstName
+        lastName
+        fullName
+        designation
+      }
+      secondaryManager {
+        id
+        employeeCode
+        firstName
+        lastName
+        fullName
+        designation
+      }
+    }
+    attendance {
+      employeeId
+      date
+      status
+      onTime
+      remoteClockIn
+      clockedIn
+    }
+    approvedLeaves {
+      employeeId
+      fromDate
+      toDate
+      leaveType
+      isPaid
+    }
+    holidays {
+      employeeId
+      date
+      name
+    }
+  }
+}
+    `) as unknown as TypedDocumentString<MyTeamSummaryQuery, MyTeamSummaryQueryVariables>;
 export const MyPerformanceGoalsDocument = new TypedDocumentString(`
     query MyPerformanceGoals {
   myGoals {

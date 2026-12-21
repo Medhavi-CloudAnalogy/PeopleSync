@@ -1047,6 +1047,18 @@ type MySalary {
   taxRegime: TaxRegime!
 }
 
+type MyTeamSummary {
+  approvedLeaves: [TeamLeavePeriod!]!
+  attendance: [TeamCalendarAttendance!]!
+  departmentName: String!
+  holidays: [TeamCalendarHoliday!]!
+  members: [DirectoryEmployee!]!
+  month: String!
+  teamName: String
+  today: String!
+  viewerId: ID!
+}
+
 type NewJoiner {
   department: String!
   employeeCode: String!
@@ -1513,6 +1525,7 @@ type Query {
   myRegularizations(page: Int, pageSize: Int, status: RegularizationStatus): RegularizationPage!
   myRejectedTimesheets(page: Int, pageSize: Int): RejectedTimesheetPage!
   mySalary: MySalary!
+  myTeamSummary(month: String!): MyTeamSummary!
   myTimeSummary(from: String!, to: String!): TimeSummary!
   myTimesheet(weekStart: String!): Timesheet!
   myTimesheetActivity(weekStart: String!): [TimesheetActivityItem!]!
@@ -1727,6 +1740,29 @@ type Team {
   isActive: Boolean!
   leadId: ID
   name: String!
+}
+
+type TeamCalendarAttendance {
+  clockedIn: Boolean!
+  date: String!
+  employeeId: ID!
+  onTime: Boolean
+  remoteClockIn: Boolean!
+  status: AttendanceStatus!
+}
+
+type TeamCalendarHoliday {
+  date: String!
+  employeeId: ID!
+  name: String!
+}
+
+type TeamLeavePeriod {
+  employeeId: ID!
+  fromDate: String!
+  isPaid: Boolean!
+  leaveType: String!
+  toDate: String!
 }
 
 type TeamPage {

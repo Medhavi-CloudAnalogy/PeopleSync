@@ -6,6 +6,9 @@ import type { Resolvers } from "../../generated/types";
 import { requireAuth } from "../../../utils/guards";
 import { parseInput, pageInput } from "../../../utils/validation";
 import { walkUp } from "../../../utils/hierarchy";
+import { companyDate } from "../../../utils/attendance";
+import { arrival } from "../../../utils/attendanceMetrics";
+import { myTeamEmployeeScope } from "../../../utils/reporting-hierarchy";
 
 const PRIVILEGED: Role[] = ["SUPER_ADMIN", "ADMIN", "HR"];
 
@@ -37,6 +40,11 @@ const treeArgs = z.object({
   locationId: idStr.nullish(),
   teamId: idStr.nullish(),
 });
+const teamSummaryArgs = z.object({
+  month: z.string()
+    .regex(/^\d{4}-(0[1-9]|1[0-2])$/, "Use YYYY-MM")
+    .refine((value) => Number(value.slice(0, 4)) >= 1900 && Number(value.slice(0, 4)) <= 2100, "Year must be between 1900 and 2100"),
+});
 
 const directorySelect = {
   id: true, employeeCode: true, firstName: true, lastName: true, phone: true,
@@ -67,6 +75,11 @@ const directorySelect = {
 } satisfies Prisma.EmployeeSelect;
 
 type DirRow = Prisma.EmployeeGetPayload<{ select: typeof directorySelect }>;
+const teamMemberSelect = {
+  ...directorySelect,
+  leaveCalendarGroup: true,
+} satisfies Prisma.EmployeeSelect;
+type TeamMemberRow = Prisma.EmployeeGetPayload<{ select: typeof teamMemberSelect }>;
 
 const fullName = (p: { firstName: string; lastName: string }) => `${p.firstName} ${p.lastName}`.trim();
 
@@ -254,6 +267,144 @@ export const directoryResolvers = {
         AND: [{ managerId, status: { not: "EXITED" } }, ...(search ? [searchWhere(search)] : [])],
       };
       return pagedPeople(ctx, where, nameOrder, page, pageSize, v.canSeePhone);
+    },
+
+    myTeamSummary: async (_: unknown, args: unknown, ctx: GraphQLContext) => {
+      const user = requireAuth(ctx);
+      const { month } = parseInput(teamSummaryArgs, args);
+      const viewer = await ctx.prisma.employee.findUnique({
+        where: { userId: user.id },
+        select: {
+          ...teamMemberSelect,
+          team: { select: { name: true } },
+          department: { select: { name: true } },
+        },
+      });
+      if (!viewer || viewer.status === "EXITED") {
+        throw fail("No active employee profile is linked to this account", "FORBIDDEN");
+      }
+
+      const memberRows = new Map<string, TeamMemberRow>();
+      const activeUser = {
+        status: { not: "EXITED" as const },
+        user: { is: { role: { not: "SUPER_ADMIN" as const } } },
+      };
+      memberRows.set(viewer.id, viewer);
+
+      const scopeIds = await myTeamEmployeeScope(ctx.prisma, viewer.id, viewer.managerId);
+      const reportIds = scopeIds.filter((id) => id !== viewer.id);
+      if (reportIds.length > 0) {
+        const reports = await ctx.prisma.employee.findMany({
+          where: { ...activeUser, id: { in: reportIds } },
+          select: teamMemberSelect,
+          orderBy: nameOrder,
+        });
+        for (const report of reports) memberRows.set(report.id, report);
+      }
+
+      const rows = [...memberRows.values()].sort((a, b) =>
+        fullName(a).localeCompare(fullName(b), undefined, { sensitivity: "base" }),
+      );
+      const viewerId = viewer.id;
+      const ids = rows.map((row) => row.id);
+      const canSeePhone = (row: TeamMemberRow) =>
+        PRIVILEGED.includes(user.role) ||
+        row.id === viewerId ||
+        row.managerId === viewerId ||
+        row.id === viewer.managerId;
+
+      const company = await ctx.prisma.company.findFirst({ select: { timezone: true } });
+      const timezone = company?.timezone ?? "Asia/Kolkata";
+      const todayDate = companyDate(new Date(), timezone);
+      const today = todayDate.toISOString().slice(0, 10);
+      const [yearText, monthText] = month.split("-");
+      const monthStart = new Date(Date.UTC(Number(yearText), Number(monthText) - 1, 1));
+      const monthEnd = new Date(Date.UTC(Number(yearText), Number(monthText), 0));
+      const dateWindow: Prisma.DateTimeFilter[] = [{ gte: monthStart, lte: monthEnd }];
+      if (todayDate < monthStart || todayDate > monthEnd) {
+        dateWindow.push({ equals: todayDate });
+      }
+
+      const dateFilter = { OR: dateWindow.map((date) => ({ date })) };
+      const leaveDateFilter = {
+        OR: [
+          { fromDate: { lte: monthEnd }, toDate: { gte: monthStart } },
+          ...(todayDate < monthStart || todayDate > monthEnd
+            ? [{ fromDate: { lte: todayDate }, toDate: { gte: todayDate } }]
+            : []),
+        ],
+      };
+
+      const groups = [...new Set(rows.map((row) => row.leaveCalendarGroup))];
+      const [attendanceRows, leaveRows, holidayRows] = await Promise.all([
+        ctx.prisma.attendance.findMany({
+          where: { employeeId: { in: ids }, ...dateFilter },
+          select: {
+            employeeId: true,
+            date: true,
+            status: true,
+            shift: { select: { startTime: true, graceMinutes: true } },
+            sessions: { select: { clockIn: true, clockOut: true, source: true } },
+          },
+          orderBy: [{ date: "asc" }, { employeeId: "asc" }],
+        }),
+        ctx.prisma.leaveRequest.findMany({
+          where: { employeeId: { in: ids }, status: "APPROVED", ...leaveDateFilter },
+          select: {
+            employeeId: true,
+            fromDate: true,
+            toDate: true,
+            leaveType: { select: { name: true, isPaid: true } },
+          },
+          orderBy: [{ fromDate: "asc" }, { employeeId: "asc" }],
+        }),
+        ctx.prisma.leaveCalendarDay.findMany({
+          where: {
+            group: { in: groups },
+            OR: [
+              { date: { gte: monthStart, lte: monthEnd } },
+              ...(todayDate < monthStart || todayDate > monthEnd ? [{ date: todayDate }] : []),
+            ],
+          },
+          select: { date: true, name: true, group: true },
+          orderBy: { date: "asc" },
+        }),
+      ]);
+
+      const holidays = rows.flatMap((row) =>
+        holidayRows
+          .filter((holiday) => holiday.group === row.leaveCalendarGroup)
+          .map((holiday) => ({
+          employeeId: row.id,
+          date: holiday.date.toISOString().slice(0, 10),
+          name: holiday.name,
+          })),
+      );
+
+      return {
+        viewerId,
+        today,
+        month,
+        teamName: viewer.team?.name ?? null,
+        departmentName: viewer.department.name,
+        members: rows.map((row) => toDirectoryEmployee(row, canSeePhone(row))),
+        attendance: attendanceRows.map((row) => ({
+          employeeId: row.employeeId,
+          date: row.date.toISOString().slice(0, 10),
+          status: row.status,
+          onTime: arrival(row.date, row.sessions, row.shift, timezone)?.onTime ?? null,
+          remoteClockIn: row.sessions.some((session) => session.source === "REMOTE_LOGIN"),
+          clockedIn: row.sessions.length > 0,
+        })),
+        approvedLeaves: leaveRows.map((leave) => ({
+          employeeId: leave.employeeId,
+          fromDate: leave.fromDate.toISOString().slice(0, 10),
+          toDate: leave.toDate.toISOString().slice(0, 10),
+          leaveType: leave.leaveType.name,
+          isPaid: leave.leaveType.isPaid,
+        })),
+        holidays,
+      };
     },
 
     // Lazy tree: one query per level (never one per person). The UI expands a node by

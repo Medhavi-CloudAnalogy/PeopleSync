@@ -88,7 +88,7 @@ export const MY_SPACE: NavItem[] = [
     icon: Inbox,
     hideForRoles: ["SUPER_ADMIN"],
   },
-  soon("My Team", Users),
+  { label: "My Team", href: "/my-team", icon: Users, hideForRoles: ["SUPER_ADMIN"] },
   {
     label: "My Finances",
     href: "/my-finances",

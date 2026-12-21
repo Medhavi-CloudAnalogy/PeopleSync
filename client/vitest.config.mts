@@ -7,8 +7,12 @@ export default defineConfig({
     environment: "jsdom",
     globals: true,
     setupFiles: ["./vitest.setup.ts"],
-    include: ["tests/**/*.test.{ts,tsx}"],
+    include: ["tests/**/*.test.{ts,tsx}", "src/**/*.test.{ts,tsx}"],
     env: { TZ: "UTC" },
-    coverage: { provider: "v8", include: ["src/**/*.{ts,tsx}"], exclude: ["src/gql/**", "src/graphql/generated/**", "src/components/ui/**"] },
+    coverage: {
+      provider: "v8",
+      include: ["src/**/*.{ts,tsx}"],
+      exclude: ["src/**/*.test.{ts,tsx}", "src/gql/**", "src/graphql/generated/**", "src/components/ui/**"],
+    },
   },
 });

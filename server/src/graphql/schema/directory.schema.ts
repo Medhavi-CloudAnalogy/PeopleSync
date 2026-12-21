@@ -35,6 +35,37 @@ export const directoryTypeDefs = `#graphql
 
   type DirectoryPage { items: [DirectoryEmployee!]!, total: Int!, page: Int!, pageSize: Int! }
   type OrgNode { employee: DirectoryEmployee!, reportsCount: Int!, children: [OrgNode!]! }
+  type TeamCalendarAttendance {
+    employeeId: ID!
+    date: String!
+    status: AttendanceStatus!
+    onTime: Boolean
+    remoteClockIn: Boolean!
+    clockedIn: Boolean!
+  }
+  type TeamLeavePeriod {
+    employeeId: ID!
+    fromDate: String!
+    toDate: String!
+    leaveType: String!
+    isPaid: Boolean!
+  }
+  type TeamCalendarHoliday {
+    employeeId: ID!
+    date: String!
+    name: String!
+  }
+  type MyTeamSummary {
+    viewerId: ID!
+    today: String!
+    month: String!
+    teamName: String
+    departmentName: String!
+    members: [DirectoryEmployee!]!
+    attendance: [TeamCalendarAttendance!]!
+    approvedLeaves: [TeamLeavePeriod!]!
+    holidays: [TeamCalendarHoliday!]!
+  }
 
   extend type Query {
     employeeDirectory(
@@ -48,6 +79,7 @@ export const directoryTypeDefs = `#graphql
     myManager: DirectoryEmployee
     reportingChain(employeeId: ID): [DirectoryEmployee!]!
     directReports(employeeId: ID, page: Int, pageSize: Int, search: String): DirectoryPage!
+    myTeamSummary(month: String!): MyTeamSummary!
     orgTree(
       rootId: ID, depth: Int
       departmentId: ID, locationId: ID, teamId: ID
