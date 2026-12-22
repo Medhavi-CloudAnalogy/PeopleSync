@@ -1,6 +1,8 @@
 import "dotenv/config";
 import { z } from "zod";
 
+const optionalS3Setting = z.string().trim().transform((value) => value || undefined).optional();
+
 const schema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   PORT: z.coerce.number().int().positive().default(4000),
@@ -20,8 +22,8 @@ const schema = z.object({
     .refine((v) => Buffer.from(v, "base64").length === 32, {
       message: "must be base64 that decodes to exactly 32 bytes",
     }),
-  IDENTITY_DOCUMENT_S3_BUCKET: z.string().min(1).optional(),
-  IDENTITY_DOCUMENT_S3_REGION: z.string().min(1).optional(),
+  IDENTITY_DOCUMENT_S3_BUCKET: optionalS3Setting,
+  IDENTITY_DOCUMENT_S3_REGION: optionalS3Setting,
 
   // seed-only
   SUPER_ADMIN_EMAIL: z.string().email().optional(),

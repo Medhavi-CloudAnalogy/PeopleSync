@@ -2,7 +2,14 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { gqlRequest, GraphQLRequestError } from "@/lib/graphql-client";
 
 export const PROFILE_PHOTO_TYPES = ["image/jpeg", "image/png"];
-const PROFILE_PHOTO_MAX_BYTES = 2 * 1024 * 1024;
+export const PROFILE_PHOTO_MAX_MB = 2;
+const PROFILE_PHOTO_MAX_BYTES = PROFILE_PHOTO_MAX_MB * 1024 * 1024;
+
+export function validateProfilePhoto(photo: File) {
+    if (!PROFILE_PHOTO_TYPES.includes(photo.type) || !photo.size || photo.size > PROFILE_PHOTO_MAX_BYTES) {
+        throw new Error(`Choose a JPEG or PNG image up to ${PROFILE_PHOTO_MAX_MB} MB.`);
+    }
+}
 
 // Keep signed URLs fresh on visible tabs and after returning from the background.
 export const profilePhotoRefresh = {
@@ -18,9 +25,7 @@ export function useSaveProfilePhoto(employeeId: string) {
                 await gqlRequest<{ removeProfilePhoto: boolean }>(`mutation RemoveProfilePhoto { removeProfilePhoto }`);
                 return;
             }
-            if (!PROFILE_PHOTO_TYPES.includes(photo.type) || !photo.size || photo.size > PROFILE_PHOTO_MAX_BYTES) {
-                throw new Error("Choose a JPEG or PNG image up to 2 MB.");
-            }
+            validateProfilePhoto(photo);
 
             const { createProfilePhotoUploadUrl: upload } = await gqlRequest<{
                 createProfilePhotoUploadUrl: { uploadUrl: string; objectKey: string };

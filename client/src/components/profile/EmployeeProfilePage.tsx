@@ -155,18 +155,32 @@ function EmployeeProfileHeader({
     isMyProfile: boolean;
     onEdit: () => void;
 }) {
+    const initials = `${employee.firstName.slice(0, 1)}${employee.lastName.slice(0, 1)}`;
+    const avatar = (
+        <Avatar className="size-24 border-4 border-card shadow-sm sm:size-36" aria-hidden="true">
+            {employee.profilePhotoUrl && <AvatarImage src={employee.profilePhotoUrl} alt="" referrerPolicy="no-referrer" />}
+            <AvatarFallback className="bg-primary/20 text-2xl font-semibold text-foreground sm:text-4xl">
+                {initials}
+            </AvatarFallback>
+        </Avatar>
+    );
+
     return (
         <section className="overflow-hidden rounded-xl border border-border bg-card">
             <div className="relative flex min-h-36 items-center gap-4 overflow-hidden bg-gradient-to-r from-primary/20 via-primary/10 to-accent/20 px-5 py-5 sm:min-h-44 sm:gap-6 sm:px-8">
                 <div className="pointer-events-none absolute -right-10 -top-32 size-80 rounded-full border border-primary/20" />
                 <div className="pointer-events-none absolute -right-1 -top-24 size-64 rounded-full border border-primary/20" />
                 <div className="pointer-events-none absolute right-20 -top-16 size-48 rounded-full border border-primary/20" />
-                <Avatar className="size-20 border-4 border-card shadow-sm sm:size-24" aria-hidden="true">
-                    {employee.profilePhotoUrl && <AvatarImage src={employee.profilePhotoUrl} alt="" referrerPolicy="no-referrer" />}
-                    <AvatarFallback className="bg-primary/20 text-2xl font-semibold text-foreground sm:text-3xl">
-                        {employee.firstName.slice(0, 1)}{employee.lastName.slice(0, 1)}
-                    </AvatarFallback>
-                </Avatar>
+                {isMyProfile ? (
+                    <ProfilePhotoControls
+                        employeeId={employee.id}
+                        hasPhoto={employee.hasOwnProfilePhoto}
+                        photoUrl={employee.profilePhotoUrl}
+                        initials={initials}
+                    >
+                        {avatar}
+                    </ProfilePhotoControls>
+                ) : avatar}
                 <div className="relative min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                         <h1 className="truncate text-xl font-semibold sm:text-2xl">{employee.firstName} {employee.lastName}</h1>
@@ -174,7 +188,6 @@ function EmployeeProfileHeader({
                     </div>
                     <p className="mt-1 text-sm text-muted-foreground">{employee.designation.title}{employee.team ? ` · ${employee.team.name}` : ""}</p>
                     <p className="mt-1 text-xs text-muted-foreground">{employee.employeeCode}</p>
-                    {isMyProfile && <ProfilePhotoControls employeeId={employee.id} hasPhoto={employee.hasOwnProfilePhoto} />}
                 </div>
                 {!isMyProfile && (
                     <RoleGate allow={HR_ROLES}>
