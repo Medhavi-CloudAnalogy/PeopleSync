@@ -5,8 +5,9 @@ import Link from "next/link";
 import { ADMIN_ROLES } from "@/lib/roles";
 import { BriefcaseBusiness, Check, ChevronRight, LogOut, Menu, Moon, Palette, Search, Settings, ShieldCheck, Sun, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { NotificationBell } from "@/components/notifications/NotificationBell";
-import type { Role } from "@/hooks/auth/useMe";
+import type { Me, Role } from "@/hooks/auth/useMe";
 import { MY_PROFILE_TAB, type NavMode } from "@/components/layout/nav-config";
 import { THEME_COLORS, type ThemeColor } from "@/lib/user-preferences";
 
@@ -14,6 +15,7 @@ export type { ThemeColor } from "@/lib/user-preferences";
 
 export default function AppHeader({
   email,
+  employee,
   role,
   isDark,
   themeColor,
@@ -24,6 +26,7 @@ export default function AppHeader({
   onLogout,
 }: {
   email?: string;
+  employee?: Me["employee"];
   role?: Role;
   isDark: boolean;
   themeColor: ThemeColor;
@@ -118,13 +121,18 @@ export default function AppHeader({
             aria-expanded={profileMenuOpen}
             aria-haspopup="true"
             title={email ?? "Profile menu"}
-            className="app-header-profile size-10 overflow-hidden rounded-full border border-white/30 text-white hover:bg-white/10 hover:text-white sm:size-11"
+            className="app-header-profile size-10 overflow-hidden rounded-full border border-white/30 p-0 text-white hover:bg-white/10 hover:text-white sm:size-11"
             onClick={() => {
               setProfileMenuOpen((isOpen) => !isOpen);
               setProfileSubmenu(null);
             }}
           >
-            <span className="text-sm font-semibold">{email?.charAt(0).toUpperCase() ?? "P"}</span>
+            <Avatar className="size-full after:border-0" aria-hidden="true">
+              {employee?.profilePhotoUrl && <AvatarImage src={employee.profilePhotoUrl} alt="" referrerPolicy="no-referrer" />}
+              <AvatarFallback className="bg-transparent font-semibold text-current">
+                {employee ? `${employee.firstName[0] ?? ""}${employee.lastName[0] ?? ""}` : email?.charAt(0).toUpperCase() ?? "P"}
+              </AvatarFallback>
+            </Avatar>
           </Button>
           {profileMenuOpen && (
             <div

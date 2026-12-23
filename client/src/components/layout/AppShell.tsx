@@ -112,6 +112,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       <div className="flex min-w-0 flex-1 flex-col">
         <AppHeader
           email={me?.email}
+          employee={me?.employee}
           role={me?.role}
           isDark={isDark}
           themeColor={themeColor}
