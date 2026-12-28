@@ -4,7 +4,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight, Menu } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import ThemeToggle from "@/components/layout/ThemeToggle";
 import {
   Sheet,
   SheetContent,
@@ -18,7 +17,7 @@ const NAV_LINKS = [
   { href: "#why-us", label: "Why PeopleSync" },
 ];
 
-// Keep public navigation functional, compact, and consistent with the app theme.
+// Keep public navigation functional and compact.
 export default function Navbar() {
   return (
     <header className="sticky top-0 z-40 border-b bg-background/90 backdrop-blur-xl">
@@ -41,11 +40,9 @@ export default function Navbar() {
         </nav>
 
         <div className="flex items-center gap-2">
-          <div className="hidden md:block"><ThemeToggle /></div>
           <Button asChild size="sm" className="hidden md:inline-flex">
             <Link href="/login">Sign in <ArrowUpRight className="size-4" /></Link>
           </Button>
-          <div className="md:hidden"><ThemeToggle /></div>
           <div className="md:hidden">
             <Sheet>
               <SheetTrigger asChild>

@@ -103,7 +103,12 @@ export const MY_SPACE: NavItem[] = [
   },
   orgMenu,
   soon("Helpdesk", Headset),
-  soon("Performance", TrendingUp),
+  {
+    label: "Performance",
+    href: "/me/performance",
+    icon: TrendingUp,
+    hideForRoles: ["SUPER_ADMIN"],
+  },
 ];
 
 export const ROLE_NAV: NavItem[] = [

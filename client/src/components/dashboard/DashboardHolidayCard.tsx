@@ -1,10 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronLeft } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import Image from "next/image";
 import { useMe } from "@/hooks/auth/useMe";
 import { useLeaveCalendarDays, useMyLeaveCalendarGroup } from "@/hooks/leave/useLeave";
 import { companyToday } from "@/lib/attendance";
+import { getHolidayArt } from "@/lib/holiday-art";
 import HolidayCalendarDialog from "@/components/leave/HolidayCalendarDialog";
 
 function formatBannerDate(value: string) {
@@ -17,22 +19,28 @@ function formatBannerDate(value: string) {
 
 export default function DashboardHolidayCard() {
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [selectedDate, setSelectedDate] = useState("");
   const me = useMe();
   const today = companyToday();
   const year = Number(today.slice(0, 4));
   const calendarGroup = useMyLeaveCalendarGroup(Boolean(me.data?.employee));
   const group = calendarGroup.data ?? (me.data?.role === "SUPER_ADMIN" ? "PERMANENT" : undefined);
   const currentYear = useLeaveCalendarDays(year, group, Boolean(group));
-  const nextYear = useLeaveCalendarDays(year + 1, group, Boolean(group));
-  const upcoming = [...(currentYear.data ?? []), ...(nextYear.data ?? [])]
-    .filter((day) => day.date >= today)
-    .sort((a, b) => a.date.localeCompare(b.date))[0];
+  const holidays = [...(currentYear.data ?? [])].sort((a, b) => a.date.localeCompare(b.date));
+  const upcomingIndex = holidays.findIndex((day) => day.date >= today);
+  const selectedIndex = holidays.findIndex((day) => day.date === selectedDate);
+  const normalizedIndex = selectedIndex >= 0
+    ? selectedIndex
+    : upcomingIndex >= 0
+      ? upcomingIndex
+      : holidays.length - 1;
+  const upcoming = holidays.length ? holidays[normalizedIndex] : undefined;
 
-  const isLoading = me.isLoading || calendarGroup.isLoading || currentYear.isLoading || nextYear.isLoading;
+  const isLoading = me.isLoading || calendarGroup.isLoading || currentYear.isLoading;
   const isError = me.isError ||
     (Boolean(me.data?.employee) && calendarGroup.isError) ||
-    currentYear.isError ||
-    nextYear.isError;
+    currentYear.isError;
+  const holidayArt = upcoming ? getHolidayArt(upcoming.name) : null;
   const subtitle = isLoading
     ? "Loading holidays…"
     : isError
@@ -45,49 +53,68 @@ export default function DashboardHolidayCard() {
 
   return (
     <>
-      <section className="dashboard-holiday relative flex min-h-[122px] items-center overflow-hidden rounded-md px-4 py-3">
-        <div className="relative z-10 w-full">
-          <div className="flex items-center justify-between">
+      <section
+        className="dashboard-holiday relative h-[90px] overflow-hidden rounded-md px-4 py-2.5"
+        style={holidayArt ? {
+          background: holidayArt.background,
+          color: holidayArt.foreground,
+          "--holiday-line": holidayArt.foreground,
+        } as React.CSSProperties : undefined}
+      >
+        {holidayArt && (
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0">
+            <Image
+              src={holidayArt.src}
+              alt=""
+              fill
+              sizes="(max-width: 768px) 100vw, 540px"
+              className="object-contain object-right"
+              priority={false}
+            />
+          </div>
+        )}
+        <div className="relative z-10 flex h-full flex-col">
+          <div className="flex items-start justify-between">
             <p className="text-sm font-medium">Holidays</p>
             <button
               type="button"
               onClick={() => setDialogOpen(true)}
-              className="rounded-sm px-1 text-xs font-medium text-white underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+              className="rounded-sm px-1 text-xs font-medium underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-current"
             >
               View All
             </button>
           </div>
-          <div className="mt-1 flex items-start gap-2">
-            <ChevronLeft aria-hidden="true" className="mt-1 size-4 shrink-0" />
-            <div className="min-w-0">
-              <h3 className="truncate text-2xl font-semibold leading-8">
+          <div className="mt-auto mb-0 flex min-w-0 items-center">
+            <button
+              type="button"
+              aria-label="Previous holiday"
+              disabled={!holidays.length || normalizedIndex === 0}
+              onClick={() => setSelectedDate(holidays[Math.max(normalizedIndex - 1, 0)]?.date ?? "")}
+              className="mr-3 size-8 shrink-0 rounded-full disabled:opacity-40"
+            >
+              <ChevronLeft aria-hidden="true" className="size-6" />
+            </button>
+            <button
+              type="button"
+              aria-label="Next holiday"
+              disabled={!holidays.length || normalizedIndex === holidays.length - 1}
+              onClick={() => setSelectedDate(holidays[Math.min(normalizedIndex + 1, holidays.length - 1)]?.date ?? "")}
+              className="absolute bottom-3 right-4 size-8 shrink-0 rounded-full disabled:opacity-40"
+            >
+              <ChevronRight aria-hidden="true" className="size-6" />
+            </button>
+            <div className={`min-w-0 pr-10 ${holidayArt ? "max-w-[72%]" : ""}`}>
+              <h3 className="truncate text-2xl font-semibold leading-[29px]">
                 {upcoming?.name ?? (isLoading || isError ? "Upcoming" : "No holidays")}
               </h3>
-              <p className="text-xs font-medium">{subtitle}</p>
+              <p className="mt-0.5 text-xs font-medium">{subtitle}</p>
             </div>
           </div>
         </div>
 
-        <span aria-hidden="true" className="dashboard-holiday-confetti pointer-events-none absolute right-0 top-0 h-full w-32" />
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 100 90"
-          className="dashboard-holiday-tree pointer-events-none absolute bottom-5 right-5 z-0 h-[78px] w-[74px] stroke-[1.4]"
-          fill="none"
-          stroke="currentColor"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <path d="M52 3 39 20h9L33 35h10L25 51h12L20 68h62L67 51h12L66 35h10L60 20h9L56 8" />
-          <path d="M51 68v12m-9 0h18" />
-          <circle cx="30" cy="12" r="1" fill="currentColor" stroke="none" />
-          <circle cx="84" cy="19" r="1" fill="currentColor" stroke="none" />
-          <circle cx="88" cy="48" r="1" fill="currentColor" stroke="none" />
-          <circle cx="14" cy="38" r="1" fill="currentColor" stroke="none" />
-        </svg>
-        <svg aria-hidden="true" viewBox="0 0 420 24" preserveAspectRatio="none" className="dashboard-holiday-line pointer-events-none absolute inset-x-0 bottom-0 z-10 h-5 w-full">
-          <path d="M0 16H300C326 16 333 3 353 3C375 3 382 19 420 15" fill="none" stroke="currentColor" strokeWidth="1.3" />
-        </svg>
+        {!holidayArt && (
+          <span aria-hidden="true" className="dashboard-holiday-confetti pointer-events-none absolute right-0 top-0 h-full w-32" />
+        )}
       </section>
 
       <HolidayCalendarDialog open={dialogOpen} onOpenChange={setDialogOpen} group={group} />
