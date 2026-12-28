@@ -100,7 +100,7 @@ npm run db:generate
 
 ### Dashboard employee milestones
 
-- The dashboard groups birthdays and work anniversaries happening today separately from upcoming events using the company's calendar date, and shows today's and recent joiners.
+- The dashboard groups birthdays and work anniversaries happening today separately from upcoming events within the next 15 days using the company's calendar date, and shows today's and recent joiners.
 - Hovering an employee avatar shows their full name and milestone. The three-dot action opens a compact contact and work-details card; its profile button opens `/employees/[id]`.
 - Employee records currently have no profile-photo or secondary-job-title fields, so milestone avatars use initials and that title displays as unavailable. Phone numbers in the details card follow the existing employee-profile visibility rules.
 
