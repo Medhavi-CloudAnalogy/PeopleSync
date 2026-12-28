@@ -70,6 +70,21 @@ PeopleSync provides organizations with a centralized platform to manage their wo
 - User authentication context
 - Role-based authorization
 
+### Annual leave calendars
+
+- **Leave Calendar** (`/leave-calendar`) shows the annual company holidays and non-working days for the employee's assigned calendar.
+- Each employee is assigned to either the **Trainee** or **Permanent employee** calendar. HR and admins manage employee assignments; existing employees default to Permanent until assigned otherwise.
+- SUPER_ADMIN and ADMIN can add, edit, and remove dates for either calendar and any supported year. HR can view both schedules and manage assignments, but cannot edit calendar dates.
+- Calendar holidays are excluded from chargeable leave weekdays and are not marked as `ON_LEAVE` when a request is approved.
+- The dashboard Holidays card shows the next date on the employee's assigned calendar (including next year's entries). **View All** opens a year-selectable, two-column list of that calendar's holidays.
+
+After updating the Prisma schema, create/apply the migration and regenerate Prisma Client from `server`:
+
+```powershell
+npm run db:migrate -- --name annual_leave_calendars
+npm run db:generate
+```
+
 ### Dashboard employee milestones
 
 - The dashboard groups birthdays and work anniversaries happening today separately from upcoming events using the company's calendar date, and shows today's and recent joiners.

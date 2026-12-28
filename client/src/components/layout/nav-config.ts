@@ -2,6 +2,7 @@ import {
   BadgeCheck,
   BriefcaseBusiness,
   Building2,
+  CalendarDays,
   CircleDollarSign,
   Headset,
   Inbox,
@@ -94,6 +95,12 @@ export const MY_SPACE: NavItem[] = [
     icon: CircleDollarSign,
     hideForRoles: ["SUPER_ADMIN"],
   },
+  {
+    label: "Leave Calendar",
+    href: "/leave-calendar",
+    icon: CalendarDays,
+    hideForRoles: ["SUPER_ADMIN"],
+  },
   orgMenu,
   soon("Helpdesk", Headset),
   soon("Performance", TrendingUp),
@@ -131,6 +138,7 @@ export const ADMIN: NavSection[] = [
     section: "People",
     items: [
       { label: "Employees", href: "/employees", icon: Users2, roles: HR_ROLES },
+      { label: "Leave Calendars", href: "/leave-calendar", icon: CalendarDays, roles: HR_ROLES },
       { label: "Teams", href: "/teams", icon: Users, roles: HR_ROLES },
     ],
   },
