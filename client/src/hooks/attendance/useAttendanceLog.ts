@@ -33,9 +33,10 @@ export type AttendanceStats = {
   team: AttendanceStatBlock;
 };
 
-export function useMyAttendanceLog(from: string, to: string) {
+export function useMyAttendanceLog(from: string, to: string, enabled = true) {
   return useQuery({
     queryKey: ["attendance", "log", from, to],
+    enabled,
     queryFn: async () => {
       const data = await gqlRequest<{ myAttendanceLog: LogDay[] }>(
         `query ($from: String!, $to: String!) {

@@ -87,6 +87,12 @@ npm run db:migrate -- --name annual_leave_calendars
 npm run db:generate
 ```
 
+### Personal attendance
+
+- **Me → Attendance** keeps Attendance Log, Calendar, and Attendance Requests as in-page tabs, so switching views does not navigate away from the attendance page or replace its summary cards.
+- The calendar shows a Monday-first month grid with attendance, weekly-off, leave, holiday, and regularization status where available. Attendance Requests lists the signed-in employee's regularization requests.
+- Work From Home / On Duty and Remote Clock-in request panels show the empty state; those request types are not currently exposed by the PeopleSync API.
+
 ### My Team
 
 - **My Team** (`/my-team`) shows the signed-in employee, their own direct and indirect reports, and the other employees below their manager, with today's leave/attendance summary, a month-by-month team calendar, and employee contact cards. If the employee has no manager, the roster is limited to them and their own reports.
