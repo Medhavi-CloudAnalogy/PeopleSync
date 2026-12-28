@@ -74,6 +74,7 @@ PeopleSync provides organizations with a centralized platform to manage their wo
 ### Annual leave calendars
 
 - **Leave Calendar** (`/leave-calendar`) shows the annual company holidays and non-working days for the employee's assigned calendar.
+- The Leave Calendar sidebar link is shown only to SUPER_ADMIN and ADMIN, who can edit calendar dates. HR can still view schedules and manage employee calendar assignments from other authorized flows.
 - Each employee is assigned to either the **Trainee** or **Permanent employee** calendar. HR and admins manage employee assignments; existing employees default to Permanent until assigned otherwise.
 - SUPER_ADMIN and ADMIN can add, edit, and remove dates for either calendar and any supported year. HR can view both schedules and manage assignments, but cannot edit calendar dates.
 - Calendar holidays are excluded from chargeable leave weekdays and are not marked as `ON_LEAVE` when a request is approved.
@@ -100,6 +101,7 @@ npm run db:generate
 
 ### Dashboard employee milestones
 
+- The dashboard greeting uses the employee's first and last name when available, and falls back to the first name when no last name is set.
 - The dashboard groups birthdays and work anniversaries happening today separately from upcoming events within the next 15 days using the company's calendar date, and shows today's and recent joiners.
 - Hovering an employee avatar shows their full name and milestone. The three-dot action opens a compact contact and work-details card; its profile button opens `/employees/[id]`.
 - Employee records currently have no profile-photo or secondary-job-title fields, so milestone avatars use initials and that title displays as unavailable. Phone numbers in the details card follow the existing employee-profile visibility rules.
