@@ -99,8 +99,12 @@ export default function DashboardPage() {
     isError: isBalancesError,
   } = useMyLeaveBalances();
   const topBalances = getDashboardLeaveBalances(balances ?? []);
+  const firstName = me?.employee?.firstName?.trim();
+  const lastName = me?.employee?.lastName?.trim();
   const displayName = me?.email?.split("@")[0]?.replace(/[._-]/g, " ") ?? "there";
-  const greetingName = displayName.replace(/\b\w/g, (letter) => letter.toUpperCase());
+  const greetingName = firstName
+    ? [firstName, lastName].filter(Boolean).join(" ")
+    : displayName.replace(/\b\w/g, (letter) => letter.toUpperCase());
 
   return (
     <div className="space-y-5 px-4 py-4 sm:px-6 lg:px-7">

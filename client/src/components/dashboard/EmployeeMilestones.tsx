@@ -9,35 +9,16 @@ import {
   MilestoneEmployeeGrid,
   type MilestoneEmployee,
 } from "./MilestoneEmployeeCard";
+import { dateTimestamp, getMilestoneOccurrence } from "@/lib/employee-milestones";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-
-function dateTimestamp(value: string) {
-  const [year, month, day] = value.split("-").map(Number);
-  return Date.UTC(year, month - 1, day);
-}
-
-function occurrenceDate(month: number, day: number, today: string) {
-  const [todayYear] = today.split("-").map(Number);
-  const todayTimestamp = dateTimestamp(today);
-  let year = todayYear;
-  let occurrence = Date.UTC(year, month - 1, day);
-  if (occurrence < todayTimestamp) {
-    year += 1;
-    occurrence = Date.UTC(year, month - 1, day);
-  }
-  return {
-    date: new Date(year, month - 1, day, 12),
-    daysUntil: Math.round((occurrence - todayTimestamp) / DAY_MS),
-  };
-}
 
 function eventDateLabel(date: Date, options: Intl.DateTimeFormatOptions = { day: "2-digit", month: "long" }) {
   return new Intl.DateTimeFormat(undefined, options).format(date);
 }
 
 function birthdayMilestone(birthday: DashboardStats["upcomingBirthdays"][number], today: string): MilestoneEmployee {
-  const { date, daysUntil } = occurrenceDate(birthday.month, birthday.day, today);
+  const { date, daysUntil } = getMilestoneOccurrence(birthday.month, birthday.day, today);
   const isToday = daysUntil === 0;
   const dateLabel = isToday ? "Wish" : daysUntil === 1 ? "Tomorrow" : eventDateLabel(date);
   const event = isToday ? "has a birthday today" : `has a birthday on ${eventDateLabel(date)}`;
@@ -54,7 +35,7 @@ function anniversaryMilestone(
   anniversary: DashboardStats["upcomingAnniversaries"][number],
   today: string,
 ): MilestoneEmployee {
-  const { date, daysUntil } = occurrenceDate(anniversary.month, anniversary.day, today);
+  const { date, daysUntil } = getMilestoneOccurrence(anniversary.month, anniversary.day, today);
   const isToday = daysUntil === 0;
   const duration = `${anniversary.years} ${anniversary.years === 1 ? "year" : "years"}`;
   const dateLabel = isToday ? "Wish" : daysUntil === 1 ? "Tomorrow" : eventDateLabel(date);
@@ -136,8 +117,12 @@ export default function EmployeeMilestones({
   isError: boolean;
 }) {
   const [expanded, setExpanded] = useState(true);
-  const birthdays = data?.upcomingBirthdays.map((birthday) => birthdayMilestone(birthday, data.today)) ?? [];
-  const anniversaries = data?.upcomingAnniversaries.map((anniversary) => anniversaryMilestone(anniversary, data.today)) ?? [];
+  const birthdays = data?.upcomingBirthdays
+    .filter((birthday) => getMilestoneOccurrence(birthday.month, birthday.day, data.today).daysUntil <= 15)
+    .map((birthday) => birthdayMilestone(birthday, data.today)) ?? [];
+  const anniversaries = data?.upcomingAnniversaries
+    .filter((anniversary) => getMilestoneOccurrence(anniversary.month, anniversary.day, data.today).daysUntil <= 15)
+    .map((anniversary) => anniversaryMilestone(anniversary, data.today)) ?? [];
   const joiners = data?.newJoiners.map((joiner) => joinerMilestone(joiner, data.today)) ?? [];
   const birthdayToday = birthdays.filter((birthday) => birthday.showWish);
   const upcomingBirthdays = birthdays.filter((birthday) => !birthday.showWish);

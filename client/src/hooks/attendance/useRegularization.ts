@@ -50,9 +50,10 @@ export function useMyRegularizationBalance(enabled = true) {
   });
 }
 
-export function useMyRegularizations(params: ListParams = {}) {
+export function useMyRegularizations(params: ListParams = {}, enabled = true) {
   return useQuery({
     queryKey: ["regularizations", "mine", params],
+    enabled,
     placeholderData: keepPreviousData,
     queryFn: async () => {
       const data = await gqlRequest<{ myRegularizations: RegularizationPage }>(
